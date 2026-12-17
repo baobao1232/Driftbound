@@ -542,21 +542,23 @@ function castFishingLine(power){
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
  toast('Đang thả câu · '+Math.round(power*100)+'% lực');
 }
+let lastCaughtSpeciesName='Cá biển';
 function createCaughtFishVisual(){
- const fish=new THREE.Group();
- block(fish,0,0,0,.42,.20,.16,0xf0a64f);
- block(fish,.25,0,0,.18,.30,.055,0xe98243);
- block(fish,-.12,.055,.085,.045,.045,.018,0x172c35);
- block(fish,-.12,.055,-.085,.045,.045,.018,0x172c35);
- block(fish,.02,.105,.015,.18,.035,.035,0xffd58a);
- fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;
- bobber.add(fish);return fish;
+ let nearestIndex=-1,nearestDistance=7;
+ for(let i=0;i<marineEntities.length;i++){const e=marineEntities[i];if(e.spec.bottom||e.spec.id==='jellyfish'||e.spec.id==='starfish')continue;const d=Math.hypot(e.root.position.x-bobber.position.x,e.root.position.z-bobber.position.z);if(d<nearestDistance){nearestDistance=d;nearestIndex=i;}}
+ if(nearestIndex>=0){
+  const caught=marineEntities.splice(nearestIndex,1)[0];scene.remove(caught.root);
+  const fish=caught.visual.clone(true);fish.position.set(0,-.12,.22);fish.rotation.y=Math.PI/2;bobber.add(fish);
+  const names={clownfish:'Cá hề',blue_tang:'Cá đuôi gai xanh',angelfish:'Cá thiên thần',snapper:'Cá hồng',puffer:'Cá nóc',tilapia:'Cá rô phi',shark:'Cá mập',dolphin:'Cá heo',turtle:'Rùa biển',moray:'Lươn biển',octopus:'Bạch tuộc',squid:'Mực',seahorse:'Cá ngựa',stingray:'Cá đuối'};
+  lastCaughtSpeciesName=names[caught.spec.id]||'Cá biển';return fish;
+ }
+ const fish=new THREE.Group();block(fish,0,0,0,.42,.20,.16,0xf0a64f);block(fish,.25,0,0,.18,.30,.055,0xe98243);block(fish,-.12,.055,.085,.045,.045,.018,0x172c35);block(fish,-.12,.055,-.085,.045,.045,.018,0x172c35);block(fish,.02,.105,.015,.18,.035,.035,0xffd58a);fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;lastCaughtSpeciesName='Cá biển';bobber.add(fish);return fish;
 }
 function reelFishing(){
  if(fishingState==='bite'){
   caughtFishVisual=createCaughtFishVisual();
   spawnWaterImpact(bobber.position.x,bobber.position.z,.9);
-  toast('Đã câu được cá! Đang kéo lên...');
+  lastCaughtSpeciesName='Cá biển';toast('Đã dính '+lastCaughtSpeciesName+'! Đang kéo lên...');
  }else if(fishingState==='waiting'||fishingState==='casting'){
   toast('Cá chưa cắn — đã thu dây câu');
  }else return;
@@ -578,7 +580,7 @@ function updateFishing(dt){
      fishingState='bite';fishingElapsed=0;bobber.visible=true;
      toast('Túi đồ đã đầy — hãy dọn chỗ rồi nhấn chuột trái để kéo cá lên');return;
     }
-    bobber.remove(caughtFishVisual);caughtFishVisual=null;toast('Đã câu được cá! Tổng số: '+fishCount);
+    bobber.remove(caughtFishVisual);caughtFishVisual=null;toast('Đã câu được '+lastCaughtSpeciesName+'! Tổng cá: '+fishCount);
    }
    fishingState='idle';bobber.visible=false;fishingLine.visible=false;
    if(characterLoaded)playCharacterAction('Idle');
@@ -592,7 +594,7 @@ function updateFishing(dt){
   const surface=waterHeightAt(bobber.position.x,bobber.position.z,time);
   if(fishingState==='waiting'){
    bobber.position.y=surface+.12+Math.sin(time*2.4)*.035;
-   if(performance.now()>=fishingBiteAt){fishingState='bite';fishingBitePhase=0;spawnWaterImpact(bobber.position.x,bobber.position.z,.7);toast('Cá cắn câu! Nhấn chuột trái để kéo lên!');}
+   if(performance.now()>=fishingBiteAt){const nearby=marineEntities.some(e=>!e.spec.bottom&&Math.hypot(e.root.position.x-bobber.position.x,e.root.position.z-bobber.position.z)<7);if(nearby){fishingState='bite';fishingBitePhase=0;spawnWaterImpact(bobber.position.x,bobber.position.z,.7);toast('Có cá cắn câu! Nhấn chuột trái để kéo lên!');}else{fishingBiteAt=performance.now()+1800+Math.random()*2200;}}
   }else if(fishingState==='bite'){
    fishingBitePhase+=dt;bobber.position.y=surface+.12-Math.abs(Math.sin(fishingBitePhase*11))*.19;
   }
@@ -737,7 +739,7 @@ function updateMarineEcosystem(dt){
   if(spec.bottom){root.position.y=-2.78+Math.sin(e.phase*.8)*.025;root.rotation.z=Math.sin(e.phase*.5)*.035;continue;}
   e.turnTimer-=dt;
   if(e.turnTimer<=0){e.heading+=(Math.random()-.5)*(spec.predator?1.25:2.0);e.turnTimer=2.5+Math.random()*5;}
-  let tx=Math.cos(e.heading),tz=Math.sin(e.heading);
+  let tx=Math.cos(e.heading),tz=Math.sin(e.heading);if(fishingState==='waiting'){const bx=bobber.position.x-root.position.x,bz=bobber.position.z-root.position.z,bd=Math.hypot(bx,bz);if(!spec.bottom&&bd<11){tx+=bx*.035;tz+=bz*.035;}}
   if(spec.school){const dx=e.center.x-root.position.x,dz=e.center.z-root.position.z;if(Math.hypot(dx,dz)>8){tx+=dx*.09;tz+=dz*.09;}}
   if(spec.predator){const prey=marineEntities.find(v=>v.spec.school&&Math.hypot(v.root.position.x-root.position.x,v.root.position.z-root.position.z)<13);if(prey){tx+=(prey.root.position.x-root.position.x)*.045;tz+=(prey.root.position.z-root.position.z)*.045;}}
   const len=Math.hypot(tx,tz)||1;tx/=len;tz/=len;
