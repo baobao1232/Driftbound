@@ -1155,7 +1155,7 @@ function prepareBuildModel(model,def){
 function makeStructuralModel(kind){
  const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x9b7046,roughness:1,flatShading:true}),dark=new THREE.MeshStandardMaterial({color:0x60452f});
  if(kind==='wall'){const panel=new THREE.Mesh(new THREE.BoxGeometry(.94,1.25,.13),wood);panel.position.y=.68;panel.castShadow=true;g.add(panel);for(const x of [-.31,0,.31]){const beam=new THREE.Mesh(new THREE.BoxGeometry(.075,1.34,.17),dark);beam.position.set(x,.68,0);beam.castShadow=true;g.add(beam);}}
- if(kind==='stairs){for(let i=0;i<4;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(.92,.18,.24),wood);step.position.set(0,.09+i*.18,-.36+i*.24);step.castShadow=true;step.receiveShadow=true;g.add(step);}}
+ if(kind==='stairs'){for(let i=0;i<4;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(.92,.18,.24),wood);step.position.set(0,.09+i*.18,-.36+i*.24);step.castShadow=true;step.receiveShadow=true;g.add(step);}}
  if(kind==='railing'){for(const x of [-.43,.43]){const post=new THREE.Mesh(new THREE.BoxGeometry(.09,.82,.09),dark);post.position.set(x,.41,0);g.add(post);}const rail=new THREE.Mesh(new THREE.BoxGeometry(.96,.1,.12),wood);rail.position.y=.76;g.add(rail);}
  return g;
 }
