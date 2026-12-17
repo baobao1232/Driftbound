@@ -343,7 +343,9 @@ function castFishingLine(power){
  fishingStart=origin;
  fishingEnd=new THREE.Vector3(origin.x+dir.x*range,waterHeightAt(origin.x+dir.x*range,origin.z+dir.z*range,time)+.12,origin.z+dir.z*range);
  fishingElapsed=0;fishingFlightDuration=THREE.MathUtils.clamp(.3+range/24,.35,1.25);fishingState='casting';
- bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;playCharacterAction('Fishing_Cast');
+ bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;
+ const castAction=characterActions['Fishing_Cast'];
+ if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
  toast('Casting line · '+Math.round(power*100)+'% power');
 }
 function reelFishing(){
@@ -470,8 +472,8 @@ function loop(){
    const localFacing=input.clone();
    if(player.parent){player.parent.updateMatrixWorld(true);localFacing.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
    player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
-   if(characterLoaded&&!hookActive)playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
- }else if(characterLoaded&&!hookActive&&!climbingRaft){playCharacterAction(swimming?'Swim_Idle':'Idle');}
+   if(characterLoaded&&!hookActive&&fishingState==='idle')playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
+ }else if(characterLoaded&&!hookActive&&!climbingRaft&&fishingState==='idle'){playCharacterAction(swimming?'Swim_Idle':'Idle');}
  if(toolCharging){
  toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
  const pct=Math.round(toolChargePower*100);
