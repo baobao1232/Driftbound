@@ -556,9 +556,9 @@ function createCaughtFishVisual(){
 }
 function reelFishing(){
  if(fishingState==='bite'){
-  caughtFishVisual=createCaughtFishVisual();
+  if(!caughtFishVisual)caughtFishVisual=createCaughtFishVisual();
   spawnWaterImpact(bobber.position.x,bobber.position.z,.9);
-  lastCaughtSpeciesName='Cá biển';toast('Đã dính '+lastCaughtSpeciesName+'! Đang kéo lên...');
+  toast('Đã dính '+lastCaughtSpeciesName+'! Đang kéo lên...');
  }else if(fishingState==='waiting'||fishingState==='casting'){
   toast('Cá chưa cắn — đã thu dây câu');
  }else return;
