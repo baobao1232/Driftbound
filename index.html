@@ -255,57 +255,69 @@ function hook(power=0){
  if(hookActive)return;
  const castRange=3+22*power;
  const start=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
- const dir=aimDirection.clone();if(dir.lengthSq()<.001)dir.set(0,0,1);
+ const dir=aimDirection.clone();dir.y=0;
+ if(dir.lengthSq()<.001)dir.set(0,0,1);
  dir.normalize();
+ // Aim and target matching are evaluated on the water's XZ plane.
+ // Ignore the vertical gap between the character's hand and floating loot.
  let found=null,best=castRange,impact=null;
  for(const it of items){
-  const delta=it.g.position.clone().sub(start);
-  const along=delta.dot(dir);
+  const dx=it.g.position.x-start.x,dz=it.g.position.z-start.z;
+  const along=dx*dir.x+dz*dir.z;
   if(along<.35||along>castRange)continue;
-  const closest=start.clone().addScaledVector(dir,along);
-  const lateral=it.g.position.distanceTo(closest);
-  if(lateral>1.05||along>=best)continue;
-  best=along;found=it;impact=it.g.position.clone().add(new THREE.Vector3(0,.2,0));
+  const lateral=Math.abs(dx*dir.z-dz*dir.x);
+  if(lateral>1.45||along>=best)continue;
+  best=along;found=it;
+  impact=new THREE.Vector3(it.g.position.x,waterHeightAt(it.g.position.x,it.g.position.z,time)+.16,it.g.position.z);
  }
- const end=impact||start.clone().addScaledVector(dir,castRange);
- // The throw animation starts on every cast, not only when a target exists.
+ const end=impact||new THREE.Vector3(
+  start.x+dir.x*castRange,
+  waterHeightAt(start.x+dir.x*castRange,start.z+dir.z*castRange,time)+.12,
+  start.z+dir.z*castRange
+ );
+ // Always perform the throw; the hook travels all the way to the water
+ // even when no debris is caught.
  hookActive=true;playHookThrowAnimation();hookLine.visible=true;hookTip.visible=true;
  toast('Hook thrown · '+Math.round(power*100)+'% power · '+castRange.toFixed(1)+'m');
- const duration=THREE.MathUtils.clamp(.22+best/(10+power*13),.24,.9);
+ const travelDistance=found?best:castRange;
+ const duration=THREE.MathUtils.clamp(.24+travelDistance/(12+power*15),.28,1.15);
  const launchedAt=performance.now();
  function fly(){
   if(!hookActive)return;
   const t=THREE.MathUtils.clamp((performance.now()-launchedAt)/(duration*1000),0,1);
   const pos=start.clone().lerp(end,t);
-  pos.y+=Math.sin(Math.PI*t)*Math.min(1.7,.35+best*.045);
+  // A visible arc that descends to the water surface at the end of the cast.
+  pos.y+=Math.sin(Math.PI*t)*Math.min(1.9,.45+travelDistance*.05);
   hookTip.position.copy(pos);
   const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
-  const mid=hand.clone().lerp(pos,.5);mid.y+=.28;
+  const mid=hand.clone().lerp(pos,.5);mid.y+=.3;
   hookLine.geometry.setFromPoints([hand,mid,pos]);
   if(t<1){requestAnimationFrame(fly);return;}
+  // The tip has now reached the surface/target. Only now can it retract or reel.
+  hookTip.position.copy(end);
   if(!found){
-   const retractStart=performance.now(),retractDuration=260;
+   const retractStart=performance.now(),retractDuration=360;
    function retract(){
     const q=THREE.MathUtils.clamp((performance.now()-retractStart)/retractDuration,0,1);
     const handNow=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
     hookTip.position.lerpVectors(end,handNow,q);
-    const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.2;
+    const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.25;
     hookLine.geometry.setFromPoints([handNow,middle,hookTip.position]);
     if(q<1)requestAnimationFrame(retract);
     else{hookTip.visible=false;hookLine.visible=false;hookActive=false;if(characterLoaded)playCharacterAction('Idle');}
    }
    retract();return;
   }
-  // Only begin reeling after the hook has physically reached the item.
-  const pullStart=performance.now(),pullDuration=520;
+  // Reel the caught floating item only after the hook reaches it.
+  const pullStart=performance.now(),pullDuration=620;
   const itemStart=found.g.position.clone();
   function reel(){
    const q=THREE.MathUtils.clamp((performance.now()-pullStart)/pullDuration,0,1);
    const handNow=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
    const itemPos=itemStart.clone().lerp(handNow,q);
    found.g.position.copy(itemPos);
-   hookTip.position.copy(itemPos).add(new THREE.Vector3(0,.2,0));
-   const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.55;
+   hookTip.position.copy(itemPos).add(new THREE.Vector3(0,.16,0));
+   const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.5;
    hookLine.geometry.setFromPoints([handNow,middle,hookTip.position]);
    if(q<1)requestAnimationFrame(reel);
    else{hookTip.visible=false;hookLine.visible=false;hookActive=false;addToInventory(found);if(characterLoaded)playCharacterAction('Idle');}
