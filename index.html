@@ -607,7 +607,7 @@ function castFishingLine(power){
  toast('Đang thả câu · '+Math.round(power*100)+'% lực');
 }
 let lastCaughtSpeciesName='Cá biển',lastCaughtSpeciesId='';
-const hostileMarineIds=new Set(['shark','moray','stingray','puffer','octopus','crab','lobster']);
+const hostileMarineIds=new Set(['shark','moray','stingray','puffer','octopus']);
 const raftFishEnemies=[];
 let playerCombatHealth=100,playerDamageCooldown=0;
 function spawnRaftFishEnemy(visual,speciesId){
@@ -618,7 +618,7 @@ function spawnRaftFishEnemy(visual,speciesId){
  const barRoot=new THREE.Group(),barBg=new THREE.Mesh(new THREE.BoxGeometry(.72,.075,.035),new THREE.MeshBasicMaterial({color:0x18252b})),barFill=new THREE.Mesh(new THREE.BoxGeometry(.68,.045,.04),new THREE.MeshBasicMaterial({color:0xe64c4c}));
  barFill.position.z=.025;barRoot.add(barBg,barFill);barRoot.position.set(0,.85,0);root.add(barRoot);
  const hp=speciesId==='shark'?5:(speciesId==='octopus'||speciesId==='moray'?4:3);
- raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,phase:Math.random()*6,attack:1.2+Math.random(),jump:0,dead:false});
+ raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,phase:Math.random()*6,attack:1.2+Math.random(),jump:1.15,dead:false});
  spawnWaterImpact(raft.position.x+localX,raft.position.z+localZ,.8);
  toast('⚠ '+(marineSpecies.find(x=>x.id===speciesId)?.id==='shark'?'CÁ MẬP':'Sinh vật hung dữ')+' nhảy lên bè! Đánh nó bằng rìu!');
 }
