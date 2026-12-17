@@ -40,7 +40,7 @@
 .inv-foot{padding:8px 16px;border-top:1px solid #7aa9a733;color:#9ab8bb;font-size:9px;letter-spacing:1px;display:flex;justify-content:space-between}
 @media(max-width:650px){.inv-window{height:94vh;width:98vw}.inv-body{grid-template-columns:minmax(0,1fr) 145px;gap:7px;padding:8px}.inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:4px;padding:5px}.inv-detail{padding:8px 5px}.inv-detail-icon{width:62px;height:62px}.inv-slot{border-width:5px;padding:2px}}
 .interaction-prompt{position:fixed;left:0;top:0;z-index:12;display:none;transform:translate(-50%,-100%);width:30px;height:30px;padding:0;border:2px solid #d8f4f5;border-radius:50%;background:#092b40ef;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;text-align:center;text-shadow:0 1px 2px #001;box-shadow:0 4px 14px #0018;pointer-events:none}.interaction-prompt.visible{display:block}.interaction-prompt kbd{display:grid;place-items:center;width:100%;height:100%;font:900 12px Arial}</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
-<section class="panel stats"><b>CHỈ SỐ SINH TỒN</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> SỨC KHỎE</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> ĐÓI</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> KHÁT</span><div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
+<section class="panel stats"><b>CHỈ SỐ SINH TỒN</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> SỨC KHỎE</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> ĐỘ NO</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> ĐỘ KHÁT</span><div class="bar"><i id="thirstBarFill" style="width:68%;background:#7cbdf2"></i></div></section>
 <div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">LỰC NÉM 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Ô vật phẩm nhanh"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Ô nhanh 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Ô nhanh 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Ô nhanh 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Ô nhanh 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Ô nhanh 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Ô nhanh 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Ô nhanh 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Túi đồ"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BA LÔ</div><div class="inv-sub">TÚI ĐỒ SINH TỒN</div></div><button class="inv-close" id="inventoryClose" aria-label="Đóng">×</button></header><nav class="inv-tabs"><button class="inv-tab active" data-filter="all">TẤT CẢ</button><button class="inv-tab" data-filter="tools">CÔNG CỤ</button><button class="inv-tab" data-filter="resources">TÀI NGUYÊN</button><button class="inv-tab" data-filter="food">THỨC ĂN</button></nav><div class="inv-body"><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>CÁC Ô CHỨA ĐỒ</span><span>KÉO ĐỂ SẮP XẾP</span></div><div class="inv-grid" id="inventoryGrid"></div></div><aside class="inv-detail" id="inventoryDetail"><div class="inv-detail-icon">🎒</div><div class="inv-detail-name">Chọn vật phẩm</div><div class="inv-detail-desc">Chọn vật phẩm để xem thông tin.</div></aside></div><footer class="inv-foot"><span>I / TAB — ĐÓNG · SHIFT + NHẤP — TÁCH CHỒNG · CHUỘT PHẢI Ô NHANH — XÓA</span><span id="inventorySummary">0 LOẠI VẬT PHẨM</span></footer></section></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
@@ -312,11 +312,13 @@ const inventoryItems=[
  {id:'fish',name:'Cá',icon:'ui/inventory/assets/icons/fish.png',category:'food',stackable:true,desc:'Cá vừa câu được. Ăn để giảm đói.'}
 ];
 const INVENTORY_SIZE=24,MAX_STACK=99;
-let inventorySlots=Array(INVENTORY_SIZE).fill(null),selectedInventorySlot=-1,hunger=82;
+let inventorySlots=Array(INVENTORY_SIZE).fill(null),selectedInventorySlot=-1,hunger=82,thirst=68,survivalSaveTimer=0;
 function itemDef(id){return inventoryItems.find(it=>it.id===id)||null;}
 function inventoryCount(id){return inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id?stack.count:0),0);}
 function syncInventoryTotals(){wood=inventoryCount('driftwood');plastic=inventoryCount('plastic');barrel=inventoryCount('barrel');fishCount=inventoryCount('fish');}
 function updateHungerBar(){const fill=document.querySelector('#hungerBarFill');if(fill)fill.style.width=hunger+'%';}
+function updateThirstBar(){const fill=document.querySelector('#thirstBarFill');if(fill)fill.style.width=thirst+'%';}
+function updateSurvival(dt){hunger=Math.max(0,hunger-dt/45);thirst=Math.max(0,thirst-dt/30);updateHungerBar();updateThirstBar();survivalSaveTimer+=dt;if(survivalSaveTimer>=5){survivalSaveTimer=0;saveInventory();}}
 function addItemToInventory(id,amount=1){
  const def=itemDef(id);if(!def||amount<=0)return false;
  const capacity=inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id&&def.stackable?MAX_STACK-stack.count:0),0)+inventorySlots.filter(x=>!x).length*(def.stackable?MAX_STACK:1);
@@ -326,7 +328,7 @@ function addItemToInventory(id,amount=1){
  while(remaining>0){const empty=inventorySlots.findIndex(x=>!x);if(empty<0)return false;const count=def.stackable?Math.min(remaining,MAX_STACK):1;inventorySlots[empty]={id,count};remaining-=count;}
  syncInventoryTotals();saveInventory();renderInventory();return true;
 }
-function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
+function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger,thirst}));}catch(e){console.warn('Inventory save unavailable',e)}}
 function loadInventory(){
  try{
   const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
@@ -339,8 +341,8 @@ function loadInventory(){
   }
   if(Array.isArray(d.hotbar))hotbarSlots=Array.from({length:7},(_,i)=>itemDef(d.hotbar[i])?d.hotbar[i]:null);
   if(Number.isInteger(d.activeHotbarIndex))activeHotbarIndex=Math.max(0,Math.min(6,d.activeHotbarIndex));
-  hunger=THREE.MathUtils.clamp(Number(d.hunger??82)||0,0,100);
-  syncInventoryTotals();updateHungerBar();
+  hunger=THREE.MathUtils.clamp(Number(d.hunger??82),0,100);thirst=THREE.MathUtils.clamp(Number(d.thirst??68),0,100);
+  syncInventoryTotals();updateHungerBar();updateThirstBar();
  }catch(e){console.warn('Could not load inventory',e)}
 }
 function equipInventoryItem(id){const item=itemDef(id);if(!item||item.category!=='tools')return;selectTool(id);selectedInventoryItem=id;renderInventory();}
@@ -676,7 +678,7 @@ function updateWaterEffects(dt){
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
- requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
