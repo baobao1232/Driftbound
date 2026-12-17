@@ -1006,25 +1006,25 @@ const clock=new THREE.Clock();let time=0;
 const raftBuildRoot=new THREE.Group();raft.add(raftBuildRoot);
 const BUILD_DEFS=[
  {id:'raft_floor',name:'Sàn bè gỗ',kind:'floor'},
- {id:'alarm_bell',name:'alarm bell',model:'station_alarm_bell.glb'},
- {id:'alchemy_bench',name:'alchemy bench',model:'station_alchemy_bench.glb'},
- {id:'anchor',name:'anchor',model:'station_anchor.glb'},
- {id:'animal_pen',name:'animal pen',model:'station_animal_pen.glb'},
- {id:'antenna',name:'antenna',model:'station_antenna.glb'},
- {id:'ballista',name:'ballista',model:'station_ballista.glb'},
- {id:'bed',name:'bed',model:'station_bed.glb'},
- {id:'chicken_coop',name:'chicken coop',model:'station_chicken_coop.glb'},
- {id:'collection_net',name:'collection net',model:'station_collection_net.glb'},
- {id:'crafting_table',name:'crafting table',model:'station_crafting_table.glb'},
- {id:'fence',name:'fence',model:'station_fence.glb'},
- {id:'flag',name:'flag',model:'station_flag.glb'},
- {id:'grill',name:'grill',model:'station_grill.glb'},
- {id:'hammock',name:'hammock',model:'station_hammock.glb'},
- {id:'rain_collector',name:'rain collector',model:'station_rain_collector.glb'},
- {id:'research_table',name:'research table',model:'station_research_table.glb'},
- {id:'sail',name:'sail',model:'station_sail.glb'},
- {id:'storage_chest',name:'storage chest',model:'station_storage_chest.glb'},
- {id:'table_chair',name:'table chair',model:'station_table_chair.glb'},
+ {id:'alarm_bell',name:'Chuông báo động',model:'station_alarm_bell.glb'},
+ {id:'alchemy_bench',name:'Bàn giả kim',model:'station_alchemy_bench.glb'},
+ {id:'anchor',name:'Mỏ neo',model:'station_anchor.glb'},
+ {id:'animal_pen',name:'Chuồng động vật',model:'station_animal_pen.glb'},
+ {id:'antenna',name:'Ăng-ten',model:'station_antenna.glb'},
+ {id:'ballista',name:'Nỏ phòng thủ',model:'station_ballista.glb'},
+ {id:'bed',name:'Giường',model:'station_bed.glb'},
+ {id:'chicken_coop',name:'Chuồng gà',model:'station_chicken_coop.glb'},
+ {id:'collection_net',name:'Lưới thu gom',model:'station_collection_net.glb'},
+ {id:'crafting_table',name:'Bàn chế tạo',model:'station_crafting_table.glb'},
+ {id:'fence',name:'Hàng rào',model:'station_fence.glb'},
+ {id:'flag',name:'Lá cờ',model:'station_flag.glb'},
+ {id:'grill',name:'Bếp nướng',model:'station_grill.glb'},
+ {id:'hammock',name:'Võng',model:'station_hammock.glb'},
+ {id:'rain_collector',name:'Bộ hứng nước mưa',model:'station_rain_collector.glb'},
+ {id:'research_table',name:'Bàn nghiên cứu',model:'station_research_table.glb'},
+ {id:'sail',name:'Cánh buồm',model:'station_sail.glb'},
+ {id:'storage_chest',name:'Rương chứa đồ',model:'station_storage_chest.glb'},
+ {id:'table_chair',name:'Bàn và ghế',model:'station_table_chair.glb'},
  {id:'water_purifier',name:'water purifier',model:'station_water_purifier.glb'}
 ];
 let buildMenuOpen=false,buildSelection=null,buildGhost=null,buildGhostValid=false,buildRotation=0,buildLoaded=new Map();
@@ -1042,7 +1042,7 @@ function closeBuildMenu(){buildMenuOpen=false;buildMenu.classList.remove('open')
 BUILD_DEFS.forEach(def=>{const b=document.createElement('button');b.className='build-card';b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Mở rộng mặt bè':'Công trình bè')+'</small>';b.addEventListener('click',()=>{closeBuildMenu();selectBuildItem(def.id);});buildGrid.appendChild(b);});
 document.querySelector('#buildClose').addEventListener('click',closeBuildMenu);
 function selectBuildItem(id){const def=BUILD_DEFS.find(x=>x.id===id);if(!def)return;clearBuildGhost();buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;buildModel(def,model=>{if(buildSelection!==def)return;buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;o.material.color.set(0x49e58b);}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG CẦM: '+def.name+' · R XOAY · CLICK ĐỂ ĐẶT');});}
-function updateBuildGhost(){if(!buildGhost||!buildSelection||buildMenuOpen)return;const p=player.position;const forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);const targetX=p.x+forward.x*2.0,targetZ=p.z+forward.z*2.0;const x=Math.round(targetX*2)/2,z=Math.round(targetZ*2)/2;buildGhost.position.set(x,0,z);buildGhost.rotation.set(0,buildRotation,0);const key=buildCellKey(x,z);buildGhostValid=!buildOccupied.has(key)&&Math.abs(x)<12&&Math.abs(z)<12&&!swimming;buildGhost.traverse(o=>{if(o.isMesh)o.material.color.set(buildGhostValid?0x49e58b:0xff4545);});}
+function updateBuildGhost(){if(!buildGhost||!buildSelection||buildMenuOpen)return;const p=player.position;const forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);const targetX=p.x+forward.x*2.0,targetZ=p.z+forward.z*2.0;const x=Math.round(targetX),z=Math.round(targetZ);buildGhost.position.set(x,0,z);buildGhost.rotation.set(0,buildRotation,0);const key=buildCellKey(x,z);buildGhostValid=!buildOccupied.has(key)&&Math.abs(x)<12&&Math.abs(z)<12&&!swimming;buildGhost.traverse(o=>{if(o.isMesh)o.material.color.set(buildGhostValid?0x49e58b:0xff4545);});}
 function placeBuildGhost(){if(!buildGhost||!buildSelection)return;updateBuildGhost();if(!buildGhostValid){toast('Vị trí này không hợp lệ hoặc đã có công trình');return;}const placed=buildGhost;placed.userData.buildId=buildSelection.id;placed.userData.isBuildGhost=false;placed.traverse(o=>{if(o.isMesh){o.material.transparent=false;o.material.opacity=1;o.material.depthWrite=true;o.material.color.set(0xffffff);}});buildOccupied.add(buildCellKey(placed.position.x,placed.position.z));buildPlaced.push(placed);buildGhost=null;buildSelection=null;saveRaftBuild();toast('Đã đặt công trình');hideBuildStatus();}
 function loadRaftBuild(){try{const data=JSON.parse(localStorage.getItem('driftbound_raft_build_v1')||'[]');for(const row of data){const def=BUILD_DEFS.find(d=>d.id===row.id);if(!def)continue;buildModel(def,model=>{model.position.set(row.x,0,row.z);model.rotation.y=row.rotation||0;model.userData.buildId=def.id;raftBuildRoot.add(model);buildPlaced.push(model);buildOccupied.add(buildCellKey(row.x,row.z));});}}catch(e){console.warn('Build restore failed',e)}}
 loadRaftBuild();
@@ -1053,8 +1053,8 @@ function loop(){
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
- let ix=inventoryOpen?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
- let iz=inventoryOpen?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ let ix=(inventoryOpen||buildMenuOpen)?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ let iz=(inventoryOpen||buildMenuOpen)?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const input=new THREE.Vector3().addScaledVector(right,ix).addScaledVector(forward,iz);
  if(input.lengthSq()>0)input.normalize();
  const moving=input.lengthSq()>0;
