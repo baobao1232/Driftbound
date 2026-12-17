@@ -234,7 +234,7 @@ function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)re
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(/^[1-7]$/.test(k))selectHotbarSlot(Number(k)-1);if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(nearCookingStation()){if(stationCook?.ready){collectCookedFood();return;}if(stationCook){toast('Món ăn vẫn đang nấu');return;}toggleInventory(true);document.querySelector('[data-filter=cook]')?.click();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeTool==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
+function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(collectRaftFishLoot())return;if(nearCookingStation()){if(stationCook?.ready){collectCookedFood();return;}if(stationCook){toast('Món ăn vẫn đang nấu');return;}toggleInventory(true);document.querySelector('[data-filter=cook]')?.click();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeTool==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
 function updateMouseAim(event){
  const rect=renderer.domElement.getBoundingClientRect();
  mouseNdc.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -415,7 +415,10 @@ let stationCook=null;
 const STATION_COOK_KEY='driftbound_station_cook_v1';
 try{stationCook=JSON.parse(localStorage.getItem(STATION_COOK_KEY)||'null');}catch{stationCook=null;}
 if(stationCook&&stationCook.finishAt<=Date.now())stationCook.ready=true;
+if(stationCook&&(!Number.isFinite(stationCook.finishAt)||!Number.isFinite(stationCook.durationMs)||!itemDef(stationCook.id)))stationCook=null;
+if(stationCook&&stationCook.output==null)stationCook.output=1;
 function saveStationCook(){if(stationCook)localStorage.setItem(STATION_COOK_KEY,JSON.stringify(stationCook));else localStorage.removeItem(STATION_COOK_KEY);setCookingDishVisual(stationCook?.id||null);}
+if(stationCook)setTimeout(()=>setCookingDishVisual(stationCook?.id||null),0);
 function nearCookingStation(){const p=playerWorldPosition(),w=new THREE.Vector3();cookingStation.getWorldPosition(w);return !swimming&&Math.hypot(p.x-w.x,p.z-w.z)<2.45;}
 function updateStationCooking(dt){
  if(!stationCook)return;
@@ -432,7 +435,7 @@ function collectCookedFood(){
  const existing=inventorySlots.reduce((n,x)=>n+(x&&x.id===stationCook.id?Math.max(0,MAX_STACK-x.count):0),0),empty=inventorySlots.filter(x=>!x).length;
  if(def.stackable&&existing+empty*MAX_STACK<stationCook.output){toast('Túi đồ đã đầy, không thể lấy món ăn');return true;}
  if(!addItemToInventory(stationCook.id,stationCook.output)){toast('Túi đồ đã đầy');return true;}
- const name=def.name;stationCook=null;saveStationCook();saveInventory();renderHotbar();if(inventoryOpen)renderCooking();toast('Đã lấy '+name+' ×1');return true;
+ const name=def.name;stationCook=null;saveStationCook();saveInventory();renderHotbar();if(inventoryOpen)renderCooking();toast('Đã lấy '+name+' ×'+stationCook?.output);return true;
 }
 function renderCooking(){
  const list=document.querySelector('#cookRecipeList'),detail=document.querySelector('#cookDetail');if(!list||!detail)return;
@@ -679,33 +682,62 @@ function spawnRaftFishEnemy(visual,speciesId){
  root.position.set(localX,.34,localZ);raft.add(root);
  const barRoot=new THREE.Group(),barBg=new THREE.Mesh(new THREE.BoxGeometry(.72,.075,.035),new THREE.MeshBasicMaterial({color:0x18252b})),barFill=new THREE.Mesh(new THREE.BoxGeometry(.68,.045,.04),new THREE.MeshBasicMaterial({color:0xe64c4c}));
  barFill.position.z=.025;barRoot.add(barBg,barFill);barRoot.position.set(0,.85,0);root.add(barRoot);
+ const spec=marineSpecies.find(x=>x.id===speciesId),mixer=spec?.animations?.length?new THREE.AnimationMixer(model):null;
+ if(mixer)spec.animations.forEach(clip=>mixer.clipAction(clip).play());
  const hp=speciesId==='shark'?5:(speciesId==='octopus'||speciesId==='moray'?4:3);
- raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,phase:Math.random()*6,attack:1.2+Math.random(),jump:1.15,dead:false});
- spawnWaterImpact(raft.position.x+localX,raft.position.z+localZ,.8);
- toast('⚠ '+(marineSpecies.find(x=>x.id===speciesId)?.id==='shark'?'CÁ MẬP':'Sinh vật hung dữ')+' nhảy lên bè! Đánh nó bằng rìu!');
+ raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,barRoot,mixer,phase:Math.random()*6,attack:1.2+Math.random(),jump:1.15,dead:false,hitFlash:0,attackWindup:0});
+ spawnWaterImpact(raft.position.x+localX,raft.position.z+localZ,1.05);
+ toast('⚠ '+(speciesId==='shark'?'CÁ MẬP':'Sinh vật hung dữ')+' nhảy lên bè! Né cú lao tới và dùng rìu phản công!');
+}
+function collectRaftFishLoot(){
+ const corpse=raftFishEnemies.find(e=>e.dead&&Math.hypot(e.root.position.x-player.position.x,e.root.position.z-player.position.z)<2.25);
+ if(!corpse)return false;
+ const amount=speciesLoot(corpse.speciesId);
+ if(!addItemToInventory(corpse.speciesId,amount)){toast('Túi đồ đầy — xác sinh vật vẫn nằm trên bè');return true;}
+ raft.remove(corpse.root);const i=raftFishEnemies.indexOf(corpse);if(i>=0)raftFishEnemies.splice(i,1);
+ toast('Đã thu thập '+(itemDef(corpse.speciesId)?.name||'sinh vật biển')+' ×'+amount);return true;
 }
 function attackRaftFish(){
  if(swimming||!raftFishEnemies.length)return false;
  const target=raftFishEnemies.find(e=>!e.dead&&Math.hypot(e.root.position.x-player.position.x,e.root.position.z-player.position.z)<1.9);
  if(!target)return false;
- target.hp--;target.barFill.scale.x=Math.max(.02,target.hp/target.maxHp);target.barFill.position.x=-(1-target.hp/target.maxHp)*.34;
+ target.hp--;target.hitFlash=.18;target.jump=Math.max(target.jump,.32);
+ target.barFill.scale.x=Math.max(.02,target.hp/target.maxHp);target.barFill.position.x=-(1-target.hp/target.maxHp)*.34;
  target.root.position.x+=Math.sign(target.root.position.x-player.position.x||1)*.12;
- spawnWaterImpact(raft.position.x+target.root.position.x,raft.position.z+target.root.position.z,.28);
+ spawnWaterImpact(raft.position.x+target.root.position.x,raft.position.z+target.root.position.z,.35);
  playCharacterAction('Axe_Chop');
- if(target.hp<=0){target.dead=true;raft.remove(target.root);const i=raftFishEnemies.indexOf(target);if(i>=0)raftFishEnemies.splice(i,1);addItemToInventory(target.speciesId,speciesLoot(target.speciesId));toast('Đã hạ gục sinh vật biển! Nhặt được '+speciesLoot(target.speciesId)+' cá.');}
- else toast('Trúng đòn! Còn '+target.hp+'/'+target.maxHp+' máu');
+ if(target.hp<=0){
+  target.dead=true;target.attackWindup=0;target.barRoot.visible=false;target.model.rotation.x=-Math.PI/2;target.root.position.y=.36;
+  toast('Sinh vật đã bị hạ! Đến gần xác và nhấn E để thu thập ×'+speciesLoot(target.speciesId)+'.');
+ }else toast('Trúng đòn! Còn '+target.hp+'/'+target.maxHp+' máu');
  return true;
 }
 function speciesLoot(id){return id==='shark'?3:(id==='octopus'||id==='moray'?2:1);}
 function updateRaftFishEnemies(dt){
  playerDamageCooldown=Math.max(0,playerDamageCooldown-dt);
  for(const e of raftFishEnemies){
-  e.phase+=dt;e.attack-=dt;
+  e.phase+=dt;if(e.mixer)e.mixer.update(dt);
+  if(e.dead)continue;
+  e.attack-=dt;e.hitFlash=Math.max(0,e.hitFlash-dt);
   const dx=player.position.x-e.root.position.x,dz=player.position.z-e.root.position.z,d=Math.hypot(dx,dz)||1;
-  if(d>.52){e.root.position.x+=dx/d*.72*dt;e.root.position.z+=dz/d*.72*dt;e.root.rotation.y=Math.atan2(dx,dz);}
-  e.jump=Math.max(0,e.jump-dt*2.4);e.root.position.y=.34+Math.max(0,Math.sin(e.phase*5))*.12+e.jump*.22;
-  e.model.rotation.z=Math.sin(e.phase*8)*.13;
-  if(d<.78&&e.attack<=0&&playerDamageCooldown<=0){e.attack=2.1;playerDamageCooldown=.8;hunger=Math.max(0,hunger-3);thirst=Math.max(0,thirst-2);updateHungerBar();updateThirstBar();toast('Sinh vật biển cắn trúng! Hãy đánh trả!');}
+  if(e.attackWindup>0){
+   e.attackWindup-=dt;e.root.position.x+=e.lungeX*2.8*dt;e.root.position.z+=e.lungeZ*2.8*dt;
+   if(e.attackWindup<=0){e.attack=2.25;e.root.position.x=THREE.MathUtils.clamp(e.root.position.x,-1.48,1.48);e.root.position.z=THREE.MathUtils.clamp(e.root.position.z,-1.48,1.48);}
+  }else if(d<1.35&&e.attack<=0){
+   e.attackWindup=.22;e.lungeX=dx/d;e.lungeZ=dz/d;e.jump=.5;
+  }else if(d>.62){
+   const speed=e.speciesId==='shark'?1.05:.78;
+   e.root.position.x+=dx/d*speed*dt;e.root.position.z+=dz/d*speed*dt;e.root.rotation.y=Math.atan2(dx,dz);
+  }
+  e.jump=Math.max(0,e.jump-dt*2.6);
+  const bob=Math.max(0,Math.sin(e.phase*(e.speciesId==='puffer'?4:5)))*.075;
+  e.root.position.y=.34+bob+e.jump*.24;
+  e.model.rotation.z=Math.sin(e.phase*7)*.12;
+  if(e.hitFlash>0)e.model.scale.setScalar(1+Math.sin(e.hitFlash*65)*.045);else e.model.scale.setScalar(1);
+  const nowD=Math.hypot(player.position.x-e.root.position.x,player.position.z-e.root.position.z);
+  if(e.attackWindup<=0&&nowD<.68&&e.attack<=0&&playerDamageCooldown<=0){
+   e.attack=2.25;playerDamageCooldown=.8;hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-3);updateHungerBar();updateThirstBar();toast('Sinh vật biển lao tới cắn trúng! Hãy né hoặc đánh trả!');
+  }
  }
 }
 function createCaughtFishVisual(){
