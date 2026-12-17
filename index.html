@@ -39,9 +39,9 @@
 .inv-empty{grid-column:1/-1;text-align:center;color:#8fb4c2;padding:45px 10px;font-size:12px}
 .inv-foot{padding:8px 16px;border-top:1px solid #7aa9a733;color:#9ab8bb;font-size:9px;letter-spacing:1px;display:flex;justify-content:space-between}
 @media(max-width:650px){.inv-window{height:94vh;width:98vw}.inv-body{grid-template-columns:minmax(0,1fr) 145px;gap:7px;padding:8px}.inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:4px;padding:5px}.inv-detail{padding:8px 5px}.inv-detail-icon{width:62px;height:62px}.inv-slot{border-width:5px;padding:2px}}
-.interaction-prompt{position:fixed;left:0;top:0;z-index:12;display:none;transform:translate(-50%,-100%);width:30px;height:30px;padding:0;border:2px solid #d8f4f5;border-radius:50%;background:#092b40ef;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;text-align:center;text-shadow:0 1px 2px #001;box-shadow:0 4px 14px #0018;pointer-events:none}.interaction-prompt.visible{display:block}.interaction-prompt kbd{display:grid;place-items:center;width:100%;height:100%;font:900 12px Arial}</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> DAY 01 · 08:24</div></header>
-<section class="panel stats"><b>SURVIVAL STATUS</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> HEALTH</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> HUNGER</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> THIRST</span><div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
-<div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">POWER 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Quick slots"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Quick slot 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Quick slot 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Quick slot 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Quick slot 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Quick slot 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Quick slot 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Quick slot 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Inventory"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BACKPACK</div><div class="inv-sub">SURVIVOR INVENTORY</div></div><button class="inv-close" id="inventoryClose" aria-label="Close">×</button></header><nav class="inv-tabs"><button class="inv-tab active" data-filter="all">ALL</button><button class="inv-tab" data-filter="tools">TOOLS</button><button class="inv-tab" data-filter="resources">RESOURCES</button><button class="inv-tab" data-filter="food">FOOD</button></nav><div class="inv-body"><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>BACKPACK SLOTS</span><span>DRAG TO REARRANGE</span></div><div class="inv-grid" id="inventoryGrid"></div></div><aside class="inv-detail" id="inventoryDetail"><div class="inv-detail-icon">🎒</div><div class="inv-detail-name">Select an item</div><div class="inv-detail-desc">Choose an item to view its details.</div></aside></div><footer class="inv-foot"><span>I / TAB — CLOSE · SHIFT-CLICK — SPLIT STACK · RIGHT-CLICK HOTBAR — CLEAR</span><span id="inventorySummary">0 ITEM TYPES</span></footer></section></div>
+.interaction-prompt{position:fixed;left:0;top:0;z-index:12;display:none;transform:translate(-50%,-100%);width:30px;height:30px;padding:0;border:2px solid #d8f4f5;border-radius:50%;background:#092b40ef;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;text-align:center;text-shadow:0 1px 2px #001;box-shadow:0 4px 14px #0018;pointer-events:none}.interaction-prompt.visible{display:block}.interaction-prompt kbd{display:grid;place-items:center;width:100%;height:100%;font:900 12px Arial}</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
+<section class="panel stats"><b>CHỈ SỐ SINH TỒN</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> SỨC KHỎE</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> ĐÓI</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> KHÁT</span><div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
+<div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">LỰC NÉM 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Ô vật phẩm nhanh"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Ô nhanh 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Ô nhanh 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Ô nhanh 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Ô nhanh 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Ô nhanh 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Ô nhanh 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Ô nhanh 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Túi đồ"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BA LÔ</div><div class="inv-sub">TÚI ĐỒ SINH TỒN</div></div><button class="inv-close" id="inventoryClose" aria-label="Đóng">×</button></header><nav class="inv-tabs"><button class="inv-tab active" data-filter="all">TẤT CẢ</button><button class="inv-tab" data-filter="tools">CÔNG CỤ</button><button class="inv-tab" data-filter="resources">TÀI NGUYÊN</button><button class="inv-tab" data-filter="food">THỨC ĂN</button></nav><div class="inv-body"><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>BA LÔ SLOTS</span><span>KÉO ĐỂ SẮP XẾP</span></div><div class="inv-grid" id="inventoryGrid"></div></div><aside class="inv-detail" id="inventoryDetail"><div class="inv-detail-icon">🎒</div><div class="inv-detail-name">Chọn vật phẩm</div><div class="inv-detail-desc">Chọn vật phẩm để xem thông tin.</div></aside></div><footer class="inv-foot"><span>I / TAB — ĐÓNG · SHIFT + NHẤP — TÁCH CHỒNG · CHUỘT PHẢI Ô NHANH — XÓA</span><span id="inventorySummary">0 LOẠI VẬT PHẨM</span></footer></section></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -178,30 +178,32 @@ raftLoader.load('./assets/bego.glb',gltf=>{
 },undefined,error=>{console.error('Could not load ./assets/bego.glb',error);toast('Bego raft model failed to load');});
 // The survivor walks in deck-local space on the imported Bego raft.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
-const player=new THREE.Group();raft.add(player);player.position.set(0,.325,0);const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);
+const player=new THREE.Group();raft.add(player);player.position.set(0,.325,0);
+const heldFishVisual=new THREE.Group();block(heldFishVisual,0,0,0,.42,.20,.16,0xf0a64f);block(heldFishVisual,.25,0,0,.18,.30,.055,0xe98243);block(heldFishVisual,-.12,.055,.085,.045,.045,.018,0x172c35);block(heldFishVisual,-.12,.055,-.085,.045,.045,.018,0x172c35);block(heldFishVisual,.02,.105,.015,.18,.035,.035,0xffd58a);heldFishVisual.position.set(.62,1.08,.22);heldFishVisual.rotation.y=Math.PI/2;heldFishVisual.visible=false;player.add(heldFishVisual);
+function updateHeldFish(){heldFishVisual.visible=hotbarSlots[activeHotbarIndex]==='fish'&&inventoryCount('fish')>0&&!inventoryOpen&&!climbingRaft;}const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);
 let characterMixer=null,characterActions={},activeCharacterAction=null,characterLoaded=false,characterModel=null,characterBaseY=.175;
 function playCharacterAction(name,fade=.16){const next=characterActions[name];if(!next)return;if(activeCharacterAction===next)return;next.reset().fadeIn(fade).play();if(activeCharacterAction)activeCharacterAction.fadeOut(fade);activeCharacterAction=next;}
 const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.glb',gltf=>{const model=gltf.scene;characterModel=model;model.position.y=characterBaseY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.remove(fallbackCharacter);player.add(model);model.updateMatrixWorld(true);characterMixer=new THREE.AnimationMixer(model);for(const clip of gltf.animations){characterActions[clip.name]=characterMixer.clipAction(clip);}characterMixer.addEventListener('finished',e=>{if(climbingRaft&&e.action===characterActions['Climb_Up'])finishClimbRaft();});characterLoaded=true;playCharacterAction('Idle',0);toast('Survivor model loaded');},undefined,error=>{console.warn('Could not load ./assets/character.glb; using placeholder character.',error);toast('Character model missing: using placeholder');});
-const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false,hookCaughtItem=null;
-const solidObjects=[];const items=[],types=[['Driftwood',0xb7834f],['Plastic bottle',0x8dd9d0],['Supply barrel',0x9b7650],['Cargo crate',0xb78a59]];
+const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false,hookCaughtVật phẩm=null;
+const solidObjects=[];const items=[],types=[['Gỗ trôi',0xb7834f],['Plastic bottle',0x8dd9d0],['Supply barrel',0x9b7650],['Cargo crate',0xb78a59]];
 function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7,vx:0,vz:0,vy:0,floatOffset:.12})}
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
-const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',selectedInventoryItem='driftwood';
+const keys={};let activeCông cụ='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',selectedInventoryVật phẩm='driftwood';
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
-let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
+let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxCông cụCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
 let hotbarSlots=['hook','axe','rod','driftwood','plastic','barrel','fish'];let activeHotbarIndex=0;
-function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Equipped: '+tool.toUpperCase());}
-function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();if(item&&item.category!=='tools')toast('Selected: '+item.name);else if(item)toast('Equipped: '+item.name.toUpperCase());}
-function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
-function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)return;root.querySelectorAll('.hotbar-slot').forEach((slot,index)=>{const id=hotbarSlots[index],item=inventoryItems.find(it=>it.id===id);slot.classList.toggle('active',index===activeHotbarIndex);slot.classList.toggle('tool-slot',!!item&&item.category==='tools');slot.dataset.itemId=id||'';slot.title=item?item.name+' · '+(item.category==='tools'?'Tool':'Item'):'Empty quick slot';slot.setAttribute('aria-label','Quick slot '+(index+1)+(item?' — '+item.name:' — Empty'));slot.innerHTML=(item?'<img class="ui-icon" src="./ui/inventory/assets/icons/'+id+'.png" alt="'+item.name+'">':'<span class="hotbar-empty">—</span>')+'<small>'+(index+1)+'</small>'+(item&&item.category!=='tools'?'<span class="hotbar-count">'+inventoryCount(id)+'</span>':'');slot.draggable=!!item;slot.ondragstart=e=>{if(!item){e.preventDefault();return;}e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy';};slot.ondragover=e=>{e.preventDefault();slot.classList.add('drop-target')};slot.ondragleave=()=>slot.classList.remove('drop-target');slot.ondrop=e=>{e.preventDefault();slot.classList.remove('drop-target');assignHotbarItem(e.dataTransfer.getData('text/plain'),index)};slot.onclick=()=>selectHotbarSlot(index);slot.oncontextmenu=e=>{e.preventDefault();hotbarSlots[index]=null;if(activeHotbarIndex===index)activeTool=null;saveInventory();renderHotbar();renderInventory();};});}
+function selectCông cụ(tool){activeCông cụ=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Đã trang bị: '+tool.toUpperCase());}
+function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryVật phẩms.find(it=>it.id===id);if(item&&item.category==='tools'){activeCông cụ=id;}else{activeCông cụ=null;}saveInventory();renderHotbar();updateHeldFish();if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
+function assignHotbarVật phẩm(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
+function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)return;root.querySelectorAll('.hotbar-slot').forEach((slot,index)=>{const id=hotbarSlots[index],item=inventoryVật phẩms.find(it=>it.id===id);slot.classList.toggle('active',index===activeHotbarIndex);slot.classList.toggle('tool-slot',!!item&&item.category==='tools');slot.dataset.itemId=id||'';slot.title=item?item.name+' · '+(item.category==='tools'?'Công cụ':'Vật phẩm'):'Ô nhanh trống';slot.setAttribute('aria-label','Ô nhanh '+(index+1)+(item?' — '+item.name:' — Trống'));slot.innerHTML=(item?'<img class="ui-icon" src="./ui/inventory/assets/icons/'+id+'.png" alt="'+item.name+'">':'<span class="hotbar-empty">—</span>')+'<small>'+(index+1)+'</small>'+(item&&item.category!=='tools'?'<span class="hotbar-count">'+inventoryCount(id)+'</span>':'');slot.draggable=!!item;slot.ondragstart=e=>{if(!item){e.preventDefault();return;}e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy';};slot.ondragover=e=>{e.preventDefault();slot.classList.add('drop-target')};slot.ondragleave=()=>slot.classList.remove('drop-target');slot.ondrop=e=>{e.preventDefault();slot.classList.remove('drop-target');assignHotbarVật phẩm(e.dataTransfer.getData('text/plain'),index)};slot.onclick=()=>selectHotbarSlot(index);slot.oncontextmenu=e=>{e.preventDefault();hotbarSlots[index]=null;if(activeHotbarIndex===index)activeCông cụ=null;saveInventory();renderHotbar();renderInventory();};});updateHeldFish();}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(/^[1-7]$/.test(k))selectHotbarSlot(Number(k)-1);if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
+function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(activeCông cụ==='hook'){collect();return;}if(activeCông cụ==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeCông cụ==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
 function updateMouseAim(event){
  const rect=renderer.domElement.getBoundingClientRect();
  mouseNdc.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -219,25 +221,25 @@ renderer.domElement.addEventListener('pointermove',e=>{updateMouseAim(e);if(tool
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  e.preventDefault();updateMouseAim(e);faceAimDirection();
- if(!activeTool){toast('No tool selected');return;}
- if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
- if(activeTool==='axe'){useEquippedTool(0);return;}
+ if(!activeCông cụ){toast('Chưa chọn công cụ');return;}
+ if(activeCông cụ==='rod'&&fishingState!=='idle'){reelCáing();return;}
+ if(activeCông cụ==='axe'){useEquippedCông cụ(0);return;}
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
  const charge=document.querySelector('#toolCharge');
  document.querySelector('#toolChargeFill').style.width='0%';
- document.querySelector('#toolChargeLabel').textContent='POWER 0% · 3.0m';
+ document.querySelector('#toolChargeLabel').textContent='LỰC NÉM 0% · 3.0m';
  charge.classList.add('visible');
  if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
 });
-function releaseToolCharge(){
+function releaseCông cụCharge(){
  if(!toolCharging)return;
- toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
+ toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxCông cụCharge,0,1);
  toolCharging=false;
  document.querySelector('#toolCharge').classList.remove('visible');
- useEquippedTool(toolChargePower);
+ useEquippedCông cụ(toolChargePower);
 }
-addEventListener('pointerup',releaseToolCharge);
+addEventListener('pointerup',releaseCông cụCharge);
 addEventListener('pointercancel',()=>{toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');});
 function faceAimDirection(){
  if(!hasMouseAim||climbingRaft)return;
@@ -245,12 +247,12 @@ function faceAimDirection(){
  if(player.parent){player.parent.updateMatrixWorld(true);local.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
  player.rotation.y=Math.atan2(local.x,local.z);
 }
-function useEquippedTool(power=0){
- if(swimming&&activeTool==='axe'){toast('You cannot chop while swimming');return;}
- if(activeTool==='hook'){hook(power);return;}
- if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Axe swing — aim at a tree');return;}
- if(activeTool==='rod'){castFishingLine(power);return;}
- if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
+function useEquippedCông cụ(power=0){
+ if(swimming&&activeCông cụ==='axe'){toast('Không thể chặt cây khi đang bơi');return;}
+ if(activeCông cụ==='hook'){hook(power);return;}
+ if(activeCông cụ==='axe'){playCharacterAction('Rìu_Chop');toast('Vung rìu — hướng chuột vào cây');return;}
+ if(activeCông cụ==='rod'){castCáingLine(power);return;}
+ if(!activeCông cụ&&hotbarSlots[activeHotbarIndex]==='fish'){consumeCá();}
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
@@ -298,22 +300,22 @@ function tryClimbRaft(){
  }
 }
 let zoom=1;addEventListener('wheel',e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,.7,1.6));let wood=0,plastic=0,barrel=0,toastTimer;
-const inventoryItems=[
- {id:'hook',name:'Grappling Hook',icon:'ui/inventory/assets/icons/hook.png',category:'tools',stackable:false,desc:'A throwable hook used to pull floating supplies toward the raft.'},
- {id:'axe',name:'Axe',icon:'ui/inventory/assets/icons/axe.png',category:'tools',stackable:false,desc:'A tool for chopping trees and gathering wood.'},
- {id:'rod',name:'Fishing Rod',icon:'ui/inventory/assets/icons/rod.png',category:'tools',stackable:false,desc:'Cast the bait, wait for a bite, then reel in your catch.'},
- {id:'driftwood',name:'Driftwood',icon:'ui/inventory/assets/icons/driftwood.png',category:'resources',stackable:true,desc:'Weathered wood collected from floating debris. Useful for crafting.'},
- {id:'plastic',name:'Plastic Bottle',icon:'ui/inventory/assets/icons/plastic.png',category:'resources',stackable:true,desc:'A discarded plastic bottle recovered from the ocean.'},
- {id:'barrel',name:'Supply Barrel',icon:'ui/inventory/assets/icons/barrel.png',category:'resources',stackable:true,desc:'A floating supply container.'},
- {id:'fish',name:'Fish',icon:'ui/inventory/assets/icons/fish.png',category:'food',stackable:true,desc:'Fresh fish caught from the ocean. Eat it to restore hunger.'}
+const inventoryVật phẩms=[
+ {id:'hook',name:'Móc kéo',icon:'ui/inventory/assets/icons/hook.png',category:'tools',stackable:false,desc:'Móc ném dùng để kéo vật phẩm trôi trên biển về phía bè.'},
+ {id:'axe',name:'Rìu',icon:'ui/inventory/assets/icons/axe.png',category:'tools',stackable:false,desc:'Dùng để chặt cây và thu thập gỗ.'},
+ {id:'rod',name:'Cần câu',icon:'ui/inventory/assets/icons/rod.png',category:'tools',stackable:false,desc:'Thả mồi, chờ cá cắn câu rồi kéo cá lên.'},
+ {id:'driftwood',name:'Gỗ trôi',icon:'ui/inventory/assets/icons/driftwood.png',category:'resources',stackable:true,desc:'Gỗ nhặt được từ các vật trôi trên biển, dùng để chế tạo.'},
+ {id:'plastic',name:'Chai nhựa',icon:'ui/inventory/assets/icons/plastic.png',category:'resources',stackable:true,desc:'Chai nhựa nhặt được từ biển.'},
+ {id:'barrel',name:'Thùng tiếp tế',icon:'ui/inventory/assets/icons/barrel.png',category:'resources',stackable:true,desc:'Thùng hàng trôi nổi trên biển.'},
+ {id:'fish',name:'Cá',icon:'ui/inventory/assets/icons/fish.png',category:'food',stackable:true,desc:'Cá vừa câu được. Ăn để giảm đói.'}
 ];
 const INVENTORY_SIZE=24,MAX_STACK=99;
 let inventorySlots=Array(INVENTORY_SIZE).fill(null),selectedInventorySlot=-1,hunger=82;
-function itemDef(id){return inventoryItems.find(it=>it.id===id)||null;}
+function itemDef(id){return inventoryVật phẩms.find(it=>it.id===id)||null;}
 function inventoryCount(id){return inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id?stack.count:0),0);}
 function syncInventoryTotals(){wood=inventoryCount('driftwood');plastic=inventoryCount('plastic');barrel=inventoryCount('barrel');fishCount=inventoryCount('fish');}
 function updateHungerBar(){const fill=document.querySelector('#hungerBarFill');if(fill)fill.style.width=hunger+'%';}
-function addItemToInventory(id,amount=1){
+function addVật phẩmToInventory(id,amount=1){
  const def=itemDef(id);if(!def||amount<=0)return false;
  const capacity=inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id&&def.stackable?MAX_STACK-stack.count:0),0)+inventorySlots.filter(x=>!x).length*(def.stackable?MAX_STACK:1);
  if(capacity<amount){toast('Inventory full — item not collected');return false;}
@@ -322,16 +324,16 @@ function addItemToInventory(id,amount=1){
  while(remaining>0){const empty=inventorySlots.findIndex(x=>!x);if(empty<0)return false;const count=def.stackable?Math.min(remaining,MAX_STACK):1;inventorySlots[empty]={id,count};remaining-=count;}
  syncInventoryTotals();saveInventory();renderInventory();return true;
 }
-function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
+function saveInventory(){try{localStorage.setVật phẩm('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
 function loadInventory(){
  try{
-  const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
+  const d=JSON.parse(localStorage.getVật phẩm('driftbound_inventory_v1')||'{}');
   inventorySlots=Array(INVENTORY_SIZE).fill(null);
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
   }else{
-   for(const id of ['hook','axe','rod'])addItemToInventory(id,1);
-   for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addItemToInventory(id,n);}
+   for(const id of ['hook','axe','rod'])addVật phẩmToInventory(id,1);
+   for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addVật phẩmToInventory(id,n);}
   }
   if(Array.isArray(d.hotbar))hotbarSlots=Array.from({length:7},(_,i)=>itemDef(d.hotbar[i])?d.hotbar[i]:null);
   if(Number.isInteger(d.activeHotbarIndex))activeHotbarIndex=Math.max(0,Math.min(6,d.activeHotbarIndex));
@@ -339,58 +341,58 @@ function loadInventory(){
   syncInventoryTotals();updateHungerBar();
  }catch(e){console.warn('Could not load inventory',e)}
 }
-function equipInventoryItem(id){const item=itemDef(id);if(!item||item.category!=='tools')return;selectTool(id);selectedInventoryItem=id;renderInventory();}
-function moveInventoryItem(fromIndex,targetIndex){
+function equipInventoryVật phẩm(id){const item=itemDef(id);if(!item||item.category!=='tools')return;selectCông cụ(id);selectedInventoryVật phẩm=id;renderInventory();}
+function moveInventoryVật phẩm(fromIndex,targetIndex){
  if(fromIndex<0||fromIndex>=INVENTORY_SIZE||targetIndex<0||targetIndex>=INVENTORY_SIZE||fromIndex===targetIndex)return;
  const from=inventorySlots[fromIndex],to=inventorySlots[targetIndex];if(!from)return;
  if(to&&to.id===from.id&&itemDef(from.id).stackable){const moved=Math.min(from.count,MAX_STACK-to.count);if(moved<=0)return;to.count+=moved;from.count-=moved;if(from.count<=0)inventorySlots[fromIndex]=null;}
  else{inventorySlots[targetIndex]=from;inventorySlots[fromIndex]=to;}
- selectedInventorySlot=targetIndex;selectedInventoryItem=inventorySlots[targetIndex]?.id||'';syncInventoryTotals();saveInventory();renderInventory();
+ selectedInventorySlot=targetIndex;selectedInventoryVật phẩm=inventorySlots[targetIndex]?.id||'';syncInventoryTotals();saveInventory();renderInventory();
 }
 function splitInventoryStack(index){
  const stack=inventorySlots[index];if(!stack||stack.count<2||!itemDef(stack.id).stackable)return;
- const empty=inventorySlots.findIndex(x=>!x);if(empty<0){toast('No empty slot to split this stack');return;}
- const amount=Math.floor(stack.count/2);stack.count-=amount;inventorySlots[empty]={id:stack.id,count:amount};selectedInventorySlot=empty;selectedInventoryItem=stack.id;syncInventoryTotals();saveInventory();renderInventory();toast('Split stack ×'+amount);
+ const empty=inventorySlots.findIndex(x=>!x);if(empty<0){toast('Không còn ô trống để tách chồng đồ');return;}
+ const amount=Math.floor(stack.count/2);stack.count-=amount;inventorySlots[empty]={id:stack.id,count:amount};selectedInventorySlot=empty;selectedInventoryVật phẩm=stack.id;syncInventoryTotals();saveInventory();renderInventory();toast('Đã tách ×'+amount);
 }
-function assignSelectedToHotbar(){const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;const id=stack?.id||selectedInventoryItem;if(id)assignHotbarItem(id,activeHotbarIndex);}
-function consumeFish(){
+function assignSelectedToHotbar(){const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;const id=stack?.id||selectedInventoryVật phẩm;if(id)assignHotbarVật phẩm(id,activeHotbarIndex);}
+function consumeCá(){
  let index=selectedInventorySlot>=0&&inventorySlots[selectedInventorySlot]?.id==='fish'?selectedInventorySlot:inventorySlots.findIndex(stack=>stack&&stack.id==='fish');
- if(index<0){toast('No fish in inventory');return;}
+ if(index<0){toast('Không có cá trong túi đồ');return;}
  const stack=inventorySlots[index];stack.count--;if(stack.count<=0)inventorySlots[index]=null;
  selectedInventorySlot=inventorySlots[index]?index:-1;
- hunger=Math.min(100,hunger+25);syncInventoryTotals();updateHungerBar();saveInventory();renderInventory();toast('Ate fish · Hunger +25');
+ hunger=Math.min(100,hunger+25);syncInventoryTotals();updateHungerBar();saveInventory();renderInventory();updateHeldFish();toast('Đã ăn cá · Giảm đói +25');
 }
 function renderInventory(){
  const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';let occupied=0;
  inventorySlots.forEach((stack,index)=>{
   const def=stack&&itemDef(stack.id),visible=!!def&&(inventoryFilter==='all'||def.category===inventoryFilter),b=document.createElement('button');
-  b.type='button';b.className='inv-slot'+(visible?(selectedInventorySlot===index?' selected':'')+(stack.id===activeTool?' equipped':''):' empty');b.dataset.slotIndex=index;
+  b.type='button';b.className='inv-slot'+(visible?(selectedInventorySlot===index?' selected':'')+(stack.id===activeCông cụ?' equipped':''):' empty');b.dataset.slotIndex=index;
   if(visible){
    occupied++;b.dataset.itemId=stack.id;b.draggable=true;b.title=def.name+' × '+stack.count;
-   b.innerHTML='<img class="inv-icon" src="'+def.icon+'" alt="'+def.name+'">'+(def.category!=='tools'?'<span class="inv-count">'+stack.count+'</span>':'')+(stack.id===activeTool?'<span class="inv-equipped-mark">E</span>':'');
-   b.addEventListener('click',e=>{selectedInventorySlot=index;selectedInventoryItem=stack.id;if(e.shiftKey){splitInventoryStack(index);return;}renderInventory();});
+   b.innerHTML='<img class="inv-icon" src="'+def.icon+'" alt="'+def.name+'">'+(def.category!=='tools'?'<span class="inv-count">'+stack.count+'</span>':'')+(stack.id===activeCông cụ?'<span class="inv-equipped-mark">E</span>':'');
+   b.addEventListener('click',e=>{selectedInventorySlot=index;selectedInventoryVật phẩm=stack.id;if(e.shiftKey){splitInventoryStack(index);return;}renderInventory();});
    b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-driftbound-slot',String(index));e.dataTransfer.setData('text/plain',stack.id);e.dataTransfer.effectAllowed='copyMove';b.classList.add('dragging')});
    b.addEventListener('dragend',()=>b.classList.remove('dragging'));
   }else b.setAttribute('aria-label','Empty inventory slot');
   b.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drop-target')});
   b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));
-  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const raw=e.dataTransfer.getData('application/x-driftbound-slot');if(raw!==''){const from=Number(raw);if(Number.isInteger(from))moveInventoryItem(from,index);}});
+  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const raw=e.dataTransfer.getData('application/x-driftbound-slot');if(raw!==''){const from=Number(raw);if(Number.isInteger(from))moveInventoryVật phẩm(from,index);}});
   grid.appendChild(b);
  });
  const selected=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null,def=selected&&itemDef(selected.id),detail=document.querySelector('#inventoryDetail');
  if(def){
-  selectedInventoryItem=def.id;
-  detail.innerHTML='<img class="inv-detail-icon" src="'+def.icon+'" alt=""><div class="inv-detail-name">'+def.name+'</div><div class="inv-detail-type">'+def.category.toUpperCase()+'</div><div class="inv-detail-desc">'+def.desc+'</div><div class="inv-detail-count">'+(def.category==='tools'?(def.id===activeTool?'CURRENTLY EQUIPPED':'READY TO EQUIP'):'STACK: '+selected.count+' / '+MAX_STACK)+'</div>'+(def.category==='tools'?'<button class="inv-use-button" id="inventoryUseButton" type="button">'+(def.id===activeTool?'EQUIPPED':'EQUIP TOOL')+'</button>':'')+'<button class="inv-use-button" id="inventoryHotbarButton" type="button">ASSIGN TO QUICK SLOT '+(activeHotbarIndex+1)+'</button>'+(def.stackable&&selected.count>1?'<button class="inv-use-button" id="inventorySplitButton" type="button">SPLIT STACK</button>':'')+(def.id==='fish'?'<button class="inv-use-button" id="inventoryEatButton" type="button">EAT FISH (+25 HUNGER)</button>':'');
-  const use=document.querySelector('#inventoryUseButton');if(use)use.addEventListener('click',()=>equipInventoryItem(def.id));
+  selectedInventoryVật phẩm=def.id;
+  detail.innerHTML='<img class="inv-detail-icon" src="'+def.icon+'" alt=""><div class="inv-detail-name">'+def.name+'</div><div class="inv-detail-type">'+def.category.toUpperCase()+'</div><div class="inv-detail-desc">'+def.desc+'</div><div class="inv-detail-count">'+(def.category==='tools'?(def.id===activeCông cụ?'ĐANG TRANG BỊ':'SẴN SÀNG TRANG BỊ'):'SỐ LƯỢNG: '+selected.count+' / '+MAX_STACK)+'</div>'+(def.category==='tools'?'<button class="inv-use-button" id="inventoryUseButton" type="button">'+(def.id===activeCông cụ?'ĐANG DÙNG':'TRANG BỊ CÔNG CỤ')+'</button>':'')+'<button class="inv-use-button" id="inventoryHotbarButton" type="button">GÁN VÀO Ô NHANH '+(activeHotbarIndex+1)+'</button>'+(def.stackable&&selected.count>1?'<button class="inv-use-button" id="inventorySplitButton" type="button">TÁCH CHỒNG</button>':'')+(def.id==='fish'?'<button class="inv-use-button" id="inventoryEatButton" type="button">EAT FISH (+25 ĐÓI)</button>':'');
+  const use=document.querySelector('#inventoryUseButton');if(use)use.addEventListener('click',()=>equipInventoryVật phẩm(def.id));
   document.querySelector('#inventoryHotbarButton').addEventListener('click',assignSelectedToHotbar);
   const split=document.querySelector('#inventorySplitButton');if(split)split.addEventListener('click',()=>splitInventoryStack(selectedInventorySlot));
-  const eat=document.querySelector('#inventoryEatButton');if(eat)eat.addEventListener('click',consumeFish);
- }else detail.innerHTML='<div class="inv-detail-name">Empty slot</div><div class="inv-detail-desc">Select an item stack to inspect it. Shift-click a stack to split it in half.</div>';
- document.querySelector('#inventorySummary').textContent=occupied+' / '+INVENTORY_SIZE+' SLOTS USED';
+  const eat=document.querySelector('#inventoryEatButton');if(eat)eat.addEventListener('click',consumeCá);
+ }else detail.innerHTML='<div class="inv-detail-name">Ô trống</div><div class="inv-detail-desc">Chọn vật phẩm stack to inspect it. Shift-click a stack to split it in half.</div>';
+ document.querySelector('#inventorySummary').textContent=occupied+' / '+INVENTORY_SIZE+' Ô ĐÃ DÙNG';
  document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===inventoryFilter));renderHotbar();
 }
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;document.querySelector('#inventoryOverlay').classList.toggle('open',inventoryOpen);if(inventoryOpen){Object.keys(keys).forEach(k=>keys[k]=false);renderInventory();}}
-document.querySelector('#inventoryClose').addEventListener('click',()=>toggleInventory(false));document.querySelector('#inventoryOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='inventoryOverlay')toggleInventory(false)});document.querySelectorAll('.inv-tab').forEach(b=>b.addEventListener('click',()=>{inventoryFilter=b.dataset.filter;renderInventory()}));document.querySelectorAll('.tool-slot').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));loadInventory();renderHotbar();renderInventory();
+document.querySelector('#inventoryClose').addEventListener('click',()=>toggleInventory(false));document.querySelector('#inventoryOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='inventoryOverlay')toggleInventory(false)});document.querySelectorAll('.inv-tab').forEach(b=>b.addEventListener('click',()=>{inventoryFilter=b.dataset.filter;renderInventory()}));document.querySelectorAll('.tool-slot').forEach(b=>b.addEventListener('click',()=>selectCông cụ(b.dataset.tool)));loadInventory();renderHotbar();renderInventory();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&inventoryOpen){toggleInventory(false);return;}if(e.key==='Tab'){e.preventDefault();toggleInventory();return;}if(e.key.toLowerCase()==='i'&&!e.repeat){toggleInventory();return;}if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();return;}});
 function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),1200)}
 function playerWorldPosition(){const p=new THREE.Vector3();player.getWorldPosition(p);return p}
@@ -412,11 +414,11 @@ function movePlayerWorld(dx,dz){
  const after=playerWorldPosition();
  if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
 }
-function addToInventory(found){const id=found.t[0]==='Driftwood'?'driftwood':found.t[0]==='Plastic bottle'?'plastic':'barrel';if(!addItemToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
-function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtItem)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('No debris in reach');return false}addToInventory(found);return true}
+function addToInventory(found){const id=found.t[0]==='Gỗ trôi'?'driftwood':found.t[0]==='Plastic bottle'?'plastic':'barrel';if(!addVật phẩmToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Đã nhặt '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
+function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtVật phẩm)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('Không có vật phẩm nào trong tầm với');return false}addToInventory(found);return true}
 function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
- const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw_Hook_Item','HookThrowing','Throw'];
+ const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw_Hook_Vật phẩm','HookThrowing','Throw'];
  const name=exact.find(n=>characterActions[n])||names.find(n=>/(hook.*throw|throw.*hook|hook.*cast|cast.*hook)/i.test(n))||names.find(n=>/(throw|cast)/i.test(n));
  if(!name){console.warn('No dedicated hook throw animation clip found. Available clips:',names);return;}
  const action=characterActions[name];
@@ -428,7 +430,7 @@ const hookTip=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshSt
 const hookBarb=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,5,8,Math.PI*1.35),new THREE.MeshStandardMaterial({color:0xd9e2e5,metalness:.8,roughness:.3}));
 hookBarb.rotation.x=Math.PI/2;hookTip.add(hookBarb);hookTip.visible=false;scene.add(hookTip);
 function hook(power=0){
- if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}
+ if(activeCông cụ!=='hook'){toast('Hãy chọn móc kéo trước (phím 1)');return;}
  if(hookActive)return;
  const castRange=3+22*power;
  const start=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
@@ -437,7 +439,7 @@ function hook(power=0){
  dir.normalize();
  let found=null,best=castRange,impact=null;
  for(const it of items){
-  if(it===hookCaughtItem)continue;
+  if(it===hookCaughtVật phẩm)continue;
   const dx=it.g.position.x-start.x,dz=it.g.position.z-start.z;
   const along=dx*dir.x+dz*dir.z;
   if(along<.35||along>castRange)continue;
@@ -453,7 +455,7 @@ function hook(power=0){
  );
  hookActive=true;playHookThrowAnimation();hookLine.visible=true;hookTip.visible=true;
  hookTip.position.copy(start);
- toast('Hook thrown · '+Math.round(power*100)+'% power · '+castRange.toFixed(1)+'m');
+ toast('Đã ném móc · '+Math.round(power*100)+'% lực · '+castRange.toFixed(1)+'m');
  const travelDistance=found?best:castRange;
  const duration=THREE.MathUtils.clamp(.24+travelDistance/(12+power*15),.28,1.15);
  const launchedAt=performance.now();
@@ -488,7 +490,7 @@ function hook(power=0){
   // It then follows the hook's movement all the way back to the player's hand.
   hookTip.updateMatrixWorld(true);
   hookTip.attach(found.g);
-  hookCaughtItem=found;
+  hookCaughtVật phẩm=found;
   const pullStart=performance.now(),pullDuration=720;
   const hookStart=hookTip.position.clone();
   function reel(){
@@ -500,7 +502,7 @@ function hook(power=0){
    else{
     // Detach while preserving world transform so inventory cleanup can remove it.
     scene.attach(found.g);
-    hookCaughtItem=null;
+    hookCaughtVật phẩm=null;
     hookTip.visible=false;hookLine.visible=false;hookActive=false;
     addToInventory(found);
     if(characterLoaded)playCharacterAction(swimming?'Swim_Idle':'Idle');
@@ -522,9 +524,9 @@ const biteStem=new THREE.Mesh(new THREE.BoxGeometry(.105,.49,.09),biteMarkerRed)
 const biteDotOutline=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.075),biteMarkerWhite);biteDotOutline.position.y=-.2;fishingBiteMarker.add(biteDotOutline);
 const biteDot=new THREE.Mesh(new THREE.BoxGeometry(.105,.105,.09),biteMarkerRed);biteDot.position.y=-.2;fishingBiteMarker.add(biteDot);
 fishingBiteMarker.visible=false;scene.add(fishingBiteMarker);
-let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
-function castFishingLine(power){
- if(swimming){toast('Climb onto the raft before fishing');return;}
+let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtCáVisual=null;
+function castCáingLine(power){
+ if(swimming){toast('Hãy leo lên bè trước khi câu cá');return;}
  if(fishingState!=='idle')return;
  const range=2.5+8*power,origin=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
  const dir=aimDirection.clone();dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
@@ -532,11 +534,11 @@ function castFishingLine(power){
  fishingEnd=new THREE.Vector3(origin.x+dir.x*range,waterHeightAt(origin.x+dir.x*range,origin.z+dir.z*range,time)+.12,origin.z+dir.z*range);
  fishingElapsed=0;fishingFlightDuration=THREE.MathUtils.clamp(.3+range/24,.35,1.25);fishingState='casting';
  bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;
- const castAction=characterActions['Fishing_Cast'];
+ const castAction=characterActions['Cáing_Cast'];
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
- toast('Casting line · '+Math.round(power*100)+'% power');
+ toast('Đang thả câu · '+Math.round(power*100)+'% power');
 }
-function createCaughtFishVisual(){
+function createCaughtCáVisual(){
  const fish=new THREE.Group();
  block(fish,0,0,0,.42,.20,.16,0xf0a64f);
  block(fish,.25,0,0,.18,.30,.055,0xe98243);
@@ -546,18 +548,18 @@ function createCaughtFishVisual(){
  fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;
  bobber.add(fish);return fish;
 }
-function reelFishing(){
+function reelCáing(){
  if(fishingState==='bite'){
-  caughtFishVisual=createCaughtFishVisual();
+  caughtCáVisual=createCaughtCáVisual();
   spawnWaterImpact(bobber.position.x,bobber.position.z,.9);
-  toast('Fish hooked! Reeling it in...');
+  toast('Đã câu được cá! Đang kéo lên...');
  }else if(fishingState==='waiting'||fishingState==='casting'){
-  toast('No bite yet — the line is reeled in');
+  toast('Cá chưa cắn — đã thu dây câu');
  }else return;
  fishingReelStart=bobber.position.clone();fishingElapsed=0;fishingReelDuration=.72;fishingState='reeling';
- if(characterLoaded){const reelAction=characterActions['Fishing_Reel']||characterActions['Fishing_Cast'];if(reelAction){if(activeCharacterAction&&activeCharacterAction!==reelAction)activeCharacterAction.fadeOut(.1);reelAction.reset();reelAction.setLoop(THREE.LoopOnce,1);reelAction.clampWhenFinished=true;reelAction.fadeIn(.1).play();activeCharacterAction=reelAction;}}
+ if(characterLoaded){const reelAction=characterActions['Cáing_Reel']||characterActions['Cáing_Cast'];if(reelAction){if(activeCharacterAction&&activeCharacterAction!==reelAction)activeCharacterAction.fadeOut(.1);reelAction.reset();reelAction.setLoop(THREE.LoopOnce,1);reelAction.clampWhenFinished=true;reelAction.fadeIn(.1).play();activeCharacterAction=reelAction;}}
 }
-function updateFishing(dt){
+function updateCáing(dt){
  if(fishingState==='idle')return;
  fishingElapsed+=dt;
  const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
@@ -567,12 +569,12 @@ function updateFishing(dt){
   bobber.position.copy(fishingReelStart).lerp(hand,eased);
   bobber.position.y+=Math.sin(Math.PI*p)*.55;
   if(p>=1){
-   if(caughtFishVisual){
-    if(!addItemToInventory('fish',1)){
+   if(caughtCáVisual){
+    if(!addVật phẩmToInventory('fish',1)){
      fishingState='bite';fishingElapsed=0;bobber.visible=true;
-     toast('Inventory full — free a slot, then click to reel again');return;
+     toast('Túi đồ đã đầy — hãy dọn chỗ rồi nhấn chuột trái để kéo cá lên');return;
     }
-    bobber.remove(caughtFishVisual);caughtFishVisual=null;toast('Caught a fish! Total: '+fishCount);
+    bobber.remove(caughtCáVisual);caughtCáVisual=null;toast('Đã câu được cá! Tổng số: '+fishCount);
    }
    fishingState='idle';bobber.visible=false;fishingLine.visible=false;
    if(characterLoaded)playCharacterAction('Idle');
@@ -581,12 +583,12 @@ function updateFishing(dt){
   const p=THREE.MathUtils.clamp(fishingElapsed/fishingFlightDuration,0,1);
   bobber.position.copy(fishingStart).lerp(fishingEnd,p);
   bobber.position.y+=Math.sin(Math.PI*p)*Math.min(1.5,.35+fishingStart.distanceTo(fishingEnd)*.035);
-  if(p>=1){bobber.position.copy(fishingEnd);spawnWaterImpact(fishingEnd.x,fishingEnd.z,.48);fishingState='waiting';fishingElapsed=0;fishingBiteAt=performance.now()+2500+Math.random()*3500;toast('The bait is in the water · wait for a bite');}
+  if(p>=1){bobber.position.copy(fishingEnd);spawnWaterImpact(fishingEnd.x,fishingEnd.z,.48);fishingState='waiting';fishingElapsed=0;fishingBiteAt=performance.now()+2500+Math.random()*3500;toast('Mồi đã chạm nước · Chờ cá cắn');}
  }else{
   const surface=waterHeightAt(bobber.position.x,bobber.position.z,time);
   if(fishingState==='waiting'){
    bobber.position.y=surface+.12+Math.sin(time*2.4)*.035;
-   if(performance.now()>=fishingBiteAt){fishingState='bite';fishingBitePhase=0;spawnWaterImpact(bobber.position.x,bobber.position.z,.7);toast('A fish is biting! Click to reel it in!');}
+   if(performance.now()>=fishingBiteAt){fishingState='bite';fishingBitePhase=0;spawnWaterImpact(bobber.position.x,bobber.position.z,.7);toast('Cá cắn câu! Nhấn chuột trái để kéo lên!');}
   }else if(fishingState==='bite'){
    fishingBitePhase+=dt;bobber.position.y=surface+.12-Math.abs(Math.sin(fishingBitePhase*11))*.19;
   }
@@ -600,7 +602,7 @@ function updateFishing(dt){
  const mid=hand.clone().lerp(bobber.position,.5);mid.y+=.18;
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
 }
-function updateFloatingItemPhysics(it,dt){
+function updateFloatingVật phẩmPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
  const front=waterHeightAt(x,z-.38,time),back=waterHeightAt(x,z+.38,time);
@@ -622,7 +624,7 @@ function updateFloatingItemPhysics(it,dt){
 }
 function applyWaterImpulse(x,z,strength){
  for(const it of items){
-  if(it===hookCaughtItem)continue;
+  if(it===hookCaughtVật phẩm)continue;
   const dx=it.g.position.x-x,dz=it.g.position.z-z,d=Math.hypot(dx,dz);
   const radius=2.8+strength*2.2;
   if(d<radius){
@@ -695,10 +697,10 @@ function loop(){
    if(characterLoaded&&!hookActive&&fishingState==='idle')playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
  }else if(characterLoaded&&!hookActive&&!climbingRaft&&fishingState==='idle'){playCharacterAction(swimming?'Swim_Idle':'Idle');}
  if(toolCharging){
- toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
+ toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxCông cụCharge,0,1);
  const pct=Math.round(toolChargePower*100);
  document.querySelector('#toolChargeFill').style.width=pct+'%';
- document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'% · '+(activeTool==='rod'?2.5+8*toolChargePower:3+22*toolChargePower).toFixed(1)+'m';
+ document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'% · '+(activeCông cụ==='rod'?2.5+8*toolChargePower:3+22*toolChargePower).toFixed(1)+'m';
  }
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
@@ -731,7 +733,7 @@ function loop(){
  seaMat.uniforms.uTime.value=time;
  deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
- updateFishing(dt);
+ updateCáing(dt);
  // Raft and floating loot drift independently of player input.
  raft.position.addScaledVector(raftDrift,dt);
  // Float the Bego model on the same wave field as the ocean and tilt it to the
@@ -752,12 +754,12 @@ function loop(){
   player.position.copy(raft.localToWorld(local));
   if(climbElapsed>=climbDuration)finishClimbRaft();
  }
- for(const it of items){if(it===hookCaughtItem)continue;updateFloatingItemPhysics(it,dt)}
+ for(const it of items){if(it===hookCaughtVật phẩm)continue;updateFloatingVật phẩmPhysics(it,dt)}
  const pp=playerWorldPosition();
  const raftDistance=Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z);
  const nearRaft=swimming&&raftDistance<=2.6;
  let nearbyLoot=null,nearbyLootDistance=2.7;
- if(swimming){for(const it of items){if(it===hookCaughtItem)continue;const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearbyLootDistance){nearbyLoot=it;nearbyLootDistance=d;}}}
+ if(swimming){for(const it of items){if(it===hookCaughtVật phẩm)continue;const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearbyLootDistance){nearbyLoot=it;nearbyLootDistance=d;}}}
  const canCollectNearby=swimming&&!!nearbyLoot;
  document.querySelector('#actionE').classList.toggle('visible',nearRaft||canCollectNearby);
  const prompt=document.querySelector('#interactionPrompt');
@@ -765,7 +767,7 @@ function loop(){
  if(!inventoryOpen&&!climbingRaft){
   if(canCollectNearby)promptText='Collect '+nearbyLoot.t[0];
   else if(nearRaft)promptText='Climb onto raft';
-  else if(!swimming&&activeTool==='hook'){
+  else if(!swimming&&activeCông cụ==='hook'){
    let nearest=null,nearestDistance=2.7;
    for(const it of items){const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearestDistance){nearest=it;nearestDistance=d;}}
    if(nearest)promptText='Collect '+nearest.t[0];
