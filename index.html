@@ -318,8 +318,7 @@ function finishClimbRaft(){
 }
 function tryClimbRaft(){
  if(climbingRaft)return;
- const p=playerWorldPosition(),r=raft.position;
- if(Math.hypot(p.x-r.x,p.z-r.z)>2.8){toast('Hãy đến gần bè hơn để leo lên');return;}
+ const p=playerWorldPosition();
  // Find the nearest actual deck tile, including player-built extensions.
  raft.updateMatrixWorld(true);
  climbStartLocal=raft.worldToLocal(p.clone());
