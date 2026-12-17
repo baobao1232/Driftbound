@@ -334,6 +334,13 @@ const fishingLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new T
 const bobber=new THREE.Group();
 const bobberBottom=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,7),mat(0xf4eee0));bobber.add(bobberBottom);
 const bobberTop=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,7),mat(0xe85c4a));bobberTop.position.y=.15;bobber.add(bobberTop);bobber.visible=false;scene.add(bobber);
+const fishingBiteMarker=new THREE.Group();
+const biteMarkerWhite=mat(0xffffff),biteMarkerRed=mat(0xf01828);
+const biteStemOutline=new THREE.Mesh(new THREE.BoxGeometry(.19,.62,.075),biteMarkerWhite);biteStemOutline.position.y=.22;fishingBiteMarker.add(biteStemOutline);
+const biteStem=new THREE.Mesh(new THREE.BoxGeometry(.105,.49,.09),biteMarkerRed);biteStem.position.y=.25;fishingBiteMarker.add(biteStem);
+const biteDotOutline=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.075),biteMarkerWhite);biteDotOutline.position.y=-.2;fishingBiteMarker.add(biteDotOutline);
+const biteDot=new THREE.Mesh(new THREE.BoxGeometry(.105,.105,.09),biteMarkerRed);biteDot.position.y=-.2;fishingBiteMarker.add(biteDot);
+fishingBiteMarker.visible=false;scene.add(fishingBiteMarker);
 let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
 function castFishingLine(power){
  if(swimming){toast('Climb onto the raft before fishing');return;}
@@ -396,6 +403,12 @@ function updateFishing(dt){
   }else if(fishingState==='bite'){
    fishingBitePhase+=dt;bobber.position.y=surface+.12-Math.abs(Math.sin(fishingBitePhase*11))*.19;
   }
+ }
+ fishingBiteMarker.visible=fishingState==='bite';
+ if(fishingBiteMarker.visible){
+  fishingBiteMarker.position.set(bobber.position.x,bobber.position.y+.82+Math.sin(time*7)*.07,bobber.position.z);
+  fishingBiteMarker.quaternion.copy(camera.quaternion);
+  const pulse=1+Math.sin(time*9)*.07;fishingBiteMarker.scale.setScalar(pulse);
  }
  const mid=hand.clone().lerp(bobber.position,.5);mid.y+=.18;
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
