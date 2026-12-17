@@ -702,7 +702,7 @@ const marineSpecies=[
 
 ];
 const itemEditorCatalog=[...inventoryItems.map(it=>({id:it.id,name:it.name,kind:it.category,file:null})),{id:'cargo_crate',name:'Thùng hàng',kind:'Vật phẩm trôi',file:null},...marineSpecies.map(s=>({id:'marine_'+s.id,name:({clownfish:'Cá hề',blue_tang:'Cá đuôi gai xanh',angelfish:'Cá thiên thần',snapper:'Cá hồng',puffer:'Cá nóc',tilapia:'Cá rô phi',stingray:'Cá đuối',shark:'Cá mập',dolphin:'Cá heo',turtle:'Rùa biển',jellyfish:'Sứa',moray:'Lươn biển',octopus:'Bạch tuộc',squid:'Mực',seahorse:'Cá ngựa',crab:'Cua',lobster:'Tôm hùm',starfish:'Sao biển'})[s.id]||s.id,kind:'Sinh vật biển',file:s.file}))];
-const itemEditorDefaults={x:.46,y:1.02,z:.25,rx:0,ry:90,rz:0,scale:1};let itemEditorDefaults={x:.55,y:.72,z:.2,rx:0,ry:90,rz:0,scale:1};let itemEditorConfigs={};let itemEditorCurrent='fish',itemEditorOpen=false,heldItemLoadToken=0;
+let itemEditorDefaults={x:.55,y:.72,z:.2,rx:0,ry:90,rz:0,scale:1};let itemEditorConfigs={};let itemEditorCurrent='fish',itemEditorOpen=false,heldItemLoadToken=0;
 try{itemEditorConfigs=JSON.parse(localStorage.getItem('driftbound_item_transforms_v1')||'{}')||{};}catch(e){itemEditorConfigs={};}
 function editorConfig(id){return {...itemEditorDefaults,...(itemEditorConfigs[id]||{})};}
 function applyEditorConfig(id){const c=editorConfig(id);heldItemAnchor.position.set(c.x,c.y,c.z);heldItemAnchor.rotation.set(THREE.MathUtils.degToRad(c.rx),THREE.MathUtils.degToRad(c.ry),THREE.MathUtils.degToRad(c.rz));heldItemAnchor.scale.setScalar(c.scale);}
