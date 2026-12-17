@@ -682,10 +682,10 @@ function spawnRaftFishEnemy(visual,speciesId){
  root.position.set(localX,.34,localZ);raft.add(root);
  const barRoot=new THREE.Group(),barBg=new THREE.Mesh(new THREE.BoxGeometry(.72,.075,.035),new THREE.MeshBasicMaterial({color:0x18252b})),barFill=new THREE.Mesh(new THREE.BoxGeometry(.68,.045,.04),new THREE.MeshBasicMaterial({color:0xe64c4c}));
  barFill.position.z=.025;barRoot.add(barBg,barFill);barRoot.position.set(0,.85,0);root.add(barRoot);
- const spec=marineSpecies.find(x=>x.id===speciesId),mixer=spec?.animations?.length?new THREE.AnimationMixer(model):null;
+ const spec=marineSpecies.find(x=>x.id===speciesId),mixer=spec?.animations?.length?new THREE.AnimationMixer(model):null,baseScale=model.scale.clone();
  if(mixer)spec.animations.forEach(clip=>mixer.clipAction(clip).play());
  const hp=speciesId==='shark'?5:(speciesId==='octopus'||speciesId==='moray'?4:3);
- raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,barRoot,mixer,phase:Math.random()*6,attack:1.2+Math.random(),jump:1.15,dead:false,hitFlash:0,attackWindup:0});
+ raftFishEnemies.push({root,model,baseScale,speciesId,hp,maxHp:hp,barFill,barRoot,mixer,phase:Math.random()*6,attack:1.2+Math.random(),jump:1.15,dead:false,hitFlash:0,attackWindup:0});
  spawnWaterImpact(raft.position.x+localX,raft.position.z+localZ,1.05);
  toast('⚠ '+(speciesId==='shark'?'CÁ MẬP':'Sinh vật hung dữ')+' nhảy lên bè! Né cú lao tới và dùng rìu phản công!');
 }
@@ -722,7 +722,7 @@ function updateRaftFishEnemies(dt){
   const dx=player.position.x-e.root.position.x,dz=player.position.z-e.root.position.z,d=Math.hypot(dx,dz)||1;
   if(e.attackWindup>0){
    e.attackWindup-=dt;e.root.position.x+=e.lungeX*2.8*dt;e.root.position.z+=e.lungeZ*2.8*dt;
-   if(e.attackWindup<=0){e.attack=2.25;e.root.position.x=THREE.MathUtils.clamp(e.root.position.x,-1.48,1.48);e.root.position.z=THREE.MathUtils.clamp(e.root.position.z,-1.48,1.48);}
+   if(e.attackWindup<=0){e.attack=2.25;e.root.position.x=THREE.MathUtils.clamp(e.root.position.x,-1.48,1.48);e.root.position.z=THREE.MathUtils.clamp(e.root.position.z,-1.48,1.48);const hitD=Math.hypot(player.position.x-e.root.position.x,player.position.z-e.root.position.z);if(hitD<.92&&playerDamageCooldown<=0){playerDamageCooldown=.8;hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-3);updateHungerBar();updateThirstBar();toast('Sinh vật biển lao tới cắn trúng! Hãy né hoặc đánh trả!');}}
   }else if(d<1.35&&e.attack<=0){
    e.attackWindup=.22;e.lungeX=dx/d;e.lungeZ=dz/d;e.jump=.5;
   }else if(d>.62){
@@ -733,7 +733,7 @@ function updateRaftFishEnemies(dt){
   const bob=Math.max(0,Math.sin(e.phase*(e.speciesId==='puffer'?4:5)))*.075;
   e.root.position.y=.34+bob+e.jump*.24;
   e.model.rotation.z=Math.sin(e.phase*7)*.12;
-  if(e.hitFlash>0)e.model.scale.setScalar(1+Math.sin(e.hitFlash*65)*.045);else e.model.scale.setScalar(1);
+  e.model.scale.copy(e.baseScale).multiplyScalar(e.hitFlash>0?1+Math.sin(e.hitFlash*65)*.045:1);
   const nowD=Math.hypot(player.position.x-e.root.position.x,player.position.z-e.root.position.z);
   if(e.attackWindup<=0&&nowD<.68&&e.attack<=0&&playerDamageCooldown<=0){
    e.attack=2.25;playerDamageCooldown=.8;hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-3);updateHungerBar();updateThirstBar();toast('Sinh vật biển lao tới cắn trúng! Hãy né hoặc đánh trả!');
