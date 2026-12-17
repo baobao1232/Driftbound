@@ -63,14 +63,15 @@ const seaMat=new THREE.ShaderMaterial({
    vec3 cyan=vec3(.10,.72,.88);
    vec3 water=mix(deep,blue,clamp(.55+.24*swell+.12*n,0.0,1.0));
    water=mix(water,cyan,smoothstep(.18,.88,detail)*.25);
-   float glint=pow(max(0.0,detail*.55+crossWave*.28+abs(slope)*2.0-.48),5.0);
-   water=mix(water,vec3(.72,.94,1.0),glint*.72);
+   // Remove the small bright specular dots that travel in rows across the sea.
+   // Retain broad, soft foam patches on the water surface.
    float foamNoise=noise(p*1.25+vec2(t*.10,-t*.07));
-   float crest=smoothstep(.68,.96,detail+foamNoise*.16);
-   // Distribute the broken white foam pattern across the entire ocean,
-   // instead of limiting it to a ring around the raft.
-   // Remove the moving dotted foam bands; keep only sparse foam on wave crests.
-   float foam=max(crest*.12,0.0);
+   float crest=smoothstep(.62,.92,detail+foamNoise*.20);
+   float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
+   float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
+   float foam=smoothstep(.66,.82,foamPatch)
+             *(1.0-smoothstep(.42,.66,foamBreak));
+   foam=max(foam,crest*.30);
    water=mix(water,vec3(.78,.96,1.0),foam);
    gl_FragColor=vec4(water,1.0);
    #include <tonemapping_fragment>
