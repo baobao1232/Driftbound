@@ -14,7 +14,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(inner
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}),geo=new THREE.BoxGeometry(1,1,1);
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
-const seaGeo=new THREE.PlaneGeometry(220,220,88,88);
+const seaGeo=new THREE.PlaneGeometry(220,220,132,132);
 const seaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`
@@ -22,9 +22,12 @@ const seaMat=new THREE.ShaderMaterial({
  varying vec2 vSeaPos;
  varying float vHeight;
  float wave(vec2 p,float t){
-   return sin(dot(p,vec2(.11,.045))+t*.48)*.105
-        + sin(dot(p,vec2(-.075,.15))-t*.36)*.075
-        + sin(dot(p,vec2(.31,.23))+t*.82)*.035;
+   float longSwell=sin(dot(p,vec2(.11,.045))+t*.42)*.22
+                 + sin(dot(p,vec2(-.075,.15))-t*.31)*.15;
+   float rollingWave=sin(dot(p,vec2(.31,.23))+t*.68)*.075
+                   + sin(dot(p,vec2(-.27,.36))-t*.57)*.045;
+   float shortChop=sin(dot(p,vec2(.78,.53))+t*1.05)*.025;
+   return longSwell+rollingWave+shortChop;
  }
  void main(){
    vSeaPos=position.xy;
@@ -46,12 +49,12 @@ const seaMat=new THREE.ShaderMaterial({
  void main(){
    vec2 p=vSeaPos;
    float t=uTime;
-   float swell=sin(dot(p,vec2(.11,.045))+t*.48)
-              +.7*sin(dot(p,vec2(-.075,.15))-t*.36);
+   float swell=sin(dot(p,vec2(.11,.045))+t*.42)
+              +.68*sin(dot(p,vec2(-.075,.15))-t*.31);
    vec2 d1=vec2(.11,.045),d2=vec2(-.075,.15);
-   float slope=cos(dot(p,d1)+t*.48)*.105*d1.x
-              +cos(dot(p,d2)-t*.36)*.075*d2.x;
-   float crossWave=sin(dot(p,vec2(.31,.23))+t*.82);
+   float slope=cos(dot(p,d1)+t*.42)*.22*d1.x
+              +cos(dot(p,d2)-t*.31)*.15*d2.x;
+   float crossWave=sin(dot(p,vec2(.31,.23))+t*.68);
    float detail=sin(dot(p,vec2(.72,.43))+t*1.25)*.5
                +sin(dot(p,vec2(-.54,.81))-t*1.08)*.5;
    float n=noise(p*.42+vec2(t*.035,-t*.022));
@@ -124,7 +127,7 @@ function movePlayerWorld(dx,dz){
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
 function hook(){if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}if(swimming){toast('Underwater hook targeting will be added with the hook system');return;}if(hookActive)return;const pp=playerWorldPosition();let found=null,d=10;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('Hook cast into the sea');return}hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;const from=found.g.position.clone(),to=pp.clone();let p=0;function pull(){p=Math.min(1,p+.055);found.g.position.lerpVectors(from,to,p);const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));const target=found.g.position.clone().add(new THREE.Vector3(0,.25,0));const mid=hand.clone().lerp(target,.5);mid.y+=.6;hookLine.geometry.setFromPoints([hand,mid,target]);if(p<1)requestAnimationFrame(pull);else{hookLine.visible=false;hookActive=false;addToInventory(found);playCharacterAction('Idle')}}pull()}
-function waveHeightAtLocal(x,z,t){return Math.sin(x*.105+z*.045+t*.48)*.105+Math.sin(-x*.075+z*.15-t*.36)*.075+Math.sin(x*.31+z*.23+t*.82)*.035;}
+function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.22+Math.sin(-x*.075+z*.15-t*.31)*.15+Math.sin(x*.31+z*.23+t*.68)*.075+Math.sin(-x*.27+z*.36-t*.57)*.045+Math.sin(x*.78+z*.53+t*1.05)*.025;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
