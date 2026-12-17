@@ -43,6 +43,36 @@ Use stable string IDs generated independently of rendering objects.
 
 A Three.js Mesh, Group, Object3D or UUID must never be the durable identity of a gameplay entity.
 
+## Identity implementation status (client foundation)
+
+The browser prototype now creates and persists a local identity envelope in
+`driftbound_identity_v1`:
+
+- `world_id`: current local test world.
+- `player_id`: local player profile identity.
+- `raft_id`: the player's current raft identity.
+
+Persistent gameplay records use IDs independent of Three.js objects:
+
+- Raft structures: `structure_id` (unique instance), `type_id` (catalog definition),
+  `owner_id`, `raft_id`, local X/Z and rotation.
+- Inventory stacks: `stack_id` (unique stack record), `id` (item catalog key),
+  and `count`.
+- Floating debris and hostile raft creatures receive runtime `entityId` /
+  `entity_id` values; they are not yet restored from a world save.
+
+Legacy build saves (array/v1 and version 2) and inventory saves without stack IDs
+are migrated on load. Build migration writes the generated structure IDs back to
+the local save so they remain stable on later reloads. Current build save format
+is version 3; inventory save format is version 3.
+
+These IDs are client-side prototype identities only. They are not authenticated,
+globally collision-proof server IDs, and must never be trusted as proof of
+ownership. On online launch, the server must issue/validate account and player
+identity, own world/raft IDs, and atomically accept entity creation. Local
+identity data must be migrated/linked to server records rather than treated as
+authoritative.
+
 ## Authority and trust
 
 The client sends intent, not final outcomes. Examples:
