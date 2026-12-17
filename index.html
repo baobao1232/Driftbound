@@ -240,7 +240,7 @@ function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const
 function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
  const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw_Hook_Item','HookThrowing','Throw'];
- const name=exact.find(n=>characterActions[n])||names.find(n=>/(hook.*throw|throw.*hook|hook.*cast|cast.*hook)/i.test(n));
+ const name=exact.find(n=>characterActions[n])||names.find(n=>/(hook.*throw|throw.*hook|hook.*cast|cast.*hook)/i.test(n))||names.find(n=>/(throw|cast)/i.test(n));
  if(!name){console.warn('No dedicated hook throw animation clip found. Available clips:',names);return;}
  const action=characterActions[name];
  if(activeCharacterAction&&activeCharacterAction!==action)activeCharacterAction.fadeOut(.08);
