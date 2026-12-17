@@ -40,7 +40,7 @@
 .inv-foot{padding:8px 16px;border-top:1px solid #7aa9a733;color:#9ab8bb;font-size:9px;letter-spacing:1px;display:flex;justify-content:space-between}
 @media(max-width:650px){.inv-window{height:94vh;width:98vw}.inv-body{grid-template-columns:minmax(0,1fr) 145px;gap:7px;padding:8px}.inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:4px;padding:5px}.inv-detail{padding:8px 5px}.inv-detail-icon{width:62px;height:62px}.inv-slot{border-width:5px;padding:2px}}
 .interaction-prompt{position:fixed;left:0;top:0;z-index:12;display:none;transform:translate(-50%,-100%);width:30px;height:30px;padding:0;border:2px solid #d8f4f5;border-radius:50%;background:#092b40ef;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;text-align:center;text-shadow:0 1px 2px #001;box-shadow:0 4px 14px #0018;pointer-events:none}.interaction-prompt.visible{display:block}.interaction-prompt kbd{display:grid;place-items:center;width:100%;height:100%;font:900 12px Arial}</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> DAY 01 · 08:24</div></header>
-<section class="panel stats"><b>SURVIVAL STATUS</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> HEALTH</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> HUNGER</span><div class="bar"><i style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> THIRST</span><div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
+<section class="panel stats"><b>SURVIVAL STATUS</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> HEALTH</span><div class="bar"><i style="width:100%"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> HUNGER</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> THIRST</span><div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
 <div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">POWER 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Quick slots"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Quick slot 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Quick slot 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Quick slot 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Quick slot 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Quick slot 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Quick slot 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Quick slot 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Inventory"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BACKPACK</div><div class="inv-sub">SURVIVOR INVENTORY</div></div><button class="inv-close" id="inventoryClose" aria-label="Close">×</button></header><nav class="inv-tabs"><button class="inv-tab active" data-filter="all">ALL</button><button class="inv-tab" data-filter="tools">TOOLS</button><button class="inv-tab" data-filter="resources">RESOURCES</button><button class="inv-tab" data-filter="food">FOOD</button></nav><div class="inv-body"><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>BACKPACK SLOTS</span><span>DRAG TO REARRANGE</span></div><div class="inv-grid" id="inventoryGrid"></div></div><aside class="inv-detail" id="inventoryDetail"><div class="inv-detail-icon">🎒</div><div class="inv-detail-name">Select an item</div><div class="inv-detail-desc">Choose an item to view its details.</div></aside></div><footer class="inv-foot"><span>I / TAB — CLOSE · ESC — CLOSE</span><span id="inventorySummary">0 ITEM TYPES</span></footer></section></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
@@ -196,7 +196,7 @@ const climbDuration=.68;
 let hotbarSlots=['hook','axe','rod','driftwood','plastic','barrel','fish'];let activeHotbarIndex=0;
 function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Equipped: '+tool.toUpperCase());}
 function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'){activeTool=id;}else{activeTool=null;}renderHotbar();if(item&&item.category!=='tools')toast('Selected: '+item.name);else if(item)toast('Equipped: '+item.name.toUpperCase());}
-function assignHotbarItem(id,index){if(!inventoryItems.some(it=>it.id===id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
+function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
 function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)return;root.querySelectorAll('.hotbar-slot').forEach((slot,index)=>{const id=hotbarSlots[index],item=inventoryItems.find(it=>it.id===id);slot.classList.toggle('active',index===activeHotbarIndex);slot.classList.toggle('tool-slot',!!item&&item.category==='tools');slot.dataset.itemId=id||'';slot.innerHTML=(item?'<img class="ui-icon" src="./ui/inventory/assets/icons/'+id+'.png" alt="'+item.name+'">':'<span class="hotbar-empty">—</span>')+'<small>'+(index+1)+'</small>'+(item&&item.category!=='tools'?'<span class="hotbar-count">'+inventoryCount(id)+'</span>':'');slot.draggable=!!item;slot.ondragstart=e=>{if(!item){e.preventDefault();return;}e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move';};slot.ondragover=e=>{e.preventDefault();slot.classList.add('drop-target')};slot.ondragleave=()=>slot.classList.remove('drop-target');slot.ondrop=e=>{e.preventDefault();slot.classList.remove('drop-target');assignHotbarItem(e.dataTransfer.getData('text/plain'),index)};slot.onclick=()=>selectHotbarSlot(index);});}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(/^[1-7]$/.test(k))selectHotbarSlot(Number(k)-1);if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -297,13 +297,96 @@ function tryClimbRaft(){
  }
 }
 let zoom=1;addEventListener('wheel',e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,.7,1.6));let wood=0,plastic=0,barrel=0,toastTimer;
-const inventoryItems=[{id:'hook',name:'Grappling Hook',icon:'ui/inventory/assets/icons/hook.png',category:'tools',desc:'A throwable hook used to pull floating supplies toward the raft.'},{id:'axe',name:'Axe',icon:'ui/inventory/assets/icons/axe.png',category:'tools',desc:'A tool for chopping trees and gathering wood.'},{id:'rod',name:'Fishing Rod',icon:'ui/inventory/assets/icons/rod.png',category:'tools',desc:'Cast the bait, wait for a bite, then reel in your catch.'},{id:'driftwood',name:'Driftwood',icon:'ui/inventory/assets/icons/driftwood.png',category:'resources',desc:'Weathered wood collected from floating debris. Useful for future crafting.'},{id:'plastic',name:'Plastic Bottle',icon:'ui/inventory/assets/icons/plastic.png',category:'resources',desc:'A discarded plastic bottle recovered from the ocean.'},{id:'barrel',name:'Supply Barrel',icon:'ui/inventory/assets/icons/barrel.png',category:'resources',desc:'A floating supply container. More uses will be added later.'},{id:'fish',name:'Fish',icon:'ui/inventory/assets/icons/fish.png',category:'food',desc:'Fresh fish caught from the ocean. Food usage will be added in a later phase.'}];
-function inventoryCount(id){return ({hook:1,axe:1,rod:1,driftwood:wood,plastic,barrel,fish:fishCount})[id]||0;}
-function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({wood,plastic,barrel,fish:fishCount,order:inventoryItems.map(it=>it.id),hotbar:hotbarSlots}));}catch(e){console.warn('Inventory save unavailable',e)}}
-function loadInventory(){try{const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');wood=Math.max(0,Number(d.wood)||0);plastic=Math.max(0,Number(d.plastic)||0);barrel=Math.max(0,Number(d.barrel)||0);fishCount=Math.max(0,Number(d.fish)||0);if(Array.isArray(d.order)){const rank=new Map(d.order.map((id,i)=>[id,i]));inventoryItems.sort((a,b)=>(rank.get(a.id)??999)-(rank.get(b.id)??999));}if(Array.isArray(d.hotbar)){hotbarSlots=Array.from({length:7},(_,i)=>inventoryItems.some(it=>it.id===d.hotbar[i])?d.hotbar[i]:null);}}catch(e){console.warn('Could not load inventory',e)}}
-function equipInventoryItem(id){const item=inventoryItems.find(it=>it.id===id);if(!item||item.category!=='tools')return;selectTool(id);selectedInventoryItem=id;renderInventory();}
-function moveInventoryItem(fromId,targetIndex){if(!fromId)return;const from=inventoryItems.findIndex(it=>it.id===fromId);if(from<0||targetIndex<0||targetIndex>=24)return;const [item]=inventoryItems.splice(from,1);inventoryItems.splice(Math.min(targetIndex,inventoryItems.length),0,item);saveInventory();renderInventory();}
-function renderInventory(){const grid=document.querySelector('#inventoryGrid');const visible=inventoryItems.filter(it=>(inventoryFilter==='all'||it.category===inventoryFilter)&&inventoryCount(it.id)>0);const slots=Array(24).fill(null);visible.slice(0,24).forEach((it,i)=>slots[i]=it);grid.innerHTML='';slots.forEach((it,index)=>{const b=document.createElement('button');b.type='button';b.className='inv-slot'+(it?(selectedInventoryItem===it.id?' selected':'')+(it.id===activeTool?' equipped':''):' empty');b.dataset.slotIndex=index;if(it){const count=inventoryCount(it.id);b.dataset.itemId=it.id;b.draggable=true;b.innerHTML='<img class="inv-icon" src="'+it.icon+'" alt="'+it.name+'">'+(it.category!=='tools'?'<span class="inv-count">'+count+'</span>':'')+(it.id===activeTool?'<span class="inv-equipped-mark">E</span>':'');b.addEventListener('click',()=>{selectedInventoryItem=it.id;renderInventory()});b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',it.id);e.dataTransfer.effectAllowed='move';b.classList.add('dragging')});b.addEventListener('dragend',()=>b.classList.remove('dragging'));}else{b.setAttribute('aria-label','Empty inventory slot');}b.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drop-target')});b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');moveInventoryItem(e.dataTransfer.getData('text/plain'),index)});grid.appendChild(b);});const selected=inventoryItems.find(it=>it.id===selectedInventoryItem&&inventoryCount(it.id)>0)||visible[0];const detail=document.querySelector('#inventoryDetail');if(selected){selectedInventoryItem=selected.id;detail.innerHTML='<img class="inv-detail-icon" src="'+selected.icon+'" alt=""><div class="inv-detail-name">'+selected.name+'</div><div class="inv-detail-type">'+selected.category.toUpperCase()+'</div><div class="inv-detail-desc">'+selected.desc+'</div><div class="inv-detail-count">'+(selected.category==='tools'?(selected.id===activeTool?'CURRENTLY EQUIPPED':'READY TO EQUIP'):'QUANTITY: '+inventoryCount(selected.id))+'</div>'+(selected.category==='tools'?'<button class="inv-use-button" id="inventoryUseButton" type="button">'+(selected.id===activeTool?'EQUIPPED':'EQUIP TOOL')+'</button>':'');const use=document.querySelector('#inventoryUseButton');if(use)use.addEventListener('click',()=>equipInventoryItem(selected.id));}else{detail.innerHTML='<div class="inv-detail-name">Empty</div><div class="inv-detail-desc">Select a filled slot to inspect an item.</div>';}document.querySelector('#inventorySummary').textContent=visible.length+' / 24 SLOTS';document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===inventoryFilter));renderHotbar();}
+const inventoryItems=[
+ {id:'hook',name:'Grappling Hook',icon:'ui/inventory/assets/icons/hook.png',category:'tools',stackable:false,desc:'A throwable hook used to pull floating supplies toward the raft.'},
+ {id:'axe',name:'Axe',icon:'ui/inventory/assets/icons/axe.png',category:'tools',stackable:false,desc:'A tool for chopping trees and gathering wood.'},
+ {id:'rod',name:'Fishing Rod',icon:'ui/inventory/assets/icons/rod.png',category:'tools',stackable:false,desc:'Cast the bait, wait for a bite, then reel in your catch.'},
+ {id:'driftwood',name:'Driftwood',icon:'ui/inventory/assets/icons/driftwood.png',category:'resources',stackable:true,desc:'Weathered wood collected from floating debris. Useful for crafting.'},
+ {id:'plastic',name:'Plastic Bottle',icon:'ui/inventory/assets/icons/plastic.png',category:'resources',stackable:true,desc:'A discarded plastic bottle recovered from the ocean.'},
+ {id:'barrel',name:'Supply Barrel',icon:'ui/inventory/assets/icons/barrel.png',category:'resources',stackable:true,desc:'A floating supply container.'},
+ {id:'fish',name:'Fish',icon:'ui/inventory/assets/icons/fish.png',category:'food',stackable:true,desc:'Fresh fish caught from the ocean. Eat it to restore hunger.'}
+];
+const INVENTORY_SIZE=24,MAX_STACK=99;
+let inventorySlots=Array(INVENTORY_SIZE).fill(null),selectedInventorySlot=-1,hunger=82;
+function itemDef(id){return inventoryItems.find(it=>it.id===id)||null;}
+function inventoryCount(id){return inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id?stack.count:0),0);}
+function syncInventoryTotals(){wood=inventoryCount('driftwood');plastic=inventoryCount('plastic');barrel=inventoryCount('barrel');fishCount=inventoryCount('fish');}
+function updateHungerBar(){const fill=document.querySelector('#hungerBarFill');if(fill)fill.style.width=hunger+'%';}
+function addItemToInventory(id,amount=1){
+ const def=itemDef(id);if(!def||amount<=0)return false;
+ const capacity=inventorySlots.reduce((sum,stack)=>sum+(stack&&stack.id===id&&def.stackable?MAX_STACK-stack.count:0),0)+inventorySlots.filter(x=>!x).length*(def.stackable?MAX_STACK:1);
+ if(capacity<amount){toast('Inventory full — item not collected');return false;}
+ let remaining=amount;
+ if(def.stackable){for(const stack of inventorySlots){if(stack&&stack.id===id&&stack.count<MAX_STACK){const moved=Math.min(remaining,MAX_STACK-stack.count);stack.count+=moved;remaining-=moved;if(!remaining)break;}}}
+ while(remaining>0){const empty=inventorySlots.findIndex(x=>!x);if(empty<0)return false;const count=def.stackable?Math.min(remaining,MAX_STACK):1;inventorySlots[empty]={id,count};remaining-=count;}
+ syncInventoryTotals();saveInventory();renderInventory();return true;
+}
+function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
+function loadInventory(){
+ try{
+  const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
+  inventorySlots=Array(INVENTORY_SIZE).fill(null);
+  if(Array.isArray(d.slots)){
+   inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
+  }else{
+   for(const id of ['hook','axe','rod'])addItemToInventory(id,1);
+   for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addItemToInventory(id,n);}
+  }
+  if(Array.isArray(d.hotbar))hotbarSlots=Array.from({length:7},(_,i)=>itemDef(d.hotbar[i])?d.hotbar[i]:null);
+  if(Number.isInteger(d.activeHotbarIndex))activeHotbarIndex=Math.max(0,Math.min(6,d.activeHotbarIndex));
+  hunger=THREE.MathUtils.clamp(Number(d.hunger??82)||0,0,100);
+  syncInventoryTotals();updateHungerBar();
+ }catch(e){console.warn('Could not load inventory',e)}
+}
+function equipInventoryItem(id){const item=itemDef(id);if(!item||item.category!=='tools')return;selectTool(id);selectedInventoryItem=id;renderInventory();}
+function moveInventoryItem(fromIndex,targetIndex){
+ if(fromIndex<0||fromIndex>=INVENTORY_SIZE||targetIndex<0||targetIndex>=INVENTORY_SIZE||fromIndex===targetIndex)return;
+ const from=inventorySlots[fromIndex],to=inventorySlots[targetIndex];if(!from)return;
+ if(to&&to.id===from.id&&itemDef(from.id).stackable){const moved=Math.min(from.count,MAX_STACK-to.count);if(moved<=0)return;to.count+=moved;from.count-=moved;if(from.count<=0)inventorySlots[fromIndex]=null;}
+ else{inventorySlots[targetIndex]=from;inventorySlots[fromIndex]=to;}
+ selectedInventorySlot=targetIndex;selectedInventoryItem=inventorySlots[targetIndex]?.id||'';syncInventoryTotals();saveInventory();renderInventory();
+}
+function splitInventoryStack(index){
+ const stack=inventorySlots[index];if(!stack||stack.count<2||!itemDef(stack.id).stackable)return;
+ const empty=inventorySlots.findIndex(x=>!x);if(empty<0){toast('No empty slot to split this stack');return;}
+ const amount=Math.floor(stack.count/2);stack.count-=amount;inventorySlots[empty]={id:stack.id,count:amount};selectedInventorySlot=empty;selectedInventoryItem=stack.id;syncInventoryTotals();saveInventory();renderInventory();toast('Split stack ×'+amount);
+}
+function assignSelectedToHotbar(){const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;const id=stack?.id||selectedInventoryItem;if(id)assignHotbarItem(id,activeHotbarIndex);}
+function consumeFish(){
+ const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;
+ if(!stack||stack.id!=='fish'||stack.count<1){toast('Select fish to eat');return;}
+ stack.count--;if(stack.count<=0)inventorySlots[selectedInventorySlot]=null;
+ hunger=Math.min(100,hunger+25);syncInventoryTotals();updateHungerBar();saveInventory();renderInventory();toast('Ate fish · Hunger +25');
+}
+function renderInventory(){
+ const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';let occupied=0;
+ inventorySlots.forEach((stack,index)=>{
+  const def=stack&&itemDef(stack.id),visible=!!def&&(inventoryFilter==='all'||def.category===inventoryFilter),b=document.createElement('button');
+  b.type='button';b.className='inv-slot'+(visible?(selectedInventorySlot===index?' selected':'')+(stack.id===activeTool?' equipped':''):' empty');b.dataset.slotIndex=index;
+  if(visible){
+   occupied++;b.dataset.itemId=stack.id;b.draggable=true;b.title=def.name+' × '+stack.count;
+   b.innerHTML='<img class="inv-icon" src="'+def.icon+'" alt="'+def.name+'">'+(def.category!=='tools'?'<span class="inv-count">'+stack.count+'</span>':'')+(stack.id===activeTool?'<span class="inv-equipped-mark">E</span>':'');
+   b.addEventListener('click',e=>{selectedInventorySlot=index;selectedInventoryItem=stack.id;if(e.shiftKey){splitInventoryStack(index);return;}renderInventory();});
+   b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-driftbound-slot',String(index));e.dataTransfer.setData('text/plain',stack.id);e.dataTransfer.effectAllowed='copyMove';b.classList.add('dragging')});
+   b.addEventListener('dragend',()=>b.classList.remove('dragging'));
+  }else b.setAttribute('aria-label','Empty inventory slot');
+  b.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drop-target')});
+  b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));
+  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const from=Number(e.dataTransfer.getData('application/x-driftbound-slot'));if(Number.isInteger(from))moveInventoryItem(from,index);});
+  grid.appendChild(b);
+ });
+ const selected=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null,def=selected&&itemDef(selected.id),detail=document.querySelector('#inventoryDetail');
+ if(def){
+  selectedInventoryItem=def.id;
+  detail.innerHTML='<img class="inv-detail-icon" src="'+def.icon+'" alt=""><div class="inv-detail-name">'+def.name+'</div><div class="inv-detail-type">'+def.category.toUpperCase()+'</div><div class="inv-detail-desc">'+def.desc+'</div><div class="inv-detail-count">'+(def.category==='tools'?(def.id===activeTool?'CURRENTLY EQUIPPED':'READY TO EQUIP'):'STACK: '+selected.count+' / '+MAX_STACK)+'</div>'+(def.category==='tools'?'<button class="inv-use-button" id="inventoryUseButton" type="button">'+(def.id===activeTool?'EQUIPPED':'EQUIP TOOL')+'</button>':'')+'<button class="inv-use-button" id="inventoryHotbarButton" type="button">ASSIGN TO QUICK SLOT '+(activeHotbarIndex+1)+'</button>'+(def.stackable&&selected.count>1?'<button class="inv-use-button" id="inventorySplitButton" type="button">SPLIT STACK</button>':'')+(def.id==='fish'?'<button class="inv-use-button" id="inventoryEatButton" type="button">EAT FISH (+25 HUNGER)</button>':'');
+  const use=document.querySelector('#inventoryUseButton');if(use)use.addEventListener('click',()=>equipInventoryItem(def.id));
+  document.querySelector('#inventoryHotbarButton').addEventListener('click',assignSelectedToHotbar);
+  const split=document.querySelector('#inventorySplitButton');if(split)split.addEventListener('click',()=>splitInventoryStack(selectedInventorySlot));
+  const eat=document.querySelector('#inventoryEatButton');if(eat)eat.addEventListener('click',consumeFish);
+ }else detail.innerHTML='<div class="inv-detail-name">Empty slot</div><div class="inv-detail-desc">Select an item stack to inspect it. Shift-click a stack to split it in half.</div>';
+ document.querySelector('#inventorySummary').textContent=occupied+' / '+INVENTORY_SIZE+' SLOTS USED';
+ document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===inventoryFilter));renderHotbar();
+}
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;document.querySelector('#inventoryOverlay').classList.toggle('open',inventoryOpen);if(inventoryOpen){Object.keys(keys).forEach(k=>keys[k]=false);renderInventory();}}
 document.querySelector('#inventoryClose').addEventListener('click',()=>toggleInventory(false));document.querySelector('#inventoryOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='inventoryOverlay')toggleInventory(false)});document.querySelectorAll('.inv-tab').forEach(b=>b.addEventListener('click',()=>{inventoryFilter=b.dataset.filter;renderInventory()}));document.querySelectorAll('.tool-slot').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));loadInventory();renderHotbar();renderInventory();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&inventoryOpen){toggleInventory(false);return;}if(e.key==='Tab'){e.preventDefault();toggleInventory();return;}if(e.key.toLowerCase()==='i'&&!e.repeat){toggleInventory();return;}if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();return;}});
@@ -327,7 +410,7 @@ function movePlayerWorld(dx,dz){
  const after=playerWorldPosition();
  if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
 }
-function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;saveInventory();renderInventory();toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
+function addToInventory(found){const id=found.t[0]==='Driftwood'?'driftwood':found.t[0]==='Plastic bottle'?'plastic':'barrel';if(!addItemToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtItem)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('No debris in reach');return false}addToInventory(found);return true}
 function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
@@ -482,7 +565,7 @@ function updateFishing(dt){
   bobber.position.copy(fishingReelStart).lerp(hand,eased);
   bobber.position.y+=Math.sin(Math.PI*p)*.55;
   if(p>=1){
-   if(caughtFishVisual){bobber.remove(caughtFishVisual);caughtFishVisual=null;fishCount++;saveInventory();renderInventory();toast('Caught a fish! Total: '+fishCount);}
+   if(caughtFishVisual){bobber.remove(caughtFishVisual);caughtFishVisual=null;if(addItemToInventory('fish',1))toast('Caught a fish! Total: '+fishCount);}
    fishingState='idle';bobber.visible=false;fishingLine.visible=false;
    if(characterLoaded)playCharacterAction('Idle');
   }
