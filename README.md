@@ -22,3 +22,14 @@ Voxel top-down ocean survival prototype built with HTML, CSS, JavaScript and Thr
 - Basic collection inventory and survival HUD
 
 Three.js loads from jsDelivr, so an internet connection is required. This is an early prototype for future expansion.
+## Custom survivor model
+
+The prototype now loads the supplied character from `assets/ocean_survivor.glb`.
+Copy your `ocean_survivor.glb` file into the repository's `assets` folder using that exact filename.
+
+The model was inspected and contains a skinned mesh plus these animation clips:
+`Idle`, `Walk`, `Run`, `Swim`, `Swim_Idle`, `Jump`, `Fall`, `Fishing`, `Hook_Throw`, `Hook_Pull`, `Harvest`, `Chop`, `Attack`.
+
+The prototype currently switches `Idle`, `Walk`, and `Run`, and triggers `Hook_Throw` when casting. Other clips are reserved for later gameplay phases.
+
+If the GLB is absent, the old placeholder survivor is shown instead.
