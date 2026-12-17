@@ -119,10 +119,21 @@ function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs
 function finishClimbRaft(){
  if(!climbingRaft)return;
  climbingRaft=false;
+ // Capture the swimmer's world-facing direction before changing parent.
+ const worldQ=player.getWorldQuaternion(new THREE.Quaternion());
+ const worldForward=new THREE.Vector3(0,0,1).applyQuaternion(worldQ);
+ worldForward.y=0;
+ if(worldForward.lengthSq()<1e-6)worldForward.set(0,0,1);
+ worldForward.normalize();
  raft.updateMatrixWorld(true);
+ const raftWorldQ=raft.getWorldQuaternion(new THREE.Quaternion());
+ const localForward=worldForward.clone().applyQuaternion(raftWorldQ.clone().invert());
  raft.attach(player);
  if(climbEndLocal)player.position.copy(climbEndLocal);
  player.position.y=.325;
+ // Do not preserve the inverse tilt introduced by attach() from a tilted raft.
+ // Keep a clean local yaw; the raft itself supplies its gentle deck tilt.
+ player.rotation.set(0,Math.atan2(localForward.x,localForward.z),0);
  swimming=false;jumpVelocity=0;strokeBoost=0;
  climbStartLocal=null;climbEndLocal=null;climbElapsed=0;
  player.updateMatrix();
