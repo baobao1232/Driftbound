@@ -14,7 +14,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(inner
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}),geo=new THREE.BoxGeometry(1,1,1);
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
-const seaGeo=new THREE.PlaneGeometry(220,220,132,132);
+const seaGeo=new THREE.PlaneGeometry(600,600,264,264);
 const seaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`
