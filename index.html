@@ -335,6 +335,40 @@ function hook(power=0){
 }
 function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.34+Math.sin(-x*.075+z*.15-t*.31)*.23+Math.sin(x*.31+z*.23+t*.68)*.12+Math.sin(-x*.27+z*.36-t*.57)*.075+Math.sin(x*.78+z*.53+t*1.05)*.035;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
+const waterEffects=[];
+let swimRippleTimer=0;
+const splashDropGeo=new THREE.SphereGeometry(.045,5,4);
+function spawnWaterImpact(x,z,strength=1){
+ const y=waterHeightAt(x,z,time)+.035;
+ const ringMat=new THREE.MeshBasicMaterial({color:0xc8f4ff,transparent:true,opacity:.72,depthWrite:false});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.22,.025,5,28),ringMat);
+ ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);scene.add(ring);
+ const drops=[],count=Math.round(5+strength*9);
+ for(let i=0;i<count;i++){
+  const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xffffff:0x9de8f4,transparent:true,opacity:.9});
+  const mesh=new THREE.Mesh(splashDropGeo,mat);mesh.position.set(x,y+.04,z);scene.add(mesh);
+  const a=Math.PI*2*i/count+(Math.random()-.5)*.35,speed=(1.1+Math.random()*2.1)*strength;
+  drops.push({mesh,mat,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:(1.5+Math.random()*2.1)*strength});
+ }
+ waterEffects.push({ring,ringMat,drops,age:0,duration:.72+strength*.22,x,z,strength});
+}
+function updateWaterEffects(dt){
+ for(let i=waterEffects.length-1;i>=0;i--){
+  const fx=waterEffects[i];fx.age+=dt;const p=Math.min(1,fx.age/fx.duration),h=waterHeightAt(fx.x,fx.z,time)+.035;
+  fx.ring.position.y=h;fx.ring.scale.setScalar(1+p*(2.8+fx.strength*1.8));fx.ringMat.opacity=.72*(1-p);
+  for(const d of fx.drops){
+   d.vy-=5.8*dt;d.mesh.position.x+=d.vx*dt;d.mesh.position.z+=d.vz*dt;d.mesh.position.y+=d.vy*dt;
+   if(d.mesh.position.y<h+.035)d.mesh.position.y=h+.035;
+   d.mat.opacity=Math.max(0,1-p);
+  }
+  if(p>=1){
+   scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ringMat.dispose();
+   for(const d of fx.drops){scene.remove(d.mesh);d.mat.dispose();}
+   waterEffects.splice(i,1);
+  }
+ }
+}
+
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
