@@ -372,7 +372,7 @@ function renderInventory(){
   }else b.setAttribute('aria-label','Empty inventory slot');
   b.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drop-target')});
   b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));
-  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const from=Number(e.dataTransfer.getData('application/x-driftbound-slot'));if(Number.isInteger(from))moveInventoryItem(from,index);});
+  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const raw=e.dataTransfer.getData('application/x-driftbound-slot');if(raw!==''){const from=Number(raw);if(Number.isInteger(from))moveInventoryItem(from,index);}});
   grid.appendChild(b);
  });
  const selected=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null,def=selected&&itemDef(selected.id),detail=document.querySelector('#inventoryDetail');
