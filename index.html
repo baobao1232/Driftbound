@@ -33,8 +33,8 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','ar
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function interact(){if(swimming){tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
 function useEquippedTool(){if(activeTool==='hook'){hook();return;}if(activeTool==='axe'){toast('Chopping requires a valid tree target');return;}if(activeTool==='rod'){toast('Fishing requires a valid fishing spot');return;}}
-function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}if(Math.abs(player.position.y-.20)<.04)jumpVelocity=4.3;}
-function tryClimbRaft(){const p=playerWorldPosition(),r=raft.position;const dx=p.x-r.x,dz=p.z-r.z;if(Math.hypot(dx,dz)>2.05){toast('Get closer to the raft to climb aboard');return;}raft.attach(player);swimming=false;player.position.y=.20;player.position.x=THREE.MathUtils.clamp(player.position.x,-1.12,1.12);player.position.z=THREE.MathUtils.clamp(player.position.z,-1.12,1.12);jumpVelocity=0;toast('Back on the raft');}
+function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.20)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
+function tryClimbRaft(){const p=playerWorldPosition(),r=raft.position;const dx=p.x-r.x,dz=p.z-r.z;if(Math.hypot(dx,dz)>2.05){toast('Get closer to the raft to climb aboard');return;}raft.attach(player);swimming=false;player.position.y=.20;player.position.x=THREE.MathUtils.clamp(player.position.x,-1.12,1.12);player.position.z=THREE.MathUtils.clamp(player.position.z,-1.12,1.12);jumpVelocity=0;player.updateMatrix();toast('Back on the raft');}
 let zoom=1;addEventListener('wheel',e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,.7,1.6));let wood=0,plastic=0,barrel=0,toastTimer;
 function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),1200)}
 function playerWorldPosition(){const p=new THREE.Vector3();player.getWorldPosition(p);return p}
@@ -59,6 +59,7 @@ function movePlayerWorld(dx,dz){
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
 function hook(){if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}if(swimming){toast('Underwater hook targeting will be added with the hook system');return;}if(hookActive)return;const pp=playerWorldPosition();let found=null,d=10;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('Hook cast into the sea');return}hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;const from=found.g.position.clone(),to=pp.clone();let p=0;function pull(){p=Math.min(1,p+.055);found.g.position.lerpVectors(from,to,p);const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));const target=found.g.position.clone().add(new THREE.Vector3(0,.25,0));const mid=hand.clone().lerp(target,.5);mid.y+=.6;hookLine.geometry.setFromPoints([hand,mid,target]);if(p<1)requestAnimationFrame(pull);else{hookLine.visible=false;hookActive=false;addToInventory(found);playCharacterAction('Idle')}}pull()}
+function waterHeightAt(worldX,worldZ,t){const x=worldX-sea.position.x,z=worldZ-sea.position.z;return sea.position.y+Math.sin(x*.095+t*.8)*.19+Math.cos(z*.12-t*.65)*.13+Math.sin((x+z)*.055+t*.42)*.075+Math.sin((x*.19-z*.14)+t*1.25)*.045;}
 const clock=new THREE.Clock();let time=0;
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;
@@ -72,24 +73,36 @@ function loop(){
  const speed=swimming?(keys.shift?3.0:2.15):(keys.shift?5.0:3.35);
  if(moving){
    const moveSpeed=speed*(swimming&&strokeBoost>0?1.45:1);movePlayerWorld(input.x*moveSpeed*dt,input.z*moveSpeed*dt);
-   const localFacing=swimming?input.clone():input.clone().applyQuaternion(raft.quaternion.clone().invert());
+   // Input is camera/world-relative. Convert it into the current parent space
+   // before rotating the model, whether the player is on the raft or in the sea.
+   const localFacing=input.clone();
+   if(player.parent){player.parent.updateMatrixWorld(true);localFacing.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
    player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
    if(characterLoaded)playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
  }else if(characterLoaded&&!hookActive){playCharacterAction(swimming?'Swim_Idle':'Idle');}
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
-   if(jumpVelocity!==0||player.position.y>.201){jumpVelocity-=11.5*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=.20){player.position.y=.20;jumpVelocity=0;}}
-   if(player.position.x>1.30||player.position.x< -1.30||player.position.z>1.30||player.position.z< -1.30){
-     scene.attach(player);swimming=true;jumpVelocity=0;player.position.y=-.22;toast('You fell into the ocean — swim back to the raft');if(characterLoaded)playCharacterAction('Swim');
+   const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;
+   // Leaving the deck starts a fall, not a swim transition. Keep the player
+   // attached to the raft until the feet actually reach the animated water.
+   if(jumpVelocity!==0||player.position.y>.201||!onDeck){
+     jumpVelocity-=11.5*dt;player.position.y+=jumpVelocity*dt;
+     if(onDeck&&player.position.y<=.20){player.position.y=.20;jumpVelocity=0;}
+   }
+   const wp=playerWorldPosition();
+   const waterY=waterHeightAt(wp.x,wp.z,time);
+   if(wp.y<=waterY+.08){
+     scene.attach(player);swimming=true;jumpVelocity=0;player.position.y=waterY+.10;
+     toast('You hit the water — swim back to the raft');if(characterLoaded)playCharacterAction('Swim');
    }
  }else{
-   player.position.y=-.22+Math.sin(time*3.2)*.035;
+   const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)+.10;
    if(characterLoaded&&!moving&&!hookActive)playCharacterAction('Swim_Idle');
  }
  if(!swimming&&player.position.y>.23&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
  if(characterMixer)characterMixer.update(dt);
  // Animate the ocean surface.
- const seaPos=seaGeo.attributes.position;for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],z=seaBase[i*3+1];const waveA=Math.sin(x*.095+time*.8)*.075;const waveB=Math.cos(z*.12-time*.65)*.055;const waveC=Math.sin((x+z)*.055+time*.42)*.035;seaPos.setZ(i,waveA+waveB+waveC)}seaPos.needsUpdate=true;seaGeo.computeVertexNormals();
+ const seaPos=seaGeo.attributes.position;for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],z=seaBase[i*3+1];const waveA=Math.sin(x*.095+time*.8)*.19;const waveB=Math.cos(z*.12-time*.65)*.13;const waveC=Math.sin((x+z)*.055+time*.42)*.075;const waveD=Math.sin(x*.19-z*.14+time*1.25)*.045;seaPos.setZ(i,waveA+waveB+waveC+waveD)}seaPos.needsUpdate=true;seaGeo.computeVertexNormals();
  // Raft and floating loot drift independently of player input.
  raft.position.addScaledVector(raftDrift,dt);raft.position.y=Math.sin(time*1.5)*.04;raft.rotation.y=Math.sin(time*.22)*.025;
  for(const it of items){it.g.position.y=.05+Math.sin(time*1.8+it.phase)*.11;it.g.position.x+=(raftDrift.x*.72+Math.sin(time*.2+it.phase)*.035)*dt;it.g.position.z+=(raftDrift.z*.72+Math.cos(time*.2+it.phase)*.035)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time+it.phase)*.04}
