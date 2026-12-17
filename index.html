@@ -565,7 +565,13 @@ function updateFishing(dt){
   bobber.position.copy(fishingReelStart).lerp(hand,eased);
   bobber.position.y+=Math.sin(Math.PI*p)*.55;
   if(p>=1){
-   if(caughtFishVisual){bobber.remove(caughtFishVisual);caughtFishVisual=null;if(addItemToInventory('fish',1))toast('Caught a fish! Total: '+fishCount);}
+   if(caughtFishVisual){
+    if(!addItemToInventory('fish',1)){
+     fishingState='bite';fishingElapsed=0;bobber.visible=true;
+     toast('Inventory full — free a slot, then click to reel again');return;
+    }
+    bobber.remove(caughtFishVisual);caughtFishVisual=null;toast('Caught a fish! Total: '+fishCount);
+   }
    fishingState='idle';bobber.visible=false;fishingLine.visible=false;
    if(characterLoaded)playCharacterAction('Idle');
   }
