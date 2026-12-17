@@ -220,9 +220,9 @@ function updateMouseAim(event){
   if(aimDirection.lengthSq()>.0001){aimDirection.normalize();hasMouseAim=true;}
  }
 }
-renderer.domElement.addEventListener('pointermove',e=>{if(itemEditorOpen){if(editorDragActive&&e.pointerId===editorDragPointerId){const dx=e.clientX-editorLastPointerX;editorLastPointerX=e.clientX;player.rotation.y+=dx*.012;}return;}updateMouseAim(e);if(toolCharging)faceAimDirection();});
+renderer.domElement.addEventListener('pointermove',e=>{if(itemEditorOpen){if(editorDragActive&&e.pointerId===editorDragPointerId){const dx=e.clientX-editorLastPointerX;editorLastPointerX=e.clientX;if(characterModel)characterModel.rotation.y+=dx*.012;else player.rotation.y+=dx*.012;}return;}updateMouseAim(e);if(toolCharging)faceAimDirection();});
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(itemEditorOpen){if(e.button!==0)return;e.preventDefault();const rect=renderer.domElement.getBoundingClientRect();mouseNdc.x=((e.clientX-rect.left)/rect.width)*2-1;mouseNdc.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouseNdc,camera);const targets=characterModel?[characterModel]:[fallbackCharacter];const hit=raycaster.intersectObjects(targets,true).length>0;editorDragActive=true;editorDragPointerId=e.pointerId;editorLastPointerX=e.clientX;if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);if(!hit)editorDragActive=true;return;}if(e.button!==0)return;
+ if(itemEditorOpen){if(e.button!==0)return;e.preventDefault();editorDragActive=true;editorDragPointerId=e.pointerId;editorLastPointerX=e.clientX;if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);return;}if(e.button!==0)return;
  e.preventDefault();updateMouseAim(e);faceAimDirection();
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
  if(hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();updateHeldFish();return;}
@@ -934,7 +934,7 @@ function loop(){
   prompt.innerHTML='<kbd>E</kbd>';prompt.classList.add('visible');
  }else prompt.classList.remove('visible');
  sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
- if(itemEditorOpen){const editorCameraTarget=new THREE.Vector3(pp.x,pp.y+2.35,pp.z+4.2);camera.position.lerp(editorCameraTarget,.24);camera.lookAt(pp.x,pp.y+1.0,pp.z);}else{camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);}renderer.render(scene,camera);if(itemEditorOpen){const w=ieCanvas.clientWidth||640,h=ieCanvas.clientHeight||230;if(iePreviewRenderer.domElement.width!==Math.round(w*Math.min(devicePixelRatio,1.5))||iePreviewRenderer.domElement.height!==Math.round(h*Math.min(devicePixelRatio,1.5))){iePreviewRenderer.setSize(w,h,false);}iePreviewCamera.aspect=w/h;iePreviewCamera.updateProjectionMatrix();iePreviewRenderer.render(iePreviewScene,iePreviewCamera);}
+ if(itemEditorOpen){const editorCameraPosition=new THREE.Vector3(pp.x,pp.y+2.35,pp.z+4.2);camera.position.lerp(editorCameraPosition,.24);camera.lookAt(pp.x+1.65,pp.y+1.0,pp.z);}else{camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);}renderer.render(scene,camera);if(itemEditorOpen){const w=ieCanvas.clientWidth||640,h=ieCanvas.clientHeight||230;if(iePreviewRenderer.domElement.width!==Math.round(w*Math.min(devicePixelRatio,1.5))||iePreviewRenderer.domElement.height!==Math.round(h*Math.min(devicePixelRatio,1.5))){iePreviewRenderer.setSize(w,h,false);}iePreviewCamera.aspect=w/h;iePreviewCamera.updateProjectionMatrix();iePreviewRenderer.render(iePreviewScene,iePreviewCamera);}
 }
 loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
