@@ -216,9 +216,9 @@ function updateMouseAim(event){
   if(aimDirection.lengthSq()>.0001){aimDirection.normalize();hasMouseAim=true;}
  }
 }
-renderer.domElement.addEventListener('pointermove',e=>{updateMouseAim(e);if(toolCharging)faceAimDirection();});
+renderer.domElement.addEventListener('pointermove',e=>{if(itemEditorOpen){if(editorDragActive&&e.pointerId===editorDragPointerId){const dx=e.clientX-editorLastPointerX;editorLastPointerX=e.clientX;player.rotation.y+=dx*.012;}return;}updateMouseAim(e);if(toolCharging)faceAimDirection();});
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(itemEditorOpen||e.button!==0)return;
+ if(itemEditorOpen){if(e.button!==0)return;e.preventDefault();const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const targets=characterModel?[characterModel]:[fallbackCharacter];const hit=raycaster.intersectObjects(targets,true).length>0;if(hit){editorDragActive=true;editorDragPointerId=e.pointerId;editorLastPointerX=e.clientX;if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);}return;}if(e.button!==0)return;
  e.preventDefault();updateMouseAim(e);faceAimDirection();
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
  if(hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();updateHeldFish();return;}
@@ -240,7 +240,7 @@ function releaseToolCharge(){
  document.querySelector('#toolCharge').classList.remove('visible');
  useEquippedTool(toolChargePower);
 }
-addEventListener('pointerup',releaseToolCharge);
+addEventListener('pointerup',e=>{if(editorDragActive&&e.pointerId===editorDragPointerId){editorDragActive=false;editorDragPointerId=null;}releaseToolCharge();});
 addEventListener('pointercancel',()=>{toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');});
 function faceAimDirection(){
  if(!hasMouseAim||climbingRaft)return;
@@ -711,7 +711,7 @@ function updateHeldItemVisibility(){const id=hotbarSlots[activeHotbarIndex],def=
 function setHeldItemVisual(id){const token=++heldItemLoadToken;while(heldItemVisual.children.length)heldItemVisual.remove(heldItemVisual.children[0]);if(!id){updateHeldItemVisibility();return;}heldItemVisual.add(makeHeldFallback(id));const displayId=id==='fish'?'marine_'+(lastCaughtSpeciesId||'clownfish'):id;const spec=itemEditorCatalog.find(x=>x.id===displayId&&x.file);if(spec)marineLoader.load('./assets/fish/'+spec.file,gltf=>{if(token!==heldItemLoadToken)return;while(heldItemVisual.children.length)heldItemVisual.remove(heldItemVisual.children[0]);const model=gltf.scene.clone(true),box=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();box.getSize(size);model.scale.multiplyScalar(.48/(Math.max(size.x,size.y,size.z)||1));model.position.sub(box.getCenter(new THREE.Vector3()));model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});heldItemVisual.add(model);},undefined,()=>{});updateHeldItemVisibility();}
 function loadEditorFields(){const c=editorConfig(itemEditorCurrent),ids={x:'ieX',y:'ieY',z:'ieZ',scale:'ieScale',rx:'ieRX',ry:'ieRY',rz:'ieRZ'};Object.keys(ids).forEach(k=>document.querySelector('#'+ids[k]).value=c[k]);const it=itemEditorCatalog.find(x=>x.id===itemEditorCurrent);document.querySelector('#iePreview').textContent='Đang xem: '+(it?it.name:itemEditorCurrent)+' · chỉnh số để xem ngay trên tay nhân vật.';applyEditorConfig(itemEditorCurrent);setHeldItemVisual(itemEditorCurrent);}
 function readEditorFields(){const v=id=>Number(document.querySelector('#'+id).value)||0;itemEditorConfigs[itemEditorCurrent]={x:v('ieX'),y:v('ieY'),z:v('ieZ'),scale:THREE.MathUtils.clamp(v('ieScale')||1,.05,4),rx:v('ieRX'),ry:v('ieRY'),rz:v('ieRZ')};applyEditorConfig(itemEditorCurrent);}
-function toggleItemEditor(force){itemEditorOpen=typeof force==='boolean'?force:!itemEditorOpen;document.querySelector('#itemEditor').classList.toggle('open',itemEditorOpen);if(itemEditorOpen){itemEditorCurrent=hotbarSlots[activeHotbarIndex]||'fish';const sel=document.querySelector('#ieItem');sel.innerHTML=itemEditorCatalog.map(it=>'<option value="'+it.id+'">'+it.name+' · '+it.kind+'</option>').join('');sel.value=itemEditorCurrent;loadEditorFields();Object.keys(keys).forEach(k=>keys[k]=false);}else{const id=hotbarSlots[activeHotbarIndex];setHeldItemVisual(id);applyEditorConfig(id||'fish');updateHeldItemVisibility();}}
+function toggleItemEditor(force){itemEditorOpen=typeof force==='boolean'?force:!itemEditorOpen;editorDragActive=false;editorDragPointerId=null;document.querySelector('#itemEditor').classList.toggle('open',itemEditorOpen);if(itemEditorOpen){itemEditorCurrent=hotbarSlots[activeHotbarIndex]||'fish';const sel=document.querySelector('#ieItem');sel.innerHTML=itemEditorCatalog.map(it=>'<option value="'+it.id+'">'+it.name+' · '+it.kind+'</option>').join('');sel.value=itemEditorCurrent;loadEditorFields();Object.keys(keys).forEach(k=>keys[k]=false);toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');player.rotation.set(0,0,0);hasMouseAim=false;const p=playerWorldPosition();camera.position.set(p.x,p.y+2.65,p.z+5.1);camera.lookAt(p.x,p.y+1.0,p.z);}else{const id=hotbarSlots[activeHotbarIndex];setHeldItemVisual(id);applyEditorConfig(id||'fish');updateHeldItemVisibility();}}
 document.querySelector('#itemEditorToggle').addEventListener('click',()=>toggleItemEditor());
 document.querySelector('#ieItem').addEventListener('change',e=>{readEditorFields();itemEditorCurrent=e.target.value;loadEditorFields();});
 ['ieX','ieY','ieZ','ieScale','ieRX','ieRY','ieRZ'].forEach(id=>document.querySelector('#'+id).addEventListener('input',readEditorFields));
@@ -819,7 +819,7 @@ function loop(){
  const moving=input.lengthSq()>0;
  if(swimming&&moving){swimRippleTimer-=dt;if(swimRippleTimer<=0){const p=playerWorldPosition();spawnWaterImpact(p.x,p.z,.22);swimRippleTimer=.42;}}else if(!swimming){swimRippleTimer=0;}
  const speed=swimming?(keys.shift?3.0:2.15):(keys.shift?5.0:3.35);
- if(!moving&&!climbingRaft&&hasMouseAim)faceAimDirection();
+ if(!itemEditorOpen&&!moving&&!climbingRaft&&hasMouseAim)faceAimDirection();
  if(moving&&!climbingRaft){
    const moveSpeed=speed*(swimming&&strokeBoost>0?1.45:1);movePlayerWorld(input.x*moveSpeed*dt,input.z*moveSpeed*dt);
    // Input is camera/world-relative. Convert it into the current parent space
@@ -914,7 +914,7 @@ function loop(){
   prompt.innerHTML='<kbd>E</kbd>';prompt.classList.add('visible');
  }else prompt.classList.remove('visible');
  sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
- camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);renderer.render(scene,camera);
+ if(itemEditorOpen){const editorCameraTarget=new THREE.Vector3(pp.x,pp.y+2.65,pp.z+5.1);camera.position.lerp(editorCameraTarget,.16);camera.lookAt(pp.x,pp.y+1.0,pp.z);}else{camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);}renderer.render(scene,camera);
 }
 loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
