@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driftbound</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#08718a;color:#eaf8ff;font:14px Inter,Arial}#game{position:fixed;inset:0}.hud{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none}.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-shadow:2px 3px #17475a}.day,.panel{background:#092b40d9;border:1px solid #a5e8ed33;border-radius:12px;padding:13px;backdrop-filter:blur(10px)}.stats{position:fixed;top:75px;left:20px;width:190px}.stats b{display:block;margin-bottom:10px;color:#a9d9e5;font-size:10px;letter-spacing:2px}.bar{height:7px;background:#21495b;border-radius:8px;margin:5px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#66d8c9}.inventory{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;background:#092b40d9;padding:9px;border:1px solid #a5e8ed33;border-radius:12px}.slot{width:50px;height:48px;border:1px solid #8bb8c355;border-radius:8px;display:grid;place-items:center;font-size:23px;position:relative}.slot.tool-slot.active{border:2px solid #ffd27b}.slot small{position:absolute;bottom:2px;right:5px;font-size:10px}.help{position:fixed;right:20px;bottom:20px;font-size:11px;line-height:2;color:#c4dce5}.toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#092b40eF;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}.toast.on{opacity:1}.action-e{position:fixed;right:24px;bottom:105px;width:66px;height:66px;border:2px solid #d8f4f5;border-radius:50%;background:#092b40eF;color:#fff;font-size:22px;font-weight:900;display:none;z-index:10;box-shadow:0 4px 18px #001b2b88;touch-action:manipulation}.action-e.visible{display:grid;place-items:center}@media(max-width:650px){.help{display:none}.stats{width:150px}.slot{width:42px}}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#08718a;color:#eaf8ff;font:14px Inter,Arial}#game{position:fixed;inset:0}.hud{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none}.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-shadow:2px 3px #17475a}.day,.panel{background:#092b40d9;border:1px solid #a5e8ed33;border-radius:12px;padding:13px;backdrop-filter:blur(10px)}.stats{position:fixed;top:75px;left:20px;width:190px}.stats b{display:block;margin-bottom:10px;color:#a9d9e5;font-size:10px;letter-spacing:2px}.bar{height:7px;background:#21495b;border-radius:8px;margin:5px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#66d8c9}.inventory{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;background:#092b40d9;padding:9px;border:1px solid #a5e8ed33;border-radius:12px}.slot{width:50px;height:48px;border:1px solid #8bb8c355;border-radius:8px;display:grid;place-items:center;font-size:23px;position:relative}.slot.tool-slot.active{border:2px solid #ffd27b}.slot small{position:absolute;bottom:2px;right:5px;font-size:10px}.help{position:fixed;right:20px;bottom:20px;font-size:11px;line-height:2;color:#c4dce5}.toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#092b40eF;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}.toast.on{opacity:1}.tool-charge{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:190px;padding:7px 9px;background:#092b40d9;border:1px solid #a5e8ed55;border-radius:8px;display:none;pointer-events:none}.tool-charge.visible{display:block}.tool-charge-label{font-size:10px;letter-spacing:1px;color:#c4dce5;margin-bottom:5px;text-align:center}.tool-charge-track{height:7px;background:#21495b;border-radius:8px;overflow:hidden}.tool-charge-fill{height:100%;width:0;background:#eab35d;transition:width .04s linear}.action-e{position:fixed;right:24px;bottom:105px;width:66px;height:66px;border:2px solid #d8f4f5;border-radius:50%;background:#092b40eF;color:#fff;font-size:22px;font-weight:900;display:none;z-index:10;box-shadow:0 4px 18px #001b2b88;touch-action:manipulation}.action-e.visible{display:grid;place-items:center}@media(max-width:650px){.help{display:none}.stats{width:150px}.slot{width:42px}}
 </style></head><body><div id="game"></div><header class="hud"><div class="brand">DRIFTBOUND<br><small style="font-size:9px;letter-spacing:2px;color:#b9dce7">SURVIVE THE ENDLESS BLUE</small></div><div class="day">☀ DAY 01 · 08:24</div></header>
 <section class="panel stats"><b>SURVIVAL STATUS</b>❤ HEALTH<div class="bar"><i style="width:100%"></i></div>♨ HUNGER<div class="bar"><i style="width:82%;background:#eab35d"></i></div>💧 THIRST<div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
-<div class="toast" id="toast"></div><button class="action-e" id="actionE" type="button">E</button><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>Left click — Use equipped tool toward cursor · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
+<div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">POWER 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>Left click — Use equipped tool toward cursor · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -109,6 +109,7 @@ for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
+let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
 function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot').forEach(el=>el.classList.toggle('active',el.dataset.tool===tool));toast('Equipped: '+tool.toUpperCase());}
@@ -129,19 +130,41 @@ function updateMouseAim(event){
   if(aimDirection.lengthSq()>.0001){aimDirection.normalize();hasMouseAim=true;}
  }
 }
-renderer.domElement.addEventListener('pointermove',updateMouseAim);
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();updateMouseAim(e);faceAimDirection();useEquippedTool();});
+renderer.domElement.addEventListener('pointermove',e=>{updateMouseAim(e);if(toolCharging)faceAimDirection();});
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;
+ e.preventDefault();updateMouseAim(e);faceAimDirection();
+ if(activeTool==='axe'){useEquippedTool(0);return;}
+ if(toolCharging)return;
+ toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
+ document.querySelector('#toolCharge').classList.add('visible');
+ if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
+});
+function releaseToolCharge(){
+ if(!toolCharging)return;
+ toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
+ toolCharging=false;
+ document.querySelector('#toolCharge').classList.remove('visible');
+ useEquippedTool(toolChargePower);
+}
+addEventListener('pointerup',releaseToolCharge);
+addEventListener('pointercancel',()=>{toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');});
 function faceAimDirection(){
  if(!hasMouseAim||climbingRaft)return;
  const local=aimDirection.clone();
  if(player.parent){player.parent.updateMatrixWorld(true);local.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
  player.rotation.y=Math.atan2(local.x,local.z);
 }
-function useEquippedTool(){
+function useEquippedTool(power=0){
  if(swimming&&activeTool==='axe'){toast('You cannot chop while swimming');return;}
- if(activeTool==='hook'){hook();return;}
+ if(activeTool==='hook'){hook(power);return;}
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Axe swing — aim at a tree');return;}
- if(activeTool==='rod'){playCharacterAction('Fishing_Cast');toast('Cast toward the cursor');return;}
+ if(activeTool==='rod'){
+  playCharacterAction('Fishing_Cast');
+  const distance=(3+22*power).toFixed(1);
+  toast('Fishing cast · '+Math.round(power*100)+'% power · '+distance+'m range');
+  return;
+ }
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
@@ -211,10 +234,11 @@ function movePlayerWorld(dx,dz){
 }
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
-function hook(){
+function hook(power=0){
  if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}
  if(hookActive)return;
- const pp=playerWorldPosition();let found=null,best=12;
+ const castRange=3+22*power;
+ const pp=playerWorldPosition();let found=null,best=castRange;
  for(const it of items){
   const delta=it.g.position.clone().sub(pp),distance=delta.length();
   delta.y=0;if(distance>best||delta.lengthSq()<.001)continue;
@@ -222,7 +246,7 @@ function hook(){
   if(delta.dot(aimDirection)<.78)continue;
   best=distance;found=it;
  }
- if(!found){toast(swimming?'Aim at an underwater item':'Aim at floating debris');return;}
+ if(!found){toast('Hook cast · '+Math.round(power*100)+'% power · '+castRange.toFixed(1)+'m range');return;}
  hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;
  const from=found.g.position.clone(),to=pp.clone();let p=0;
  function pull(){
@@ -262,6 +286,12 @@ function loop(){
    player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
    if(characterLoaded)playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
  }else if(characterLoaded&&!hookActive&&!climbingRaft){playCharacterAction(swimming?'Swim_Idle':'Idle');}
+ if(toolCharging){
+ toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
+ const pct=Math.round(toolChargePower*100);
+ document.querySelector('#toolChargeFill').style.width=pct+'%';
+ document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'%';
+ }
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
    const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;
