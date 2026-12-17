@@ -62,16 +62,13 @@ const seaMat=new THREE.ShaderMaterial({
    vec3 blue=vec3(.025,.53,.76);
    vec3 cyan=vec3(.10,.72,.88);
    vec3 water=mix(deep,blue,clamp(.55+.24*swell+.12*n,0.0,1.0));
-   water=mix(water,cyan,smoothstep(.18,.88,detail)*.25);
-   // Remove the small bright specular dots that travel in rows across the sea.
-   // Retain broad, soft foam patches on the water surface.
-   float foamNoise=noise(p*1.25+vec2(t*.10,-t*.07));
-   float crest=smoothstep(.62,.92,detail+foamNoise*.20);
+   // Do not use the repeating sine detail to brighten the water:
+   // it creates the small white dots arranged in moving rows.
+   // Keep only the broad, irregular foam patches.
    float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
    float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
    float foam=smoothstep(.66,.82,foamPatch)
              *(1.0-smoothstep(.42,.66,foamBreak));
-   foam=max(foam,crest*.30);
    water=mix(water,vec3(.78,.96,1.0),foam);
    gl_FragColor=vec4(water,1.0);
    #include <tonemapping_fragment>
