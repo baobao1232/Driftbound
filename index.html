@@ -162,7 +162,7 @@ const deepSeaMat=new THREE.ShaderMaterial({
  }`,
  depthWrite:true
 });
-const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
+const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-9.0;scene.add(deepSea);
 const raft=new THREE.Group();scene.add(raft);
 let raftMixer=null,raftModel=null;
 const raftLoader=new GLTFLoader();
@@ -688,24 +688,24 @@ function updateWaterEffects(dt){
 const marineLoader=new GLTFLoader();
 const marineEntities=[];
 const marineSpecies=[
- {id:'clownfish',file:'fish_clownfish.glb',count:6,depth:[-.95,-1.55],speed:[.45,.8],school:true,scale:.72},
- {id:'blue_tang',file:'fish_blue_tang.glb',count:7,depth:[-1.05,-1.8],speed:[.65,1.05],school:true,scale:.78},
- {id:'angelfish',file:'fish_angelfish.glb',count:5,depth:[-1.15,-2.0],speed:[.42,.72],school:true,scale:.82},
- {id:'snapper',file:'fish_snapper.glb',count:4,depth:[-1.4,-2.2],speed:[.7,1.05],school:true,scale:.92},
- {id:'puffer',file:'fish_puffer.glb',count:3,depth:[-1.0,-1.65],speed:[.22,.42],school:false,scale:.78},
- {id:'tilapia',file:'fish_tilapia.glb',count:5,depth:[-1.5,-2.45],speed:[.35,.65],school:true,scale:.86},
- {id:'stingray',file:'fish_stingray.glb',count:3,depth:[-2.0,-2.65],speed:[.35,.6],school:false,scale:1.15},
- {id:'shark',file:'fish_shark.glb',count:2,depth:[-1.8,-2.55],speed:[.85,1.25],school:false,scale:1.55,predator:true},
- {id:'dolphin',file:'sea_dolphin.glb',count:2,depth:[-1.15,-2.0],speed:[1.0,1.45],school:false,scale:1.25},
- {id:'turtle',file:'sea_turtle.glb',count:2,depth:[-1.4,-2.45],speed:[.22,.42],school:false,scale:1.0},
- {id:'jellyfish',file:'sea_jellyfish.glb',count:3,depth:[-1.0,-2.0],speed:[.12,.25],school:false,scale:.82},
- {id:'moray',file:'sea_moray_eel.glb',count:2,depth:[-2.25,-2.7],speed:[.12,.28],school:false,scale:.95},
- {id:'octopus',file:'sea_octopus.glb',count:2,depth:[-2.1,-2.65],speed:[.12,.24],school:false,scale:.9},
- {id:'squid',file:'sea_squid.glb',count:2,depth:[-1.7,-2.4],speed:[.35,.6],school:false,scale:.9},
- {id:'seahorse',file:'sea_seahorse.glb',count:3,depth:[-1.8,-2.55],speed:[.08,.18],school:false,scale:.62},
- {id:'crab',file:'sea_crab.glb',count:3,depth:[-2.55,-2.78],speed:[.08,.18],school:false,scale:.7,bottom:true},
- {id:'lobster',file:'sea_lobster.glb',count:2,depth:[-2.45,-2.75],speed:[.08,.16],school:false,scale:.78,bottom:true},
- {id:'starfish',file:'sea_starfish.glb',count:4,depth:[-2.76,-2.82],speed:[0,.015],school:false,scale:.62,bottom:true}
+ {id:'clownfish',file:'fish_clownfish.glb',count:6,depth:[-2.0,-3.4],speed:[.45,.8],school:true,scale:.72},
+ {id:'blue_tang',file:'fish_blue_tang.glb',count:7,depth:[-2.2,-3.8],speed:[.65,1.05],school:true,scale:.78},
+ {id:'angelfish',file:'fish_angelfish.glb',count:5,depth:[-2.5,-4.2],speed:[.42,.72],school:true,scale:.82},
+ {id:'snapper',file:'fish_snapper.glb',count:4,depth:[-3.0,-5.2],speed:[.7,1.05],school:true,scale:.92},
+ {id:'puffer',file:'fish_puffer.glb',count:3,depth:[-1.8,-3.2],speed:[.22,.42],school:false,scale:.78},
+ {id:'tilapia',file:'fish_tilapia.glb',count:5,depth:[-3.2,-5.5],speed:[.35,.65],school:true,scale:.86},
+ {id:'stingray',file:'fish_stingray.glb',count:3,depth:[-4.0,-6.4],speed:[.35,.6],school:false,scale:1.15},
+ {id:'shark',file:'fish_shark.glb',count:2,depth:[-3.8,-6.2],speed:[.85,1.25],school:false,scale:1.55,predator:true},
+ {id:'dolphin',file:'sea_dolphin.glb',count:2,depth:[-2.0,-4.0],speed:[1.0,1.45],school:false,scale:1.25},
+ {id:'turtle',file:'sea_turtle.glb',count:2,depth:[-3.0,-5.2],speed:[.22,.42],school:false,scale:1.0},
+ {id:'jellyfish',file:'sea_jellyfish.glb',count:3,depth:[-2.2,-5.8],speed:[.12,.25],school:false,scale:.82},
+ {id:'moray',file:'sea_moray_eel.glb',count:2,depth:[-7.2,-8.1],speed:[.12,.28],school:false,scale:.95},
+ {id:'octopus',file:'sea_octopus.glb',count:2,depth:[-6.4,-7.8],speed:[.12,.24],school:false,scale:.9},
+ {id:'squid',file:'sea_squid.glb',count:2,depth:[-4.0,-6.8],speed:[.35,.6],school:false,scale:.9},
+ {id:'seahorse',file:'sea_seahorse.glb',count:3,depth:[-5.5,-7.4],speed:[.08,.18],school:false,scale:.62},
+ {id:'crab',file:'sea_crab.glb',count:3,depth:[-8.55,-8.8],speed:[.08,.18],school:false,scale:.7,bottom:true},
+ {id:'lobster',file:'sea_lobster.glb',count:2,depth:[-8.35,-8.7],speed:[.08,.16],school:false,scale:.78,bottom:true},
+ {id:'starfish',file:'sea_starfish.glb',count:4,depth:[-8.75,-8.85],speed:[0,.015],school:false,scale:.62,bottom:true}
 
 ];
 const itemEditorCatalog=[...inventoryItems.map(it=>({id:it.id,name:it.name,kind:it.category,file:null})),{id:'cargo_crate',name:'Thùng hàng',kind:'Vật phẩm trôi',file:null},...marineSpecies.map(s=>({id:'marine_'+s.id,name:({clownfish:'Cá hề',blue_tang:'Cá đuôi gai xanh',angelfish:'Cá thiên thần',snapper:'Cá hồng',puffer:'Cá nóc',tilapia:'Cá rô phi',stingray:'Cá đuối',shark:'Cá mập',dolphin:'Cá heo',turtle:'Rùa biển',jellyfish:'Sứa',moray:'Lươn biển',octopus:'Bạch tuộc',squid:'Mực',seahorse:'Cá ngựa',crab:'Cua',lobster:'Tôm hùm',starfish:'Sao biển'})[s.id]||s.id,kind:'Sinh vật biển',file:s.file}))];
@@ -738,11 +738,13 @@ document.querySelector('#ieApply').addEventListener('click',()=>{readEditorField
 document.querySelector('#ieReset').addEventListener('click',()=>{itemEditorConfigs[itemEditorCurrent]={x:.46,y:1.02,z:.25,rx:0,ry:90,rz:0,scale:1};loadEditorFields();});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&itemEditorOpen)toggleItemEditor(false);});
 function marineSpawnPoint(spec,schoolCenter){
- let x,z;
- for(let tries=0;tries<16;tries++){
-  const a=Math.random()*Math.PI*2,r=schoolCenter?2+Math.random()*5:14+Math.random()*43;
-  x=(schoolCenter?.x||0)+Math.cos(a)*r;z=(schoolCenter?.z||0)+Math.sin(a)*r;
-  if(Math.hypot(x-raft.position.x,z-raft.position.z)>9)break;
+ let x=0,z=0;const playerPos=playerWorldPosition();
+ for(let tries=0;tries<60;tries++){
+  const a=Math.random()*Math.PI*2,r=schoolCenter?2+Math.random()*4:27+Math.random()*25;
+  x=(schoolCenter?.x??raft.position.x)+Math.cos(a)*r;z=(schoolCenter?.z??raft.position.z)+Math.sin(a)*r;
+  const raftDistance=Math.hypot(x-raft.position.x,z-raft.position.z),playerDistance=Math.hypot(x-playerPos.x,z-playerPos.z);
+  if(raftDistance>23&&playerDistance>22&&Math.abs(x)<56&&Math.abs(z)<56)break;
+  if(tries===59){const angle=Math.random()*Math.PI*2;x=raft.position.x+Math.cos(angle)*32;z=raft.position.z+Math.sin(angle)*32;}
  }
  return new THREE.Vector3(x,0,z);
 }
@@ -762,36 +764,44 @@ function addMarineAnimal(spec,model,schoolCenter){
 const marineLoaded=new Set();
 const marineSchools=[];
 function randomMarineSchoolCenter(){
- let p=new THREE.Vector3();
- for(let tries=0;tries<40;tries++){
-  const a=Math.random()*Math.PI*2,r=13+Math.random()*40;
+ const playerPos=playerWorldPosition();let p=new THREE.Vector3();
+ for(let tries=0;tries<60;tries++){
+  const a=Math.random()*Math.PI*2,r=28+Math.random()*22;
   p.set(raft.position.x+Math.cos(a)*r,0,raft.position.z+Math.sin(a)*r);
-  if(Math.hypot(p.x-raft.position.x,p.z-raft.position.z)<12)continue;
-  if(marineSchools.every(s=>Math.hypot(s.center.x-p.x,s.center.z-p.z)>10))break;
+  if(Math.hypot(p.x-playerPos.x,p.z-playerPos.z)<24)continue;
+  if(Math.abs(p.x)>54||Math.abs(p.z)>54)continue;
+  if(marineSchools.every(s=>Math.hypot(s.center.x-p.x,s.center.z-p.z)>12))break;
  }
  return p;
 }
+const marineSpawnQueue=[];const marineModelCache=new Map();let marineSpawnTimer=2.5;
+const MARINE_POPULATION_TARGET=marineSpecies.reduce((sum,s)=>sum+s.count,0);
 for(const spec of marineSpecies){
  marineLoader.load('./assets/fish/'+spec.file,gltf=>{
-  marineLoaded.add(spec.id);spec.animations=gltf.animations;
+  marineLoaded.add(spec.id);spec.animations=gltf.animations;marineModelCache.set(spec.id,gltf.scene);
   if(spec.school){
-   // Split each species into several small schools, each with its own distant roaming area.
    let remaining=spec.count;
    while(remaining>0){
     const groupSize=Math.min(remaining,2+(Math.random()<.55?1:0));
-    const school={center:randomMarineSchoolCenter(),heading:Math.random()*Math.PI*2,speed:.12+Math.random()*.2,turnTimer:3+Math.random()*8};
+    const school={specId:spec.id,center:randomMarineSchoolCenter(),heading:Math.random()*Math.PI*2,speed:.12+Math.random()*.2,turnTimer:3+Math.random()*8};
     marineSchools.push(school);
-    for(let i=0;i<groupSize;i++)addMarineAnimal(spec,gltf.scene,school.center);
+    for(let i=0;i<groupSize;i++)marineSpawnQueue.push({spec,model:gltf.scene,schoolCenter:school.center});
     remaining-=groupSize;
    }
-  }else{
-   // Solitary animals and bottom life are scattered independently over the playable ocean.
-   for(let i=0;i<spec.count;i++)addMarineAnimal(spec,gltf.scene,null);
-  }
-  console.info('Marine species loaded:',spec.id,spec.count);
+  }else for(let i=0;i<spec.count;i++)marineSpawnQueue.push({spec,model:gltf.scene,schoolCenter:null});
+  console.info('Marine species ready:',spec.id,'queued:',spec.count);
  },undefined,error=>console.warn('Marine model unavailable:',spec.file,error));
 }
 function updateMarineEcosystem(dt){
+ marineSpawnTimer-=dt;
+ if(marineSpawnTimer<=0){
+  if(marineSpawnQueue.length){const next=marineSpawnQueue.shift();addMarineAnimal(next.spec,next.model,next.schoolCenter);marineSpawnTimer=2.2+Math.random()*2.4;}
+  else if(marineEntities.length<MARINE_POPULATION_TARGET&&marineModelCache.size){
+   const available=marineSpecies.filter(s=>marineModelCache.has(s.id));const spec=available[Math.floor(Math.random()*available.length)],model=marineModelCache.get(spec.id);
+   let schoolCenter=null;if(spec.school){const school=marineSchools.find(s=>s.specId===spec.id);schoolCenter=school?.center||randomMarineSchoolCenter();}
+   addMarineAnimal(spec,model,schoolCenter);marineSpawnTimer=7+Math.random()*8;
+  }
+ }
  // Schools slowly cruise through their own ocean regions instead of orbiting a fixed point.
  for(const school of marineSchools){
   school.turnTimer-=dt;
@@ -799,13 +809,13 @@ function updateMarineEcosystem(dt){
   school.center.x+=Math.cos(school.heading)*school.speed*dt;
   school.center.z+=Math.sin(school.heading)*school.speed*dt;
   const dx=school.center.x-raft.position.x,dz=school.center.z-raft.position.z,dist=Math.hypot(dx,dz);
-  if(dist>52||dist<11){school.heading=Math.atan2(-dz,-dx)+(Math.random()-.5)*.7;}
+  if(dist>52||dist<23){school.heading=Math.atan2(-dz,-dx)+(Math.random()-.5)*.7;}
   if(Math.abs(school.center.x)>54||Math.abs(school.center.z)>54)school.heading=Math.atan2(-school.center.z,-school.center.x);
  }
  for(const e of marineEntities){
   const {root,spec}=e;if(e.mixer)e.mixer.update(dt);
   e.phase+=dt;
-  if(spec.bottom){root.position.y=-2.78+Math.sin(e.phase*.8)*.025;root.rotation.z=Math.sin(e.phase*.5)*.035;continue;}
+  if(spec.bottom){root.position.y=waterHeightAt(root.position.x,root.position.z,time)+spec.depth[0]+Math.sin(e.phase*.8)*.025;root.rotation.z=Math.sin(e.phase*.5)*.035;continue;}
   e.turnTimer-=dt;
   if(e.turnTimer<=0){e.heading+=(Math.random()-.5)*(spec.predator?1.25:2.0);e.turnTimer=2.5+Math.random()*5;}
   let tx=Math.cos(e.heading),tz=Math.sin(e.heading);if(fishingState==='waiting'){const bx=bobber.position.x-root.position.x,bz=bobber.position.z-root.position.z,bd=Math.hypot(bx,bz);if(!spec.bottom&&bd<11){tx+=bx*.035;tz+=bz*.035;}}
