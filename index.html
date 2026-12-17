@@ -675,10 +675,87 @@ function updateWaterEffects(dt){
  }
 }
 
+
+/* Marine ecosystem: sparse schools, solitary animals and distant predators. */
+const marineLoader=new GLTFLoader();
+const marineEntities=[];
+const marineSpecies=[
+ {id:'clownfish',file:'fish_clownfish.glb',count:3,depth:[-.95,-1.55],speed:[.45,.8],school:true,scale:.72},
+ {id:'blue_tang',file:'fish_blue_tang.glb',count:4,depth:[-1.05,-1.8],speed:[.65,1.05],school:true,scale:.78},
+ {id:'angelfish',file:'fish_angelfish.glb',count:3,depth:[-1.15,-2.0],speed:[.42,.72],school:true,scale:.82},
+ {id:'snapper',file:'fish_snapper.glb',count:2,depth:[-1.4,-2.2],speed:[.7,1.05],school:true,scale:.92},
+ {id:'puffer',file:'fish_puffer.glb',count:2,depth:[-1.0,-1.65],speed:[.22,.42],school:false,scale:.78},
+ {id:'tilapia',file:'fish_tilapia.glb',count:3,depth:[-1.5,-2.45],speed:[.35,.65],school:true,scale:.86},
+ {id:'stingray',file:'fish_stingray.glb',count:2,depth:[-2.0,-2.65],speed:[.35,.6],school:false,scale:1.15},
+ {id:'shark',file:'fish_shark.glb',count:1,depth:[-1.8,-2.55],speed:[.85,1.25],school:false,scale:1.55,predator:true},
+ {id:'dolphin',file:'sea_dolphin.glb',count:1,depth:[-1.15,-2.0],speed:[1.0,1.45],school:false,scale:1.25},
+ {id:'turtle',file:'sea_turtle.glb',count:1,depth:[-1.4,-2.45],speed:[.22,.42],school:false,scale:1.0},
+ {id:'jellyfish',file:'sea_jellyfish.glb',count:2,depth:[-1.0,-2.0],speed:[.12,.25],school:false,scale:.82},
+ {id:'moray',file:'sea_moray_eel.glb',count:1,depth:[-2.25,-2.7],speed:[.12,.28],school:false,scale:.95},
+ {id:'octopus',file:'sea_octopus.glb',count:1,depth:[-2.1,-2.65],speed:[.12,.24],school:false,scale:.9},
+ {id:'squid',file:'sea_squid.glb',count:1,depth:[-1.7,-2.4],speed:[.35,.6],school:false,scale:.9},
+ {id:'seahorse',file:'sea_seahorse.glb',count:2,depth:[-1.8,-2.55],speed:[.08,.18],school:false,scale:.62},
+ {id:'crab',file:'sea_crab.glb',count:2,depth:[-2.55,-2.78],speed:[.08,.18],school:false,scale:.7,bottom:true},
+ {id:'lobster',file:'sea_lobster.glb',count:1,depth:[-2.45,-2.75],speed:[.08,.16],school:false,scale:.78,bottom:true},
+ {id:'starfish',file:'sea_starfish.glb',count:2,depth:[-2.76,-2.82],speed:[0,.015],school:false,scale:.62,bottom:true}
+];
+function marineSpawnPoint(spec,schoolCenter){
+ let x,z;
+ for(let tries=0;tries<16;tries++){
+  const a=Math.random()*Math.PI*2,r=schoolCenter?2+Math.random()*5:14+Math.random()*43;
+  x=(schoolCenter?.x||0)+Math.cos(a)*r;z=(schoolCenter?.z||0)+Math.sin(a)*r;
+  if(Math.hypot(x-raft.position.x,z-raft.position.z)>9)break;
+ }
+ return new THREE.Vector3(x,0,z);
+}
+function addMarineAnimal(spec,model,schoolCenter){
+ const root=new THREE.Group(),visual=model.clone(true);
+ const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const maxDim=Math.max(size.x,size.y,size.z)||1;visual.scale.setScalar(spec.scale/maxDim);
+ visual.position.sub(center.multiplyScalar(spec.scale/maxDim));
+ visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiplyScalar(.82);}}});
+ root.add(visual);
+ const p=marineSpawnPoint(spec,schoolCenter);root.position.set(p.x,waterHeightAt(p.x,p.z,time)+(spec.depth[0]+Math.random()*(spec.depth[1]-spec.depth[0])),p.z);
+ scene.add(root);
+ let mixer=null;if(spec.animations?.length){mixer=new THREE.AnimationMixer(visual);spec.animations.forEach(c=>mixer.clipAction(c).play());}
+ const angle=Math.random()*Math.PI*2,speed=spec.speed[0]+Math.random()*(spec.speed[1]-spec.speed[0]);
+ marineEntities.push({root,visual,spec,mixer,center:schoolCenter?schoolCenter.clone():p.clone(),heading:angle,speed,turnTimer:1+Math.random()*4,phase:Math.random()*Math.PI*2,depth:root.position.y-waterHeightAt(p.x,p.z,time)});
+}
+const marineLoaded=new Set();
+for(const spec of marineSpecies){
+ marineLoader.load('./assets/fish/'+spec.file,gltf=>{
+  marineLoaded.add(spec.id);
+  const groupCenter=new THREE.Vector3((Math.random()-.5)*74,0,(Math.random()-.5)*74);
+  for(let i=0;i<spec.count;i++)addMarineAnimal(spec,gltf.scene,spec.school?groupCenter:null);
+  console.info('Marine species loaded:',spec.id,spec.count);
+ },undefined,error=>console.warn('Marine model unavailable:',spec.file,error));
+}
+function updateMarineEcosystem(dt){
+ for(const e of marineEntities){
+  const {root,spec}=e;if(e.mixer)e.mixer.update(dt);
+  e.phase+=dt;
+  if(spec.bottom){root.position.y=-2.78+Math.sin(e.phase*.8)*.025;root.rotation.z=Math.sin(e.phase*.5)*.035;continue;}
+  e.turnTimer-=dt;
+  if(e.turnTimer<=0){e.heading+=(Math.random()-.5)*(spec.predator?1.25:2.0);e.turnTimer=2.5+Math.random()*5;}
+  let tx=Math.cos(e.heading),tz=Math.sin(e.heading);
+  if(spec.school){const dx=e.center.x-root.position.x,dz=e.center.z-root.position.z;if(Math.hypot(dx,dz)>8){tx+=dx*.09;tz+=dz*.09;}}
+  if(spec.predator){const prey=marineEntities.find(v=>v.spec.school&&Math.hypot(v.root.position.x-root.position.x,v.root.position.z-root.position.z)<13);if(prey){tx+=(prey.root.position.x-root.position.x)*.045;tz+=(prey.root.position.z-root.position.z)*.045;}}
+  const len=Math.hypot(tx,tz)||1;tx/=len;tz/=len;
+  e.heading=Math.atan2(tz,tx);
+  root.position.x+=tx*e.speed*dt;root.position.z+=tz*e.speed*dt;
+  if(Math.abs(root.position.x)>58||Math.abs(root.position.z)>58){e.heading=Math.atan2(-root.position.z,-root.position.x);}
+  const surface=waterHeightAt(root.position.x,root.position.z,time);
+  root.position.y=surface+e.depth+Math.sin(e.phase*(spec.id==='jellyfish'?2.2:1.1))*(spec.id==='jellyfish'?.16:.045);
+  root.rotation.y=Math.atan2(tx,tz);
+  if(spec.id==='jellyfish')root.rotation.z=Math.sin(e.phase*1.7)*.12;
+  else root.rotation.z=Math.sin(e.phase*1.4)*.035;
+ }
+}
+
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
- requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateMarineEcosystem(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
