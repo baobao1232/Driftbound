@@ -417,7 +417,7 @@ function salvageBarrel(){
  const index=selectedInventorySlot>=0&&inventorySlots[selectedInventorySlot]?.id==='barrel'?selectedInventorySlot:inventorySlots.findIndex(x=>x&&x.id==='barrel');
  if(index<0){toast('Không có thùng tiếp tế');return;}
  inventorySlots[index].count--;if(inventorySlots[index].count<=0)inventorySlots[index]=null;
- const loot=[['driftwood',2,4],['plastic',1,3],['flint',1,2],['cloth',1,2],['stone',1,3],['feather',1,2],['berries',1,2],['herb_bundle',1,1],['iron_ore',1,1],['gold_coins',1,3],['pearl_shell',1,1]];
+ const loot=[['driftwood',2,4],['plastic',1,3],['flint',1,2],['cloth',1,2],['stone',1,3],['feather',1,2],['berries',1,2],['herb_bundle',1,1],['iron_ore',1,1],['gold_coins',1,3],['pearl_shell',1,1],['gem',1,1],['gold_ore',1,1],['leather_hide',1,2],['honey_jar',1,1],['wheat_bundle',1,2],['key',1,1]];
  const [id,min,max]=loot[Math.floor(Math.random()*loot.length)];
  addItemToInventory(id,min+Math.floor(Math.random()*(max-min+1)));selectedInventorySlot=-1;renderInventory();toast('Đã tháo dỡ thùng · nhận '+itemDef(id).name);
 }
@@ -457,7 +457,7 @@ function renderInventory(){
   const eat=document.querySelector('#inventoryEatButton');if(eat)eat.addEventListener('click',()=>consumeFood(def.id));const salvage=document.querySelector('#inventorySalvageButton');if(salvage)salvage.addEventListener('click',salvageBarrel);
  }else detail.innerHTML='<div class="inv-detail-name">Ô trống</div><div class="inv-detail-desc">Chọn vật phẩm để xem thông tin. Nhấn Shift + chuột trái để tách đôi chồng đồ.</div>';
  document.querySelector('#inventorySummary').textContent=occupied+' / '+INVENTORY_SIZE+' Ô ĐÃ DÙNG';
- document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===inventoryFilter));renderHotbar();
+ document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',inventoryMode==='craft'?b.dataset.filter==='craft':b.dataset.filter===inventoryFilter));renderHotbar();
 }
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;document.querySelector('#inventoryOverlay').classList.toggle('open',inventoryOpen);if(inventoryOpen){Object.keys(keys).forEach(k=>keys[k]=false);if(inventoryMode==='craft')renderCrafting();else renderInventory();}}
 document.querySelector('#inventoryClose').addEventListener('click',()=>toggleInventory(false));document.querySelector('#inventoryOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='inventoryOverlay')toggleInventory(false)});document.querySelectorAll('.inv-tab').forEach(b=>b.addEventListener('click',()=>{const craft=b.dataset.filter==='craft';inventoryMode=craft?'craft':'inventory';document.querySelector('.inv-body').style.display=craft?'none':'grid';document.querySelector('#craftBody').classList.toggle('active',craft);document.querySelector('.inv-title').textContent=craft?'CHẾ TẠO':'BA LÔ';document.querySelector('.inv-sub').textContent=craft?'THU THẬP NGUYÊN LIỆU · TẠO VẬT PHẨM':'TÚI ĐỒ SINH TỒN';document.querySelectorAll('.inv-tab').forEach(t=>t.classList.toggle('active',t===b));if(craft)renderCrafting();else{inventoryFilter=b.dataset.filter;renderInventory();}}));document.querySelectorAll('.tool-slot').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));loadInventory();renderHotbar();renderInventory();
