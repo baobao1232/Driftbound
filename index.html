@@ -334,11 +334,11 @@ const fishingLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new T
 const bobber=new THREE.Group();
 const bobberBottom=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,7),mat(0xf4eee0));bobber.add(bobberBottom);
 const bobberTop=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,7),mat(0xe85c4a));bobberTop.position.y=.15;bobber.add(bobberTop);bobber.visible=false;scene.add(bobber);
-let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0;
+let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
 function castFishingLine(power){
  if(swimming){toast('Climb onto the raft before fishing');return;}
  if(fishingState!=='idle')return;
- const range=3+22*power,origin=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+ const range=2.5+8*power,origin=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
  const dir=aimDirection.clone();dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
  fishingStart=origin;
  fishingEnd=new THREE.Vector3(origin.x+dir.x*range,waterHeightAt(origin.x+dir.x*range,origin.z+dir.z*range,time)+.12,origin.z+dir.z*range);
@@ -348,22 +348,42 @@ function castFishingLine(power){
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
  toast('Casting line · '+Math.round(power*100)+'% power');
 }
+function createCaughtFishVisual(){
+ const fish=new THREE.Group();
+ block(fish,0,0,0,.42,.20,.16,0xf0a64f);
+ block(fish,.25,0,0,.18,.30,.055,0xe98243);
+ block(fish,-.12,.055,.085,.045,.045,.018,0x172c35);
+ block(fish,-.12,.055,-.085,.045,.045,.018,0x172c35);
+ block(fish,.02,.105,.015,.18,.035,.035,0xffd58a);
+ fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;
+ bobber.add(fish);return fish;
+}
 function reelFishing(){
  if(fishingState==='bite'){
-  fishCount++;document.querySelector('#fish').textContent=fishCount;
+  caughtFishVisual=createCaughtFishVisual();
   spawnWaterImpact(bobber.position.x,bobber.position.z,.9);
-  toast('Caught a fish! Total: '+fishCount);
+  toast('Fish hooked! Reeling it in...');
  }else if(fishingState==='waiting'||fishingState==='casting'){
   toast('No bite yet — the line is reeled in');
  }else return;
- fishingState='idle';bobber.visible=false;fishingLine.visible=false;
- if(characterLoaded)playCharacterAction('Idle');
+ fishingReelStart=bobber.position.clone();fishingElapsed=0;fishingReelDuration=.72;fishingState='reeling';
+ if(characterLoaded){const reelAction=characterActions['Fishing_Reel']||characterActions['Fishing_Cast'];if(reelAction){if(activeCharacterAction&&activeCharacterAction!==reelAction)activeCharacterAction.fadeOut(.1);reelAction.reset();reelAction.setLoop(THREE.LoopOnce,1);reelAction.clampWhenFinished=true;reelAction.fadeIn(.1).play();activeCharacterAction=reelAction;}}
 }
 function updateFishing(dt){
  if(fishingState==='idle')return;
  fishingElapsed+=dt;
  const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
- if(fishingState==='casting'){
+ if(fishingState==='reeling'){
+  const p=THREE.MathUtils.clamp(fishingElapsed/fishingReelDuration,0,1);
+  const eased=THREE.MathUtils.smoothstep(p,0,1);
+  bobber.position.copy(fishingReelStart).lerp(hand,eased);
+  bobber.position.y+=Math.sin(Math.PI*p)*.55;
+  if(p>=1){
+   if(caughtFishVisual){bobber.remove(caughtFishVisual);caughtFishVisual=null;fishCount++;document.querySelector('#fish').textContent=fishCount;toast('Caught a fish! Total: '+fishCount);}
+   fishingState='idle';bobber.visible=false;fishingLine.visible=false;
+   if(characterLoaded)playCharacterAction('Idle');
+  }
+ }else if(fishingState==='casting'){
   const p=THREE.MathUtils.clamp(fishingElapsed/fishingFlightDuration,0,1);
   bobber.position.copy(fishingStart).lerp(fishingEnd,p);
   bobber.position.y+=Math.sin(Math.PI*p)*Math.min(1.5,.35+fishingStart.distanceTo(fishingEnd)*.035);
@@ -478,7 +498,7 @@ function loop(){
  toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
  const pct=Math.round(toolChargePower*100);
  document.querySelector('#toolChargeFill').style.width=pct+'%';
- document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'% · '+(3+22*toolChargePower).toFixed(1)+'m';
+ document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'% · '+(activeTool==='rod'?2.5+8*toolChargePower:3+22*toolChargePower).toFixed(1)+'m';
  }
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
