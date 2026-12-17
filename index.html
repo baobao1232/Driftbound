@@ -108,7 +108,7 @@ function loop(){
  // Raft and floating loot drift independently of player input.
  raft.position.addScaledVector(raftDrift,dt);raft.position.y=Math.sin(time*1.5)*.04;raft.rotation.y=Math.sin(time*.22)*.025;
  for(const it of items){it.g.position.y=waterHeightAt(it.g.position.x,it.g.position.z,time)+.10+Math.sin(time*2.1+it.phase)*.045;const driftSpeed=2.65;it.g.position.x+=(raftDrift.x*driftSpeed+Math.sin(time*.31+it.phase)*.075)*dt;it.g.position.z+=(raftDrift.z*driftSpeed+Math.cos(time*.27+it.phase)*.075)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time*1.3+it.phase)*.07}
- const pp=playerWorldPosition();sea.position.x=raft.position.x;sea.position.z=raft.position.z;foam.position.x=raft.position.x;foam.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
+ const pp=playerWorldPosition();sea.position.x=raft.position.x;sea.position.z=raft.position.z;foam.position.set(raft.position.x,sea.position.y,raft.position.z);deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
  camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);renderer.render(scene,camera);
 }
 loop();
