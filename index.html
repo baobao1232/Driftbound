@@ -1093,8 +1093,8 @@ function nearestRaftDeckPoint(x,z){
 }
 function saveRaftBuild(){
  try{
-  const placements=buildPlaced.map(o=>({id:o.userData.buildId,x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4))}));
-  localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:2,placements}));
+  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4))}));
+  localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:3,world_id:GAME_IDENTITY.world_id,raft_id:GAME_IDENTITY.raft_id,owner_id:GAME_IDENTITY.player_id,placements}));
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
 function disposeBuildGhost(){
@@ -1215,7 +1215,7 @@ function loadRaftBuild(){
   // Restore all floor cells first so structures can be reconstructed regardless of save order.
   for(const row of rows){const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(def?.kind==='floor')raftDeckCells.add(buildCellKey(row.x,row.z));}
   for(const row of rows){
-   const def=BUILD_DEFS.find(d=>d.id===row.id);if(!def)continue;
+   const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
    buildModel(def,model=>{
     model.position.set(row.x,def.kind==='floor'?.105:.325,row.z);model.rotation.y=row.rotation||0;model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
     raftBuildRoot.add(model);
