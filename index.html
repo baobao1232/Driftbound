@@ -116,7 +116,7 @@ let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
 function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot').forEach(el=>el.classList.toggle('active',el.dataset.tool===tool));toast('Equipped: '+tool.toUpperCase());}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
 function interact(){if(swimming){tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
