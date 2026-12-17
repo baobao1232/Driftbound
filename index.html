@@ -860,7 +860,7 @@ function loop(){
    // before rotating the model, whether the player is on the raft or in the sea.
    const localFacing=input.clone();
    if(player.parent){player.parent.updateMatrixWorld(true);localFacing.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
-   player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
+   if(hasMouseAim)faceAimDirection();else player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
    if(characterLoaded&&!hookActive&&fishingState==='idle')playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
  }else if(characterLoaded&&!hookActive&&!climbingRaft&&fishingState==='idle'){playCharacterAction(swimming?'Swim_Idle':'Idle');}
  if(toolCharging){
