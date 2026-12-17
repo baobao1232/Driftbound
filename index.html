@@ -107,7 +107,7 @@ const seaMat=new THREE.ShaderMaterial({
    float foam=smoothstep(.66,.82,foamPatch)
              *(1.0-smoothstep(.42,.66,foamBreak));
    water=mix(water,vec3(.78,.96,1.0),foam);
-   gl_FragColor=vec4(water,.88);
+   gl_FragColor=vec4(water,.52);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
  }`,
