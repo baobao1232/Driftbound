@@ -435,7 +435,7 @@ function collectCookedFood(){
  const existing=inventorySlots.reduce((n,x)=>n+(x&&x.id===stationCook.id?Math.max(0,MAX_STACK-x.count):0),0),empty=inventorySlots.filter(x=>!x).length;
  if(def.stackable&&existing+empty*MAX_STACK<stationCook.output){toast('Túi đồ đã đầy, không thể lấy món ăn');return true;}
  if(!addItemToInventory(stationCook.id,stationCook.output)){toast('Túi đồ đã đầy');return true;}
- const name=def.name;stationCook=null;saveStationCook();saveInventory();renderHotbar();if(inventoryOpen)renderCooking();toast('Đã lấy '+name+' ×'+stationCook?.output);return true;
+ const name=def.name,amount=stationCook.output;stationCook=null;saveStationCook();saveInventory();renderHotbar();if(inventoryOpen)renderCooking();toast('Đã lấy '+name+' ×'+amount);return true;
 }
 function renderCooking(){
  const list=document.querySelector('#cookRecipeList'),detail=document.querySelector('#cookDetail');if(!list||!detail)return;
