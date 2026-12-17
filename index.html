@@ -223,6 +223,7 @@ function loop(){
  raft.rotation.z=THREE.MathUtils.clamp(-(hRight-hLeft)/(halfX*2)*.55,-.16,.16);
  raft.rotation.y=Math.sin(time*.22)*.025;
  for(const it of items){it.g.position.y=waterHeightAt(it.g.position.x,it.g.position.z,time)+.10+Math.sin(time*2.1+it.phase)*.045;const driftSpeed=2.65;it.g.position.x+=(raftDrift.x*driftSpeed+Math.sin(time*.31+it.phase)*.075)*dt;it.g.position.z+=(raftDrift.z*driftSpeed+Math.cos(time*.27+it.phase)*.075)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time*1.3+it.phase)*.07}
+ const pp=playerWorldPosition();
  const nearRaft=swimming&&Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z)<=2.6;
  document.querySelector('#actionE').classList.toggle('visible',nearRaft);
  sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
