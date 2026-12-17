@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driftbound</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#08718a;color:#eaf8ff;font:14px Inter,Arial}#game{position:fixed;inset:0}.hud{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none}.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-shadow:2px 3px #17475a}.day,.panel{background:#092b40d9;border:1px solid #a5e8ed33;border-radius:12px;padding:13px;backdrop-filter:blur(10px)}.stats{position:fixed;top:75px;left:20px;width:190px}.stats b{display:block;margin-bottom:10px;color:#a9d9e5;font-size:10px;letter-spacing:2px}.bar{height:7px;background:#21495b;border-radius:8px;margin:5px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#66d8c9}.inventory{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;background:#092b40d9;padding:9px;border:1px solid #a5e8ed33;border-radius:12px}.slot{width:50px;height:48px;border:1px solid #8bb8c355;border-radius:8px;display:grid;place-items:center;font-size:23px;position:relative}.slot.tool-slot.active{border:2px solid #ffd27b}.slot small{position:absolute;bottom:2px;right:5px;font-size:10px}.help{position:fixed;right:20px;bottom:20px;font-size:11px;line-height:2;color:#c4dce5}.toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#092b40eF;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}.toast.on{opacity:1}@media(max-width:650px){.help{display:none}.stats{width:150px}.slot{width:42px}}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#08718a;color:#eaf8ff;font:14px Inter,Arial}#game{position:fixed;inset:0}.hud{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none}.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-shadow:2px 3px #17475a}.day,.panel{background:#092b40d9;border:1px solid #a5e8ed33;border-radius:12px;padding:13px;backdrop-filter:blur(10px)}.stats{position:fixed;top:75px;left:20px;width:190px}.stats b{display:block;margin-bottom:10px;color:#a9d9e5;font-size:10px;letter-spacing:2px}.bar{height:7px;background:#21495b;border-radius:8px;margin:5px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#66d8c9}.inventory{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;background:#092b40d9;padding:9px;border:1px solid #a5e8ed33;border-radius:12px}.slot{width:50px;height:48px;border:1px solid #8bb8c355;border-radius:8px;display:grid;place-items:center;font-size:23px;position:relative}.slot.tool-slot.active{border:2px solid #ffd27b}.slot small{position:absolute;bottom:2px;right:5px;font-size:10px}.help{position:fixed;right:20px;bottom:20px;font-size:11px;line-height:2;color:#c4dce5}.toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#092b40eF;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}.toast.on{opacity:1}.action-e{position:fixed;right:24px;bottom:105px;width:66px;height:66px;border:2px solid #d8f4f5;border-radius:50%;background:#092b40eF;color:#fff;font-size:22px;font-weight:900;display:none;z-index:10;box-shadow:0 4px 18px #001b2b88;touch-action:manipulation}.action-e.visible{display:grid;place-items:center}@media(max-width:650px){.help{display:none}.stats{width:150px}.slot{width:42px}}
 </style></head><body><div id="game"></div><header class="hud"><div class="brand">DRIFTBOUND<br><small style="font-size:9px;letter-spacing:2px;color:#b9dce7">SURVIVE THE ENDLESS BLUE</small></div><div class="day">☀ DAY 01 · 08:24</div></header>
 <section class="panel stats"><b>SURVIVAL STATUS</b>❤ HEALTH<div class="bar"><i style="width:100%"></i></div>♨ HUNGER<div class="bar"><i style="width:82%;background:#eab35d"></i></div>💧 THIRST<div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
-<div class="toast" id="toast"></div><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>F — Use equipped tool · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
+<div class="toast" id="toast"></div><button class="action-e" id="actionE" type="button">E</button><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>F — Use equipped tool · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -110,6 +110,7 @@ const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,
 function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot').forEach(el=>el.classList.toggle('active',el.dataset.tool===tool));toast('Equipped: '+tool.toUpperCase());}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(k==='f')useEquippedTool();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
 function interact(){if(swimming){tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
 function useEquippedTool(){if(activeTool==='hook'){hook();return;}if(activeTool==='axe'){toast('Chopping requires a valid tree target');return;}if(activeTool==='rod'){toast('Fishing requires a valid fishing spot');return;}}
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
@@ -166,11 +167,10 @@ let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;
- // The camera is fixed behind the survivor; use a stable world-space basis.
- // Reading the camera's interpolated quaternion here could briefly invert input
- // while its follow transform catches up with the drifting raft.
- const forward=new THREE.Vector3(0,0,-1);
- const right=new THREE.Vector3(1,0,0);
+ // Restore camera-relative movement basis from the previous working version.
+ const forward=new THREE.Vector3();
+ camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+ const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
  let iz=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const input=new THREE.Vector3().addScaledVector(right,ix).addScaledVector(forward,iz);
@@ -223,7 +223,9 @@ function loop(){
  raft.rotation.z=THREE.MathUtils.clamp(-(hRight-hLeft)/(halfX*2)*.55,-.16,.16);
  raft.rotation.y=Math.sin(time*.22)*.025;
  for(const it of items){it.g.position.y=waterHeightAt(it.g.position.x,it.g.position.z,time)+.10+Math.sin(time*2.1+it.phase)*.045;const driftSpeed=2.65;it.g.position.x+=(raftDrift.x*driftSpeed+Math.sin(time*.31+it.phase)*.075)*dt;it.g.position.z+=(raftDrift.z*driftSpeed+Math.cos(time*.27+it.phase)*.075)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time*1.3+it.phase)*.07}
- const pp=playerWorldPosition();sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
+ const nearRaft=swimming&&Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z)<=2.6;
+ document.querySelector('#actionE').classList.toggle('visible',nearRaft);
+ sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
  camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);renderer.render(scene,camera);
 }
 loop();
