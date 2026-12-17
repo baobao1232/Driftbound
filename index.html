@@ -112,10 +112,16 @@ const seaMat=new THREE.ShaderMaterial({
    float foam=smoothstep(.66,.82,foamPatch)
              *(1.0-smoothstep(.42,.66,foamBreak));
    water=mix(water,vec3(.78,.96,1.0),foam);
-   float glintA=sin(p.x*.62+p.y*.31+t*.72);
-   float glintB=sin(p.x*-.24+p.y*.81-t*.58);
-   float glints=smoothstep(.78,.98,glintA*glintB+n*.22)*.12;
-   water+=vec3(.30,.48,.52)*glints;
+   // White/cyan reflection ribbons ride the moving wave crests.
+   // Their phase follows the same swell directions as the vertex waves.
+   float longCrest=smoothstep(.72,1.18,swell);
+   float crossCrest=smoothstep(.76,.98,crossWave);
+   float brokenByFoam=1.0-smoothstep(.48,.78,foamBreak);
+   float crestTexture=mix(.62,1.0,noise(p*.78+vec2(t*.045,-t*.032)));
+   float crestLight=clamp((longCrest*.78+crossCrest*.22)*brokenByFoam*crestTexture,0.0,1.0);
+   float glints=crestLight*.22;
+   water=mix(water,vec3(.66,.96,1.0),crestLight*.34);
+   water+=vec3(.12,.19,.22)*crestLight*.12;
    vec3 viewDir=normalize(cameraPosition-vWorldPosition);
    float facing=max(dot(viewDir,vec3(0.0,1.0,0.0)),0.0);
    float fresnel=pow(1.0-facing,3.0);
