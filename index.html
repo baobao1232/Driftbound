@@ -205,7 +205,7 @@ function loop(){
    const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)+Math.sin(time*2.2)*.025;
    if(characterLoaded&&!moving&&!hookActive)playCharacterAction('Swim_Idle');
  }
- if(!swimming&&player.position.y>.23&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
+ if(!swimming&&player.position.y>.36&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
  if(characterMixer){characterMixer.update(dt);if(characterModel)characterModel.position.y=characterBaseY;}
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface.
