@@ -22,12 +22,9 @@ const seaMat=new THREE.ShaderMaterial({
  varying vec2 vSeaPos;
  varying float vHeight;
  float wave(vec2 p,float t){
-   float longSwell=sin(dot(p,vec2(.11,.045))+t*.42)*.34
-                 + sin(dot(p,vec2(-.075,.15))-t*.31)*.23;
-   float rollingWave=sin(dot(p,vec2(.31,.23))+t*.68)*.12
-                   + sin(dot(p,vec2(-.27,.36))-t*.57)*.075;
-   float shortChop=sin(dot(p,vec2(.78,.53))+t*1.05)*.035;
-   return longSwell+rollingWave+shortChop;
+   return sin(dot(p,vec2(.11,.045))+t*.48)*.105
+        + sin(dot(p,vec2(-.075,.15))-t*.36)*.075
+        + sin(dot(p,vec2(.31,.23))+t*.82)*.035;
  }
  void main(){
    vSeaPos=position.xy;
@@ -62,13 +59,15 @@ const seaMat=new THREE.ShaderMaterial({
    vec3 blue=vec3(.025,.53,.76);
    vec3 cyan=vec3(.10,.72,.88);
    vec3 water=mix(deep,blue,clamp(.55+.24*swell+.12*n,0.0,1.0));
-   // Do not use the repeating sine detail to brighten the water:
-   // it creates the small white dots arranged in moving rows.
-   // Keep only the broad, irregular foam patches.
-   float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
-   float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
-   float foam=smoothstep(.66,.82,foamPatch)
-             *(1.0-smoothstep(.42,.66,foamBreak));
+   water=mix(water,cyan,smoothstep(.18,.88,detail)*.25);
+   float glint=pow(max(0.0,detail*.55+crossWave*.28+abs(slope)*2.0-.48),5.0);
+   water=mix(water,vec3(.72,.94,1.0),glint*.72);
+   float foamNoise=noise(p*1.25+vec2(t*.10,-t*.07));
+   float crest=smoothstep(.58,.92,detail+foamNoise*.22);
+   float edge=max(abs(p.x),abs(p.y));
+   float raftFoam=(1.0-smoothstep(1.45,2.45,abs(edge-1.55)));
+   float broken=step(.46,noise(p*2.4+vec2(t*.16,t*.11)));
+   float foam=max(crest*.42,raftFoam*broken*.72);
    water=mix(water,vec3(.78,.96,1.0),foam);
    gl_FragColor=vec4(water,1.0);
    #include <tonemapping_fragment>
@@ -107,6 +106,8 @@ function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;
+let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
+const climbDuration=.72;
 function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot').forEach(el=>el.classList.toggle('active',el.dataset.tool===tool));toast('Equipped: '+tool.toUpperCase());}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(k==='f')useEquippedTool();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -117,25 +118,36 @@ function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs
 function finishClimbRaft(){
  if(!climbingRaft)return;
  climbingRaft=false;
- raft.attach(player);swimming=false;
+ raft.attach(player);
+ if(climbEndLocal)player.position.copy(climbEndLocal);
+ else player.position.set(0,.325,0);
  player.position.y=.325;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-1.05,1.05);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-1.15,1.15);
- jumpVelocity=0;player.updateMatrix();
+ swimming=false;jumpVelocity=0;strokeBoost=0;
+ climbStartLocal=null;climbEndLocal=null;climbElapsed=0;
+ player.updateMatrix();
  if(characterLoaded)playCharacterAction('Idle');
  toast('Back on the raft');
 }
 function tryClimbRaft(){
- const p=playerWorldPosition(),r=raft.position;
- if(Math.hypot(p.x-r.x,p.z-r.z)>2.35){toast('Get closer to the raft to climb aboard');return;}
  if(climbingRaft)return;
- const climb=characterActions['Climb_Up'];
- if(characterLoaded&&climb){
-  climbingRaft=true;
-  if(activeCharacterAction)activeCharacterAction.fadeOut(.12);
+ const p=playerWorldPosition();
+ const dx=p.x-raft.position.x,dz=p.z-raft.position.z;
+ if(Math.hypot(dx,dz)>3.15){toast('Get closer to the raft to climb aboard');return;}
+ // Move the swimmer smoothly from the water to the nearest walkable deck point.
+ raft.updateMatrixWorld(true);
+ climbStartLocal=raft.worldToLocal(p.clone());
+ climbEndLocal=new THREE.Vector3(
+  THREE.MathUtils.clamp(climbStartLocal.x,-.92,.92),
+  .325,
+  THREE.MathUtils.clamp(climbStartLocal.z,-1.02,1.02)
+ );
+ climbingRaft=true;climbElapsed=0;strokeBoost=0;
+ if(characterLoaded&&characterActions['Climb_Up']){
+  const climb=characterActions['Climb_Up'];
+  if(activeCharacterAction)activeCharacterAction.fadeOut(.1);
   climb.reset();climb.setLoop(THREE.LoopOnce,1);climb.clampWhenFinished=true;
-  climb.fadeIn(.12).play();activeCharacterAction=climb;
- }else finishClimbRaft();
+  climb.fadeIn(.1).play();activeCharacterAction=climb;
+ }else if(characterLoaded)playCharacterAction('Swim_Idle');
 }
 let zoom=1;addEventListener('wheel',e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,.7,1.6));let wood=0,plastic=0,barrel=0,toastTimer;
 function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),1200)}
@@ -161,7 +173,7 @@ function movePlayerWorld(dx,dz){
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
 function hook(){if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}if(swimming){toast('Underwater hook targeting will be added with the hook system');return;}if(hookActive)return;const pp=playerWorldPosition();let found=null,d=10;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('Hook cast into the sea');return}hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;const from=found.g.position.clone(),to=pp.clone();let p=0;function pull(){p=Math.min(1,p+.055);found.g.position.lerpVectors(from,to,p);const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));const target=found.g.position.clone().add(new THREE.Vector3(0,.25,0));const mid=hand.clone().lerp(target,.5);mid.y+=.6;hookLine.geometry.setFromPoints([hand,mid,target]);if(p<1)requestAnimationFrame(pull);else{hookLine.visible=false;hookActive=false;addToInventory(found);playCharacterAction('Idle')}}pull()}
-function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.34+Math.sin(-x*.075+z*.15-t*.31)*.23+Math.sin(x*.31+z*.23+t*.68)*.12+Math.sin(-x*.27+z*.36-t*.57)*.075+Math.sin(x*.78+z*.53+t*1.05)*.035;}
+function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.48)*.105+Math.sin(-x*.075+z*.15-t*.36)*.075+Math.sin(x*.31+z*.23+t*.82)*.035;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
@@ -177,7 +189,7 @@ function loop(){
  if(input.lengthSq()>0)input.normalize();
  const moving=input.lengthSq()>0;
  const speed=swimming?(keys.shift?3.0:2.15):(keys.shift?5.0:3.35);
- if(moving){
+ if(moving&&!climbingRaft){
    const moveSpeed=speed*(swimming&&strokeBoost>0?1.45:1);movePlayerWorld(input.x*moveSpeed*dt,input.z*moveSpeed*dt);
    // Input is camera/world-relative. Convert it into the current parent space
    // before rotating the model, whether the player is on the raft or in the sea.
@@ -185,9 +197,16 @@ function loop(){
    if(player.parent){player.parent.updateMatrixWorld(true);localFacing.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
    player.rotation.y=Math.atan2(localFacing.x,localFacing.z);
    if(characterLoaded)playCharacterAction(swimming?'Swim':(keys.shift?'Run':'Walk'));
- }else if(characterLoaded&&!hookActive){playCharacterAction(swimming?'Swim_Idle':'Idle');}
+ }else if(characterLoaded&&!hookActive&&!climbingRaft){playCharacterAction(swimming?'Swim_Idle':'Idle');}
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
- if(!swimming){
+ if(climbingRaft){
+   climbElapsed=Math.min(climbDuration,climbElapsed+dt);
+   const a=THREE.MathUtils.smoothstep(climbElapsed/climbDuration,0,1);
+   const local=climbStartLocal.clone().lerp(climbEndLocal,a);
+   player.position.copy(raft.localToWorld(local));
+   if(climbElapsed>=climbDuration)finishClimbRaft();
+ }
+ if(!swimming&&!climbingRaft){
    const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;
    // Leaving the deck starts a fall, not a swim transition. Keep the player
    // attached to the raft until the feet actually reach the animated water.
@@ -201,7 +220,7 @@ function loop(){
      scene.attach(player);swimming=true;jumpVelocity=0;player.position.y=waterY;
      toast('You hit the water — swim back to the raft');if(characterLoaded)playCharacterAction('Swim');
    }
- }else{
+ }else if(swimming&&!climbingRaft){
    const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)+Math.sin(time*2.2)*.025;
    if(characterLoaded&&!moving&&!hookActive)playCharacterAction('Swim_Idle');
  }
@@ -224,7 +243,7 @@ function loop(){
  raft.rotation.y=Math.sin(time*.22)*.025;
  for(const it of items){it.g.position.y=waterHeightAt(it.g.position.x,it.g.position.z,time)+.10+Math.sin(time*2.1+it.phase)*.045;const driftSpeed=2.65;it.g.position.x+=(raftDrift.x*driftSpeed+Math.sin(time*.31+it.phase)*.075)*dt;it.g.position.z+=(raftDrift.z*driftSpeed+Math.cos(time*.27+it.phase)*.075)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time*1.3+it.phase)*.07}
  const pp=playerWorldPosition();
- const nearRaft=swimming&&Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z)<=2.6;
+ const nearRaft=swimming&&!climbingRaft&&Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z)<=3.15;
  document.querySelector('#actionE').classList.toggle('visible',nearRaft);
  sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
  camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);renderer.render(scene,camera);
