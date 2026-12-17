@@ -14,7 +14,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(inner
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}),geo=new THREE.BoxGeometry(1,1,1);
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
-const seaGeo=new THREE.PlaneGeometry(600,600,264,264);
+const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`
@@ -22,11 +22,11 @@ const seaMat=new THREE.ShaderMaterial({
  varying vec2 vSeaPos;
  varying float vHeight;
  float wave(vec2 p,float t){
-   float longSwell=sin(dot(p,vec2(.11,.045))+t*.42)*.22
-                 + sin(dot(p,vec2(-.075,.15))-t*.31)*.15;
-   float rollingWave=sin(dot(p,vec2(.31,.23))+t*.68)*.075
-                   + sin(dot(p,vec2(-.27,.36))-t*.57)*.045;
-   float shortChop=sin(dot(p,vec2(.78,.53))+t*1.05)*.025;
+   float longSwell=sin(dot(p,vec2(.11,.045))+t*.42)*.34
+                 + sin(dot(p,vec2(-.075,.15))-t*.31)*.23;
+   float rollingWave=sin(dot(p,vec2(.31,.23))+t*.68)*.12
+                   + sin(dot(p,vec2(-.27,.36))-t*.57)*.075;
+   float shortChop=sin(dot(p,vec2(.78,.53))+t*1.05)*.035;
    return longSwell+rollingWave+shortChop;
  }
  void main(){
@@ -66,14 +66,14 @@ const seaMat=new THREE.ShaderMaterial({
    float glint=pow(max(0.0,detail*.55+crossWave*.28+abs(slope)*2.0-.48),5.0);
    water=mix(water,vec3(.72,.94,1.0),glint*.72);
    float foamNoise=noise(p*1.25+vec2(t*.10,-t*.07));
-   float crest=smoothstep(.58,.92,detail+foamNoise*.22);
+   float crest=smoothstep(.68,.96,detail+foamNoise*.16);
    // Distribute the broken white foam pattern across the entire ocean,
    // instead of limiting it to a ring around the raft.
    float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
    float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
-   float globalFoam=smoothstep(.52,.70,foamPatch)
-                   *(1.0-smoothstep(.45,.68,foamBreak));
-   float foam=max(crest*.42,globalFoam*.78);
+   float globalFoam=smoothstep(.68,.82,foamPatch)
+                   *(1.0-smoothstep(.40,.62,foamBreak));
+   float foam=max(crest*.24,globalFoam*.34);
    water=mix(water,vec3(.78,.96,1.0),foam);
    gl_FragColor=vec4(water,1.0);
    #include <tonemapping_fragment>
@@ -86,7 +86,7 @@ sea.rotation.x=-Math.PI/2;
 sea.position.y=-.4;
 sea.receiveShadow=false;
 sea.castShadow=false;
-scene.add(sea);const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshBasicMaterial({color:0x064a68}));deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-.62;scene.add(deepSea);
+scene.add(sea);const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshBasicMaterial({color:0x064a68}));deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-1.8;scene.add(deepSea);
 const raft=new THREE.Group();scene.add(raft);for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)block(raft,x*.92,-.04,z*.92,.94,.23,.94,(x+z)%2?0x9b673e:0xb77a48);
 // The raft drifts through world space; the survivor walks in deck-local space.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
@@ -97,7 +97,8 @@ const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.
 const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false;
 const solidObjects=[];const items=[],types=[['Driftwood',0xb7834f],['Plastic bottle',0x8dd9d0],['Supply barrel',0x9b7650],['Cargo crate',0xb78a59]];
 function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7})}
-for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
+// Keep the tiny plastic-bottle pickup out of the distant floating debris for now.
+for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;const type=[0,2,3][Math.floor(Math.random()*3)];spawn(Math.cos(a)*r,Math.sin(a)*r,type)}
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0;
 function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot').forEach(el=>el.classList.toggle('active',el.dataset.tool===tool));toast('Equipped: '+tool.toUpperCase());}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(k==='f')useEquippedTool();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
@@ -127,10 +128,10 @@ function movePlayerWorld(dx,dz){
  const after=playerWorldPosition();
  if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
 }
-function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
+function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,[0,2,3][Math.floor(Math.random()*3)])}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
 function hook(){if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}if(swimming){toast('Underwater hook targeting will be added with the hook system');return;}if(hookActive)return;const pp=playerWorldPosition();let found=null,d=10;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('Hook cast into the sea');return}hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;const from=found.g.position.clone(),to=pp.clone();let p=0;function pull(){p=Math.min(1,p+.055);found.g.position.lerpVectors(from,to,p);const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));const target=found.g.position.clone().add(new THREE.Vector3(0,.25,0));const mid=hand.clone().lerp(target,.5);mid.y+=.6;hookLine.geometry.setFromPoints([hand,mid,target]);if(p<1)requestAnimationFrame(pull);else{hookLine.visible=false;hookActive=false;addToInventory(found);playCharacterAction('Idle')}}pull()}
-function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.22+Math.sin(-x*.075+z*.15-t*.31)*.15+Math.sin(x*.31+z*.23+t*.68)*.075+Math.sin(-x*.27+z*.36-t*.57)*.045+Math.sin(x*.78+z*.53+t*1.05)*.025;}
+function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.34+Math.sin(-x*.075+z*.15-t*.31)*.23+Math.sin(x*.31+z*.23+t*.68)*.12+Math.sin(-x*.27+z*.36-t*.57)*.075+Math.sin(x*.78+z*.53+t*1.05)*.035;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
