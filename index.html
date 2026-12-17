@@ -103,7 +103,7 @@ function playCharacterAction(name,fade=.16){const next=characterActions[name];if
 const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.glb',gltf=>{const model=gltf.scene;characterModel=model;model.position.y=characterBaseY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.remove(fallbackCharacter);player.add(model);model.updateMatrixWorld(true);characterMixer=new THREE.AnimationMixer(model);for(const clip of gltf.animations){characterActions[clip.name]=characterMixer.clipAction(clip);}characterMixer.addEventListener('finished',e=>{if(climbingRaft&&e.action===characterActions['Climb_Up'])finishClimbRaft();});characterLoaded=true;playCharacterAction('Idle',0);toast('Survivor model loaded');},undefined,error=>{console.warn('Could not load ./assets/character.glb; using placeholder character.',error);toast('Character model missing: using placeholder');});
 const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false,hookCaughtItem=null;
 const solidObjects=[];const items=[],types=[['Driftwood',0xb7834f],['Plastic bottle',0x8dd9d0],['Supply barrel',0x9b7650],['Cargo crate',0xb78a59]];
-function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7})}
+function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7,vx:0,vz:0,vy:0,floatOffset:.12})}
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;
@@ -333,6 +333,38 @@ function hook(power=0){
  }
  fly();
 }
+function updateFloatingItemPhysics(it,dt){
+ const x=it.g.position.x,z=it.g.position.z;
+ const surface=waterHeightAt(x,z,time);
+ const front=waterHeightAt(x,z-.38,time),back=waterHeightAt(x,z+.38,time);
+ const left=waterHeightAt(x-.38,z,time),right=waterHeightAt(x+.38,z,time);
+ const targetY=surface+it.floatOffset;
+ const depthError=targetY-it.g.position.y;
+ it.vy+=(depthError*24-it.vy*5.8)*dt;
+ it.g.position.y+=it.vy*dt;
+ const waveX=(right-left)/.76,waveZ=(back-front)/.76;
+ const currentX=raftDrift.x*2.65-waveX*.42+Math.sin(time*.31+it.phase)*.075;
+ const currentZ=raftDrift.z*2.65-waveZ*.42+Math.cos(time*.27+it.phase)*.075;
+ it.vx+=(currentX-it.vx)*1.7*dt;it.vz+=(currentZ-it.vz)*1.7*dt;
+ it.g.position.x+=it.vx*dt;it.g.position.z+=it.vz*dt;
+ const targetPitch=THREE.MathUtils.clamp((back-front)/.76*.48,-.24,.24);
+ const targetRoll=THREE.MathUtils.clamp(-(right-left)/.76*.48,-.24,.24);
+ it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.9,dt);
+ it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll+Math.sin(time*1.3+it.phase)*.025,.9,dt);
+ it.g.rotation.y+=it.spin*dt;
+}
+function applyWaterImpulse(x,z,strength){
+ for(const it of items){
+  if(it===hookCaughtItem)continue;
+  const dx=it.g.position.x-x,dz=it.g.position.z-z,d=Math.hypot(dx,dz);
+  const radius=2.8+strength*2.2;
+  if(d<radius){
+   const falloff=1-d/radius,force=strength*falloff,inv=d>1e-4?1/d:0;
+   it.vx+=dx*inv*force*1.8;it.vz+=dz*inv*force*1.8;
+   it.vy+=force*(1.2+Math.random()*.7);
+  }
+ }
+}
 function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.34+Math.sin(-x*.075+z*.15-t*.31)*.23+Math.sin(x*.31+z*.23+t*.68)*.12+Math.sin(-x*.27+z*.36-t*.57)*.075+Math.sin(x*.78+z*.53+t*1.05)*.035;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
 const waterEffects=[];
@@ -351,6 +383,7 @@ function spawnWaterImpact(x,z,strength=1){
   drops.push({mesh,mat,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:(1.5+Math.random()*2.1)*strength});
  }
  waterEffects.push({ring,ringMat,drops,age:0,duration:.72+strength*.22,x,z,strength});
+ applyWaterImpulse(x,z,strength);
 }
 function updateWaterEffects(dt){
  for(let i=waterEffects.length-1;i>=0;i--){
@@ -450,7 +483,7 @@ function loop(){
   player.position.copy(raft.localToWorld(local));
   if(climbElapsed>=climbDuration)finishClimbRaft();
  }
- for(const it of items){if(it===hookCaughtItem)continue;it.g.position.y=waterHeightAt(it.g.position.x,it.g.position.z,time)+.10+Math.sin(time*2.1+it.phase)*.045;const driftSpeed=2.65;it.g.position.x+=(raftDrift.x*driftSpeed+Math.sin(time*.31+it.phase)*.075)*dt;it.g.position.z+=(raftDrift.z*driftSpeed+Math.cos(time*.27+it.phase)*.075)*dt;it.g.rotation.y+=it.spin*dt;it.g.rotation.z=Math.sin(time*1.3+it.phase)*.07}
+ for(const it of items){if(it===hookCaughtItem)continue;updateFloatingItemPhysics(it,dt)}
  const pp=playerWorldPosition();
  const nearRaft=swimming&&Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z)<=2.6;
  document.querySelector('#actionE').classList.toggle('visible',nearRaft);
