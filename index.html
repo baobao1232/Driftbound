@@ -250,6 +250,7 @@ function useEquippedTool(power=0){
  if(activeTool==='hook'){hook(power);return;}
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Axe swing — aim at a tree');return;}
  if(activeTool==='rod'){castFishingLine(power);return;}
+ if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
@@ -353,9 +354,10 @@ function splitInventoryStack(index){
 }
 function assignSelectedToHotbar(){const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;const id=stack?.id||selectedInventoryItem;if(id)assignHotbarItem(id,activeHotbarIndex);}
 function consumeFish(){
- const stack=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null;
- if(!stack||stack.id!=='fish'||stack.count<1){toast('Select fish to eat');return;}
- stack.count--;if(stack.count<=0)inventorySlots[selectedInventorySlot]=null;
+ let index=selectedInventorySlot>=0&&inventorySlots[selectedInventorySlot]?.id==='fish'?selectedInventorySlot:inventorySlots.findIndex(stack=>stack&&stack.id==='fish');
+ if(index<0){toast('No fish in inventory');return;}
+ const stack=inventorySlots[index];stack.count--;if(stack.count<=0)inventorySlots[index]=null;
+ selectedInventorySlot=inventorySlots[index]?index:-1;
  hunger=Math.min(100,hunger+25);syncInventoryTotals();updateHungerBar();saveInventory();renderInventory();toast('Ate fish · Hunger +25');
 }
 function renderInventory(){
