@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#08718a;color:#eaf8ff;font:14px Inter,Arial}#game{position:fixed;inset:0}.hud{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none}.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-shadow:2px 3px #17475a}.day,.panel{background:#092b40d9;border:1px solid #a5e8ed33;border-radius:12px;padding:13px;backdrop-filter:blur(10px)}.stats{position:fixed;top:75px;left:20px;width:190px}.stats b{display:block;margin-bottom:10px;color:#a9d9e5;font-size:10px;letter-spacing:2px}.bar{height:7px;background:#21495b;border-radius:8px;margin:5px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#66d8c9}.inventory{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;background:#092b40d9;padding:9px;border:1px solid #a5e8ed33;border-radius:12px}.slot{width:50px;height:48px;border:1px solid #8bb8c355;border-radius:8px;display:grid;place-items:center;font-size:23px;position:relative}.slot.tool-slot.active{border:2px solid #ffd27b}.slot small{position:absolute;bottom:2px;right:5px;font-size:10px}.help{position:fixed;right:20px;bottom:20px;font-size:11px;line-height:2;color:#c4dce5}.toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#092b40eF;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}.toast.on{opacity:1}.tool-charge{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:190px;padding:7px 9px;background:#092b40d9;border:1px solid #a5e8ed55;border-radius:8px;display:none;pointer-events:none}.tool-charge.visible{display:block}.tool-charge-label{font-size:10px;letter-spacing:1px;color:#c4dce5;margin-bottom:5px;text-align:center}.tool-charge-track{height:7px;background:#21495b;border-radius:8px;overflow:hidden}.tool-charge-fill{height:100%;width:0;background:#eab35d;transition:width .04s linear}.action-e{position:fixed;right:24px;bottom:105px;width:66px;height:66px;border:2px solid #d8f4f5;border-radius:50%;background:#092b40eF;color:#fff;font-size:22px;font-weight:900;display:none;z-index:10;box-shadow:0 4px 18px #001b2b88;touch-action:manipulation}.action-e.visible{display:grid;place-items:center}@media(max-width:650px){.help{display:none}.stats{width:150px}.slot{width:42px}}
 </style></head><body><div id="game"></div><header class="hud"><div class="brand">DRIFTBOUND<br><small style="font-size:9px;letter-spacing:2px;color:#b9dce7">SURVIVE THE ENDLESS BLUE</small></div><div class="day">☀ DAY 01 · 08:24</div></header>
 <section class="panel stats"><b>SURVIVAL STATUS</b>❤ HEALTH<div class="bar"><i style="width:100%"></i></div>♨ HUNGER<div class="bar"><i style="width:82%;background:#eab35d"></i></div>💧 THIRST<div class="bar"><i style="width:68%;background:#7cbdf2"></i></div></section>
-<div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">POWER 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>Left click — Use equipped tool toward cursor · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
+<div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">POWER 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="inventory"><div class="slot tool-slot active" data-tool="hook">🪝<small>1</small></div><div class="slot tool-slot" data-tool="axe">🪓<small>2</small></div><div class="slot tool-slot" data-tool="rod">🎣<small>3</small></div><div class="slot">🪵<small id="wood">0</small></div><div class="slot">🧴<small id="plastic">0</small></div><div class="slot">🛢️<small id="barrel">0</small></div><div class="slot">🐟<small id="fish">0</small></div></div><aside class="panel help">WASD / Arrows — Move<br>SHIFT — Run · SPACE — Jump / Swim<br>1 Hook · 2 Axe · 3 Rod<br>Left click — Use equipped tool toward cursor · E — Interact / Climb raft<br>Mouse wheel — Zoom</aside>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -106,7 +106,7 @@ const solidObjects=[];const items=[],types=[['Driftwood',0xb7834f],['Plastic bot
 function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7,vx:0,vz:0,vy:0,floatOffset:.12})}
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
-const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;
+const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
 let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
@@ -134,6 +134,7 @@ renderer.domElement.addEventListener('pointermove',e=>{updateMouseAim(e);if(tool
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  e.preventDefault();updateMouseAim(e);faceAimDirection();
+ if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
  if(activeTool==='axe'){useEquippedTool(0);return;}
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
@@ -162,12 +163,7 @@ function useEquippedTool(power=0){
  if(swimming&&activeTool==='axe'){toast('You cannot chop while swimming');return;}
  if(activeTool==='hook'){hook(power);return;}
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Axe swing — aim at a tree');return;}
- if(activeTool==='rod'){
-  playCharacterAction('Fishing_Cast');
-  const distance=(3+22*power).toFixed(1);
-  toast('Fishing cast · '+Math.round(power*100)+'% power · '+distance+'m range');
-  return;
- }
+ if(activeTool==='rod'){castFishingLine(power);return;}
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=Math.abs(player.position.x)<=1.30&&Math.abs(player.position.z)<=1.30;if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
@@ -333,6 +329,55 @@ function hook(power=0){
  }
  fly();
 }
+const fishingLineMat=new THREE.LineBasicMaterial({color:0xe8f4e8,transparent:true,opacity:.9});
+const fishingLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),fishingLineMat);fishingLine.visible=false;scene.add(fishingLine);
+const bobber=new THREE.Group();
+const bobberBottom=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,7),mat(0xf4eee0));bobber.add(bobberBottom);
+const bobberTop=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,7),mat(0xe85c4a));bobberTop.position.y=.15;bobber.add(bobberTop);bobber.visible=false;scene.add(bobber);
+let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0;
+function castFishingLine(power){
+ if(swimming){toast('Climb onto the raft before fishing');return;}
+ if(fishingState!=='idle')return;
+ const range=3+22*power,origin=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+ const dir=aimDirection.clone();dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
+ fishingStart=origin;
+ fishingEnd=new THREE.Vector3(origin.x+dir.x*range,waterHeightAt(origin.x+dir.x*range,origin.z+dir.z*range,time)+.12,origin.z+dir.z*range);
+ fishingElapsed=0;fishingFlightDuration=THREE.MathUtils.clamp(.3+range/24,.35,1.25);fishingState='casting';
+ bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;playCharacterAction('Fishing_Cast');
+ toast('Casting line · '+Math.round(power*100)+'% power');
+}
+function reelFishing(){
+ if(fishingState==='bite'){
+  fishCount++;document.querySelector('#fish').textContent=fishCount;
+  spawnWaterImpact(bobber.position.x,bobber.position.z,.9);
+  toast('Caught a fish! Total: '+fishCount);
+ }else if(fishingState==='waiting'||fishingState==='casting'){
+  toast('No bite yet — the line is reeled in');
+ }else return;
+ fishingState='idle';bobber.visible=false;fishingLine.visible=false;
+ if(characterLoaded)playCharacterAction('Idle');
+}
+function updateFishing(dt){
+ if(fishingState==='idle')return;
+ fishingElapsed+=dt;
+ const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+ if(fishingState==='casting'){
+  const p=THREE.MathUtils.clamp(fishingElapsed/fishingFlightDuration,0,1);
+  bobber.position.copy(fishingStart).lerp(fishingEnd,p);
+  bobber.position.y+=Math.sin(Math.PI*p)*Math.min(1.5,.35+fishingStart.distanceTo(fishingEnd)*.035);
+  if(p>=1){bobber.position.copy(fishingEnd);spawnWaterImpact(fishingEnd.x,fishingEnd.z,.48);fishingState='waiting';fishingElapsed=0;fishingBiteAt=performance.now()+2500+Math.random()*3500;toast('The bait is in the water · wait for a bite');}
+ }else{
+  const surface=waterHeightAt(bobber.position.x,bobber.position.z,time);
+  if(fishingState==='waiting'){
+   bobber.position.y=surface+.12+Math.sin(time*2.4)*.035;
+   if(performance.now()>=fishingBiteAt){fishingState='bite';fishingBitePhase=0;spawnWaterImpact(bobber.position.x,bobber.position.z,.7);toast('A fish is biting! Click to reel it in!');}
+  }else if(fishingState==='bite'){
+   fishingBitePhase+=dt;bobber.position.y=surface+.12-Math.abs(Math.sin(fishingBitePhase*11))*.19;
+  }
+ }
+ const mid=hand.clone().lerp(bobber.position,.5);mid.y+=.18;
+ fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
+}
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
@@ -463,6 +508,7 @@ function loop(){
  // Animate the ocean surface.
  seaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
+ updateFishing(dt);
  // Raft and floating loot drift independently of player input.
  raft.position.addScaledVector(raftDrift,dt);
  // Float the Bego model on the same wave field as the ocean and tilt it to the
