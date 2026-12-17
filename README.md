@@ -24,7 +24,7 @@ Voxel top-down ocean survival prototype built with HTML, CSS, JavaScript and Thr
 Three.js loads from jsDelivr, so an internet connection is required. This is an early prototype for future expansion.
 ## Custom survivor model
 
-The prototype now loads the supplied character from `assets/ocean_survivor.glb`.
+The prototype now loads the supplied character from `assets/character.glb`.
 Copy your `ocean_survivor.glb` file into the repository's `assets` folder using that exact filename.
 
 The model was inspected and contains a skinned mesh plus these animation clips:
@@ -76,3 +76,15 @@ If the GLB is absent, the old placeholder survivor is shown instead.
 - [ ] Full tool actions (chopping, fishing and underwater retrieval) in their dedicated gameplay phases.
 
 This phase is committed as a prototype implementation. Browser runtime and uploaded-model orientation have not yet been verified.
+
+
+## Phase 1 refinement — character, collision and ocean
+
+- The character loader now uses the actual repository asset path: `assets/character.glb`.
+- Floating debris is registered as a solid collision target. The survivor's movement is resolved separately on the X and Z axes so the character cannot simply walk through those objects.
+- The old visible debug grid has been removed from the ocean.
+- Water now uses a smooth physical material with clearer turquoise color, stronger surface reflections and layered low-amplitude wave motion. A darker deep-water layer gives the sea more depth.
+- The raft remains the walkable platform. Crossing its outer edge transitions the survivor into swimming; this is intentional, not a collision failure.
+- Collision is currently implemented for floating debris. Additional world props, raft furniture and building modules must register their own solid colliders when those systems are added.
+
+Runtime/browser visual verification is still required. The GitHub repository contains `assets/character.glb`; the model's facing direction and animation appearance have not been visually validated in a browser session.
