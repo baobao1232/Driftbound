@@ -326,10 +326,10 @@ function addItemToInventory(id,amount=1){
  while(remaining>0){const empty=inventorySlots.findIndex(x=>!x);if(empty<0)return false;const count=def.stackable?Math.min(remaining,MAX_STACK):1;inventorySlots[empty]={id,count};remaining-=count;}
  syncInventoryTotals();saveInventory();renderInventory();return true;
 }
-function saveInventory(){try{localStorage.setVật phẩm('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
+function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:2,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,hunger}));}catch(e){console.warn('Inventory save unavailable',e)}}
 function loadInventory(){
  try{
-  const d=JSON.parse(localStorage.getVật phẩm('driftbound_inventory_v1')||'{}');
+  const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
   inventorySlots=Array(INVENTORY_SIZE).fill(null);
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
