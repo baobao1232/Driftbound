@@ -181,6 +181,21 @@ const deepSeaMat=new THREE.ShaderMaterial({
 const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
 const raft=new THREE.Group();scene.add(raft);
 let raftMixer=null,raftModel=null;
+const cookingStation=new THREE.Group();cookingStation.position.set(1.05,.34,.15);raft.add(cookingStation);
+let cookingStationLoaded=false,cookingDishVisual=null,cookingDishSprite=null;
+const stationLoader=new GLTFLoader();
+stationLoader.load('./assets/raft_structures/station_cooking_station.glb',g=>{const model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.scale.setScalar(.72);cookingStation.add(model);cookingStationLoaded=true;},undefined,e=>console.warn('Cooking station model unavailable',e));
+function setCookingDishVisual(itemId){
+ if(cookingDishVisual){cookingStation.remove(cookingDishVisual);cookingDishVisual=null;}
+ if(cookingDishSprite){cookingStation.remove(cookingDishSprite);cookingDishSprite.material.map?.dispose();cookingDishSprite.material.dispose();cookingDishSprite=null;}
+ if(!itemId)return;
+ const def=itemDef(itemId);if(!def)return;
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.font='88px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(def.glyph||'🍲',64,68);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+ sprite.scale.set(.72,.72,1);sprite.position.set(0,1.38,0);cookingStation.add(sprite);cookingDishSprite=sprite;
+}
 const raftLoader=new GLTFLoader();
 raftLoader.load('./assets/bego.glb',gltf=>{
  raftModel=gltf.scene;
@@ -219,7 +234,7 @@ function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)re
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(/^[1-7]$/.test(k))selectHotbarSlot(Number(k)-1);if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeTool==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
+function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(nearCookingStation()){if(stationCook?.ready){collectCookedFood();return;}if(stationCook){toast('Món ăn vẫn đang nấu');return;}toggleInventory(true);document.querySelector('[data-filter=cook]')?.click();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeTool==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
 function updateMouseAim(event){
  const rect=renderer.domElement.getBoundingClientRect();
  mouseNdc.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -396,17 +411,47 @@ function consumeFish(){
 
 function hasCraftIngredients(recipe){return recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count);}
 function hasCookIngredients(recipe){return recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count);}
+let stationCook=null;
+const STATION_COOK_KEY='driftbound_station_cook_v1';
+try{stationCook=JSON.parse(localStorage.getItem(STATION_COOK_KEY)||'null');}catch{stationCook=null;}
+if(stationCook&&stationCook.finishAt<=Date.now())stationCook.ready=true;
+function saveStationCook(){if(stationCook)localStorage.setItem(STATION_COOK_KEY,JSON.stringify(stationCook));else localStorage.removeItem(STATION_COOK_KEY);setCookingDishVisual(stationCook?.id||null);}
+function nearCookingStation(){const p=playerWorldPosition(),w=new THREE.Vector3();cookingStation.getWorldPosition(w);return !swimming&&Math.hypot(p.x-w.x,p.z-w.z)<2.45;}
+function updateStationCooking(dt){
+ if(!stationCook)return;
+ if(!stationCook.ready&&Date.now()>=stationCook.finishAt){stationCook.ready=true;saveStationCook();toast('Món ăn đã chín! Đến bếp nhấn E để lấy.');}
+ if(cookingDishSprite){cookingDishSprite.position.y=1.34+Math.sin(time*2.6)*.035;cookingDishSprite.material.opacity=stationCook.ready?1:.78;}
+ const status=document.querySelector('#cookStationStatus');
+ if(status){const left=Math.max(0,(stationCook.finishAt-Date.now())/1000);status.textContent=stationCook.ready?'ĐÃ NẤU XONG · ĐẾN BẾP NHẤN E ĐỂ LẤY':'ĐANG NẤU · '+Math.ceil(left)+' GIÂY';}
+ const bar=document.querySelector('#cookStationProgress');
+ if(bar){const p=stationCook.ready?1:THREE.MathUtils.clamp(1-(stationCook.finishAt-Date.now())/stationCook.durationMs,0,1);bar.style.width=(p*100)+'%';}
+}
+function collectCookedFood(){
+ if(!stationCook||!stationCook.ready)return false;
+ const def=itemDef(stationCook.id);if(!def)return false;
+ const existing=inventorySlots.reduce((n,x)=>n+(x&&x.id===stationCook.id?Math.max(0,MAX_STACK-x.count):0),0),empty=inventorySlots.filter(x=>!x).length;
+ if(def.stackable&&existing+empty*MAX_STACK<stationCook.output){toast('Túi đồ đã đầy, không thể lấy món ăn');return true;}
+ if(!addItemToInventory(stationCook.id,stationCook.output)){toast('Túi đồ đã đầy');return true;}
+ const name=def.name;stationCook=null;saveStationCook();saveInventory();renderHotbar();if(inventoryOpen)renderCooking();toast('Đã lấy '+name+' ×1');return true;
+}
 function renderCooking(){
  const list=document.querySelector('#cookRecipeList'),detail=document.querySelector('#cookDetail');if(!list||!detail)return;
  list.innerHTML='';
  for(const r of COOK_RECIPES){const def=itemDef(r.id),ready=hasCookIngredients(r),b=document.createElement('button');b.type='button';b.className='craft-recipe'+(r.id===selectedCookRecipeId?' selected':'')+(!ready?' locked':'');b.innerHTML='<span class="craft-recipe-glyph">'+(def?.glyph||'🍲')+'</span><span><div class="craft-recipe-name">'+r.name+'</div><div class="craft-recipe-meta">'+(ready?'ĐỦ NGUYÊN LIỆU':'THIẾU NGUYÊN LIỆU')+' · ×'+r.output+'</div></span>';b.addEventListener('click',()=>{selectedCookRecipeId=r.id;renderCooking()});list.appendChild(b);}
  const r=COOK_RECIPES.find(x=>x.id===selectedCookRecipeId),def=r&&itemDef(r.id);if(!r||!def){detail.textContent='Chọn món ăn để xem nguyên liệu.';return;}
- const hasPot=inventoryCount('cooking_pot')>0,ready=hasCookIngredients(r)&&hasPot;
- detail.innerHTML='<div class="craft-detail-glyph">'+(def.glyph||'🍲')+'</div><div class="craft-detail-name">'+r.name+'</div><div class="craft-detail-desc">'+def.desc+'</div><div class="craft-caption">NGUYÊN LIỆU CẦN CÓ</div><div class="craft-ingredients">'+r.ingredients.map(x=>{const d=itemDef(x.id),have=inventoryCount(x.id);return '<div class="craft-ingredient '+(have<x.count?'missing':'')+'"><span>'+(d?.glyph||'📦')+' '+(d?.name||x.id)+'</span><b>'+have+' / '+x.count+'</b></div>'}).join('')+'</div><div class="craft-ingredient '+(!hasPot?'missing':'')+'"><span>🍲 Nồi nấu</span><b>'+(hasPot?'ĐÃ CÓ':'CHƯA CÓ')+'</b></div><button class="craft-button" id="cookMakeButton" '+(!ready?'disabled':'')+'>NẤU ×'+r.output+'</button><div class="craft-hint">Cần chế tạo Nồi nấu trước. Mỗi lần nấu tiêu hao nguyên liệu và Gỗ trôi làm nhiên liệu.</div>';
+ const ready=hasCookIngredients(r)&&!stationCook;
+ detail.innerHTML='<div class="craft-detail-glyph">'+(def.glyph||'🍲')+'</div><div class="craft-detail-name">'+r.name+'</div><div class="craft-detail-desc">'+def.desc+'</div><div class="craft-caption">NGUYÊN LIỆU CẦN CÓ</div><div class="craft-ingredients">'+r.ingredients.map(x=>{const d=itemDef(x.id),have=inventoryCount(x.id);return '<div class="craft-ingredient '+(have<x.count?'missing':'')+'"><span>'+(d?.glyph||'📦')+' '+(d?.name||x.id)+'</span><b>'+have+' / '+x.count+'</b></div>'}).join('')+'</div><div class="craft-hint">Bếp đã được lắp trên bè. Khi bắt đầu, nguyên liệu và Gỗ trôi sẽ được đưa vào bếp; món ăn sẽ hiện trên trạm. Đến gần nhấn E để lấy khi nấu xong.</div><button class="craft-button" id="cookMakeButton" '+(!ready?'disabled':'')+'>BẮT ĐẦU NẤU ×'+r.output+'</button>'+(stationCook?'<div class="craft-caption" id="cookStationStatus">'+(stationCook.ready?'ĐÃ NẤU XONG · ĐẾN BẾP NHẤN E ĐỂ LẤY':'ĐANG NẤU')+'</div><div class="tool-charge-track"><div class="tool-charge-fill" id="cookStationProgress" style="width:0%"></div></div>':'');
  const btn=document.querySelector('#cookMakeButton');if(btn)btn.addEventListener('click',()=>cookFood(r.id));
 }
 let selectedCookRecipeId=COOK_RECIPES[0]?.id||'';
-function cookFood(id){const r=COOK_RECIPES.find(x=>x.id===id);if(!r||!hasCookIngredients(r))return toast('Không đủ nguyên liệu');if(!inventoryCount('cooking_pot'))return toast('Cần chế tạo Nồi nấu trước');const def=itemDef(id);if(!def)return;const existing=inventorySlots.reduce((n,x)=>n+(x&&x.id===id?Math.max(0,MAX_STACK-x.count):0),0),empty=inventorySlots.filter(x=>!x).length;if(def.stackable&&existing+empty*MAX_STACK<r.output)return toast('Túi đồ đã đầy');for(const x of r.ingredients){let left=x.count;for(let i=0;i<inventorySlots.length&&left>0;i++){const st=inventorySlots[i];if(st&&st.id===x.id){const n=Math.min(left,st.count);st.count-=n;left-=n;if(st.count<=0)inventorySlots[i]=null;}}}addItemToInventory(id,r.output);selectedInventorySlot=-1;saveInventory();renderCooking();renderHotbar();toast('Đã nấu '+def.name+' ×'+r.output);}
+function cookFood(id){
+ const r=COOK_RECIPES.find(x=>x.id===id);if(!r||stationCook)return toast('Bếp đang bận');
+ if(!hasCookIngredients(r))return toast('Không đủ nguyên liệu');
+ const def=itemDef(id);if(!def)return;
+ for(const x of r.ingredients){let left=x.count;for(let i=0;i<inventorySlots.length&&left>0;i++){const st=inventorySlots[i];if(st&&st.id===x.id){const n=Math.min(left,st.count);st.count-=n;left-=n;if(st.count<=0)inventorySlots[i]=null;}}}
+ selectedInventorySlot=-1;stationCook={id,output:r.output,startedAt:Date.now(),durationMs:id==='seafood_stew'?18000:12000,finishAt:Date.now()+(id==='seafood_stew'?18000:12000),ready:false};
+ saveInventory();saveStationCook();renderCooking();renderHotbar();toggleInventory(false);toast('Đã bắt đầu nấu '+def.name+' · món ăn đang ở trên bếp!');
+}
 function renderCrafting(){
  const list=document.querySelector('#craftRecipeList'),detail=document.querySelector('#craftDetail');if(!list||!detail)return;
  list.innerHTML='';
@@ -879,7 +924,7 @@ function updateMarineEcosystem(dt){
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
- requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateMarineEcosystem(dt);updateRaftFishEnemies(dt);
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
@@ -963,14 +1008,16 @@ function loop(){
  const pp=playerWorldPosition();
  const raftDistance=Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z);
  const nearRaft=swimming&&raftDistance<=2.6;
+ const nearStation=nearCookingStation();
  let nearbyLoot=null,nearbyLootDistance=2.7;
  if(swimming){for(const it of items){if(it===hookCaughtItem)continue;const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearbyLootDistance){nearbyLoot=it;nearbyLootDistance=d;}}}
  const canCollectNearby=swimming&&!!nearbyLoot;
- document.querySelector('#actionE').classList.toggle('visible',nearRaft||canCollectNearby);
+ document.querySelector('#actionE').classList.toggle('visible',nearRaft||canCollectNearby||nearStation);
  const prompt=document.querySelector('#interactionPrompt');
  let promptText='';
  if(!inventoryOpen&&!climbingRaft){
-  if(canCollectNearby)promptText='Collect '+nearbyLoot.t[0];
+  if(nearStation)promptText=stationCook?(stationCook.ready?'Lấy '+(itemDef(stationCook.id)?.name||'món ăn'):'Đang nấu…'):'Nấu ăn';
+  else if(canCollectNearby)promptText='Nhặt '+nearbyLoot.t[0];
   else if(nearRaft)promptText='Climb onto raft';
   else if(!swimming&&activeTool==='hook'){
    let nearest=null,nearestDistance=2.7;
