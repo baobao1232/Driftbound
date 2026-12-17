@@ -1,0 +1,1 @@
+Place the supplied ocean_survivor.glb file in this folder. The game loads it from ./assets/ocean_survivor.glb.
