@@ -195,7 +195,7 @@ for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let itemEditorOpen=false,itemEditorCurrent='fish';let fishCount=0;let inventoryOpen=false,inventoryFilter='all',selectedInventoryItem='driftwood';
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
-let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
+let toolCharging=false,toolChargeStart=0,toolChargePower=0,toolChargePointerId=null;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
 let hotbarSlots=['hook','axe','rod','driftwood','plastic','barrel','fish'];let activeHotbarIndex=0;
@@ -230,22 +230,25 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
  if(activeTool==='axe'){useEquippedTool(0);return;}
  if(toolCharging)return;
- toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
+ toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;toolChargePointerId=e.pointerId;
  const charge=document.querySelector('#toolCharge');
  document.querySelector('#toolChargeFill').style.width='0%';
  document.querySelector('#toolChargeLabel').textContent='LỰC NÉM 0% · 3.0m';
  charge.classList.add('visible');
  if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
 });
-function releaseToolCharge(){
+function releaseToolCharge(e){
  if(!toolCharging)return;
- toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
- toolCharging=false;
- document.querySelector('#toolCharge').classList.remove('visible');
+ if(e&&toolChargePointerId!==null&&e.pointerId!==toolChargePointerId)return;
+ const heldMs=Math.max(0,performance.now()-toolChargeStart);
+ toolChargePower=THREE.MathUtils.clamp(heldMs/1000/maxToolCharge,0,1);
+ toolCharging=false;toolChargePointerId=null;
+ const charge=document.querySelector('#toolCharge');charge.classList.remove('visible');
+ document.querySelector('#toolChargeFill').style.width='0%';
  useEquippedTool(toolChargePower);
 }
-addEventListener('pointerup',e=>{if(editorDragActive&&e.pointerId===editorDragPointerId){editorDragActive=false;editorDragPointerId=null;}releaseToolCharge();});
-addEventListener('pointercancel',()=>{toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');});
+addEventListener('pointerup',e=>{if(editorDragActive&&e.pointerId===editorDragPointerId){editorDragActive=false;editorDragPointerId=null;}releaseToolCharge(e);});
+addEventListener('pointercancel',e=>{if(toolChargePointerId!==null&&e.pointerId!==toolChargePointerId)return;toolCharging=false;toolChargePointerId=null;document.querySelector('#toolCharge').classList.remove('visible');document.querySelector('#toolChargeFill').style.width='0%';});
 function faceAimDirection(){
  if(!hasMouseAim||climbingRaft)return;
  const local=aimDirection.clone();
