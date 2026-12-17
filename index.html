@@ -67,10 +67,13 @@ const seaMat=new THREE.ShaderMaterial({
    water=mix(water,vec3(.72,.94,1.0),glint*.72);
    float foamNoise=noise(p*1.25+vec2(t*.10,-t*.07));
    float crest=smoothstep(.58,.92,detail+foamNoise*.22);
-   float edge=max(abs(p.x),abs(p.y));
-   float raftFoam=(1.0-smoothstep(1.45,2.45,abs(edge-1.55)));
-   float broken=step(.46,noise(p*2.4+vec2(t*.16,t*.11)));
-   float foam=max(crest*.42,raftFoam*broken*.72);
+   // Distribute the broken white foam pattern across the entire ocean,
+   // instead of limiting it to a ring around the raft.
+   float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
+   float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
+   float globalFoam=smoothstep(.52,.70,foamPatch)
+                   *(1.0-smoothstep(.45,.68,foamBreak));
+   float foam=max(crest*.42,globalFoam*.78);
    water=mix(water,vec3(.78,.96,1.0),foam);
    gl_FragColor=vec4(water,1.0);
    #include <tonemapping_fragment>
@@ -88,9 +91,9 @@ const raft=new THREE.Group();scene.add(raft);for(let x=-1;x<=1;x++)for(let z=-1;
 // The raft drifts through world space; the survivor walks in deck-local space.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();raft.add(player);player.position.set(0,.20,0);const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);
-let characterMixer=null,characterActions={},activeCharacterAction=null,characterLoaded=false,characterModel=null,characterBaseY=.175,swimSurfaceOffset=1.85;
+let characterMixer=null,characterActions={},activeCharacterAction=null,characterLoaded=false,characterModel=null,characterBaseY=.175;
 function playCharacterAction(name,fade=.16){const next=characterActions[name];if(!next)return;if(activeCharacterAction===next)return;next.reset().fadeIn(fade).play();if(activeCharacterAction)activeCharacterAction.fadeOut(fade);activeCharacterAction=next;}
-const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.glb',gltf=>{const model=gltf.scene;characterModel=model;model.position.y=characterBaseY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.remove(fallbackCharacter);player.add(model);model.updateMatrixWorld(true);const swimBounds=new THREE.Box3().setFromObject(model);const modelOriginY=model.getWorldPosition(new THREE.Vector3()).y;const modelBottom=swimBounds.min.y-modelOriginY;const modelHeight=swimBounds.max.y-swimBounds.min.y;swimSurfaceOffset=modelBottom+modelHeight*.82;characterMixer=new THREE.AnimationMixer(model);for(const clip of gltf.animations){characterActions[clip.name]=characterMixer.clipAction(clip);}characterLoaded=true;playCharacterAction('Idle',0);toast('Survivor model loaded');},undefined,error=>{console.warn('Could not load ./assets/character.glb; using placeholder character.',error);toast('Character model missing: using placeholder');});
+const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.glb',gltf=>{const model=gltf.scene;characterModel=model;model.position.y=characterBaseY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.remove(fallbackCharacter);player.add(model);model.updateMatrixWorld(true);characterMixer=new THREE.AnimationMixer(model);for(const clip of gltf.animations){characterActions[clip.name]=characterMixer.clipAction(clip);}characterLoaded=true;playCharacterAction('Idle',0);toast('Survivor model loaded');},undefined,error=>{console.warn('Could not load ./assets/character.glb; using placeholder character.',error);toast('Character model missing: using placeholder');});
 const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false;
 const solidObjects=[];const items=[],types=[['Driftwood',0xb7834f],['Plastic bottle',0x8dd9d0],['Supply barrel',0x9b7650],['Cargo crate',0xb78a59]];
 function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7})}
@@ -162,11 +165,11 @@ function loop(){
    const wp=playerWorldPosition();
    const waterY=waterHeightAt(wp.x,wp.z,time);
    if(wp.y<=waterY+.08){
-     scene.attach(player);swimming=true;jumpVelocity=0;player.position.y=waterY-swimSurfaceOffset;
+     scene.attach(player);swimming=true;jumpVelocity=0;player.position.y=waterY;
      toast('You hit the water — swim back to the raft');if(characterLoaded)playCharacterAction('Swim');
    }
  }else{
-   const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)-swimSurfaceOffset+Math.sin(time*2.2)*.025;
+   const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)+Math.sin(time*2.2)*.025;
    if(characterLoaded&&!moving&&!hookActive)playCharacterAction('Swim_Idle');
  }
  if(!swimming&&player.position.y>.23&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
