@@ -58,6 +58,7 @@ const seaMat=new THREE.ShaderMaterial({
  uniform float uTime;
  varying vec2 vSeaPos;
  varying float vHeight;
+ varying vec3 vWorldPosition;
  float wave(vec2 p,float t){
    float longSwell=sin(dot(p,vec2(.11,.045))+t*.42)*.34
                  + sin(dot(p,vec2(-.075,.15))-t*.31)*.23;
@@ -71,12 +72,15 @@ const seaMat=new THREE.ShaderMaterial({
    vec3 p=position;
    p.z += wave(position.xy,uTime);
    vHeight=p.z;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+   vec4 worldPosition=modelMatrix*vec4(p,1.0);
+   vWorldPosition=worldPosition.xyz;
+   gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
  uniform float uTime;
  varying vec2 vSeaPos;
  varying float vHeight;
+ varying vec3 vWorldPosition;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){
    vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
@@ -107,7 +111,16 @@ const seaMat=new THREE.ShaderMaterial({
    float foam=smoothstep(.66,.82,foamPatch)
              *(1.0-smoothstep(.42,.66,foamBreak));
    water=mix(water,vec3(.78,.96,1.0),foam);
-   gl_FragColor=vec4(water,.52);
+   float glintA=sin(p.x*.62+p.y*.31+t*.72);
+   float glintB=sin(p.x*-.24+p.y*.81-t*.58);
+   float glints=smoothstep(.78,.98,glintA*glintB+n*.22)*.12;
+   water+=vec3(.30,.48,.52)*glints;
+   vec3 viewDir=normalize(cameraPosition-vWorldPosition);
+   float facing=max(dot(viewDir,vec3(0.0,1.0,0.0)),0.0);
+   float fresnel=pow(1.0-facing,3.0);
+   float alpha=.27+fresnel*.34+foam*.16+glints*.12;
+   water=mix(water,vec3(.12,.58,.72),fresnel*.22);
+   gl_FragColor=vec4(water,clamp(alpha,.22,.78));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
  }`,
@@ -120,7 +133,29 @@ sea.rotation.x=-Math.PI/2;
 sea.position.y=-.4;
 sea.receiveShadow=false;
 sea.castShadow=false;
-scene.add(sea);const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshBasicMaterial({color:0x064a68}));deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
+scene.add(sea);
+const deepSeaMat=new THREE.ShaderMaterial({
+ uniforms:{uTime:{value:0}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`uniform float uTime;varying vec2 vUv;
+ float caustic(vec2 p){
+   float a=sin(p.x*2.1+p.y*1.4+uTime*.72);
+   float b=sin(p.x*-1.3+p.y*2.4-uTime*.58);
+   float c=sin((p.x+p.y)*1.7+uTime*.42);
+   float pattern=abs(a+b+c);
+   return pow(clamp(1.0-pattern/3.0,0.0,1.0),7.0);
+ }
+ void main(){
+   vec2 p=vUv*vec2(72.0,72.0);
+   float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;
+   vec3 base=vec3(.012,.105,.16);
+   vec3 lit=vec3(.035,.31,.39);
+   vec3 color=mix(base,lit,clamp(light*.62,0.0,.34));
+   gl_FragColor=vec4(color,1.0);
+ }`,
+ depthWrite:true
+});
+const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
 const raft=new THREE.Group();scene.add(raft);
 let raftMixer=null,raftModel=null;
 const raftLoader=new GLTFLoader();
@@ -596,6 +631,7 @@ function loop(){
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface.
  seaMat.uniforms.uTime.value=time;
+ deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
  updateFishing(dt);
  // Raft and floating loot drift independently of player input.
