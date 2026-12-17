@@ -139,7 +139,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
  const charge=document.querySelector('#toolCharge');
  document.querySelector('#toolChargeFill').style.width='0%';
- document.querySelector('#toolChargeLabel').textContent='POWER 0%';
+ document.querySelector('#toolChargeLabel').textContent='POWER 0% · 3.0m';
  charge.classList.add('visible');
  if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
 });
@@ -241,8 +241,11 @@ function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
  const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw'];
  const name=exact.find(n=>characterActions[n])||names.find(n=>/(hook.*throw|throw.*hook|^throw$|throw|cast)/i.test(n));
- if(name)playCharacterAction(name,.08);
- else console.warn('No hook/throw animation clip found. Available clips:',names);
+ if(name){
+  playCharacterAction(name,.08);
+  const action=characterActions[name];
+  action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;
+ }else console.warn('No hook/throw animation clip found. Available clips:',names);
 }
 const hookTip=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshStandardMaterial({color:0xd9e2e5,metalness:.8,roughness:.3}));
 const hookBarb=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,5,8,Math.PI*1.35),new THREE.MeshStandardMaterial({color:0xd9e2e5,metalness:.8,roughness:.3}));
@@ -267,6 +270,7 @@ function hook(power=0){
  const end=impact||start.clone().addScaledVector(dir,castRange);
  // The throw animation starts on every cast, not only when a target exists.
  hookActive=true;playHookThrowAnimation();hookLine.visible=true;hookTip.visible=true;
+ toast('Hook thrown · '+Math.round(power*100)+'% power · '+castRange.toFixed(1)+'m');
  const duration=THREE.MathUtils.clamp(.22+best/(10+power*13),.24,.9);
  const launchedAt=performance.now();
  function fly(){
@@ -340,7 +344,7 @@ function loop(){
  toolChargePower=THREE.MathUtils.clamp((performance.now()-toolChargeStart)/1000/maxToolCharge,0,1);
  const pct=Math.round(toolChargePower*100);
  document.querySelector('#toolChargeFill').style.width=pct+'%';
- document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'%';
+ document.querySelector('#toolChargeLabel').textContent='POWER '+pct+'% · '+(3+22*toolChargePower).toFixed(1)+'m';
  }
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
