@@ -294,6 +294,7 @@ function hook(power=0){
   updateLine(pos,hand);
   if(t<1){requestAnimationFrame(fly);return;}
   hookTip.position.copy(end);
+  spawnWaterImpact(end.x,end.z,found?0.72:0.42);
   if(!found){
    const retractStart=performance.now(),retractDuration=360;
    function retract(){
@@ -347,6 +348,7 @@ function loop(){
  const input=new THREE.Vector3().addScaledVector(right,ix).addScaledVector(forward,iz);
  if(input.lengthSq()>0)input.normalize();
  const moving=input.lengthSq()>0;
+ if(swimming&&moving){swimRippleTimer-=dt;if(swimRippleTimer<=0){const p=playerWorldPosition();spawnWaterImpact(p.x,p.z,.22);swimRippleTimer=.42;}}else if(!swimming){swimRippleTimer=0;}
  const speed=swimming?(keys.shift?3.0:2.15):(keys.shift?5.0:3.35);
  if(!moving&&!climbingRaft&&hasMouseAim)faceAimDirection();
  if(moving&&!climbingRaft){
@@ -381,6 +383,7 @@ function loop(){
      const uprightYaw=Math.atan2(worldForward.x,worldForward.z);
      scene.attach(player);player.rotation.set(0,uprightYaw,0);
      swimming=true;jumpVelocity=0;player.position.y=waterY;
+     spawnWaterImpact(wp.x,wp.z,1.35);swimRippleTimer=0;
      toast('You hit the water — swim back to the raft');if(characterLoaded)playCharacterAction('Swim');
    }
  }else if(!climbingRaft){
@@ -392,6 +395,7 @@ function loop(){
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface.
  seaMat.uniforms.uTime.value=time;
+ updateWaterEffects(dt);
  // Raft and floating loot drift independently of player input.
  raft.position.addScaledVector(raftDrift,dt);
  // Float the Bego model on the same wave field as the ocean and tilt it to the
