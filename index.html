@@ -276,7 +276,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  e.preventDefault();updateMouseAim(e);faceAimDirection();
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
- if(itemDef(hotbarSlots[activeHotbarIndex])?.fishSpecies){consumeFood(hotbarSlots[activeHotbarIndex]);updateHeldFish();return;}
+ if(itemDef(hotbarSlots[activeHotbarIndex])?.fishSpecies||itemDef(hotbarSlots[activeHotbarIndex])?.category==='food'){consumeFood(hotbarSlots[activeHotbarIndex]);updateHeldFish();return;}
  if(hotbarSlots[activeHotbarIndex]==='fresh_water'){drinkFreshWater('fresh_water');return;}
  if(!activeTool){toast('Chưa chọn công cụ');return;}
  if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
