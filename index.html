@@ -241,7 +241,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();updateHeldFish();return;}
  if(!activeTool){toast('Chưa chọn công cụ');return;}
  if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
- if(activeTool==='axe'){useEquippedTool(0);return;}
+ if(activeTool==='axe'){if(!attackRaftFish())useEquippedTool(0);return;}
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
  const charge=document.querySelector('#toolCharge');
@@ -606,17 +606,56 @@ function castFishingLine(power){
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
  toast('Đang thả câu · '+Math.round(power*100)+'% lực');
 }
-let lastCaughtSpeciesName='Cá biển';
+let lastCaughtSpeciesName='Cá biển',lastCaughtSpeciesId='';
+const hostileMarineIds=new Set(['shark','moray','stingray','puffer','octopus','crab','lobster']);
+const raftFishEnemies=[];
+let playerCombatHealth=100,playerDamageCooldown=0;
+function spawnRaftFishEnemy(visual,speciesId){
+ const root=new THREE.Group(),model=visual.clone(true);root.add(model);
+ model.position.set(0,.16,0);model.rotation.y=Math.PI/2;
+ const localX=(Math.random()-.5)*1.15,localZ=(Math.random()-.5)*1.15;
+ root.position.set(localX,.34,localZ);raft.add(root);
+ const barRoot=new THREE.Group(),barBg=new THREE.Mesh(new THREE.BoxGeometry(.72,.075,.035),new THREE.MeshBasicMaterial({color:0x18252b})),barFill=new THREE.Mesh(new THREE.BoxGeometry(.68,.045,.04),new THREE.MeshBasicMaterial({color:0xe64c4c}));
+ barFill.position.z=.025;barRoot.add(barBg,barFill);barRoot.position.set(0,.85,0);root.add(barRoot);
+ const hp=speciesId==='shark'?5:(speciesId==='octopus'||speciesId==='moray'?4:3);
+ raftFishEnemies.push({root,model,speciesId,hp,maxHp:hp,barFill,phase:Math.random()*6,attack:1.2+Math.random(),jump:0,dead:false});
+ spawnWaterImpact(raft.position.x+localX,raft.position.z+localZ,.8);
+ toast('⚠ '+(marineSpecies.find(x=>x.id===speciesId)?.id==='shark'?'CÁ MẬP':'Sinh vật hung dữ')+' nhảy lên bè! Đánh nó bằng rìu!');
+}
+function attackRaftFish(){
+ if(swimming||!raftFishEnemies.length)return false;
+ const target=raftFishEnemies.find(e=>!e.dead&&Math.hypot(e.root.position.x-player.position.x,e.root.position.z-player.position.z)<1.9);
+ if(!target)return false;
+ target.hp--;target.barFill.scale.x=Math.max(.02,target.hp/target.maxHp);target.barFill.position.x=-(1-target.hp/target.maxHp)*.34;
+ target.root.position.x+=Math.sign(target.root.position.x-player.position.x||1)*.12;
+ spawnWaterImpact(raft.position.x+target.root.position.x,raft.position.z+target.root.position.z,.28);
+ playCharacterAction('Axe_Chop');
+ if(target.hp<=0){target.dead=true;raft.remove(target.root);const i=raftFishEnemies.indexOf(target);if(i>=0)raftFishEnemies.splice(i,1);addItemToInventory('fish',speciesLoot(target.speciesId));toast('Đã hạ gục sinh vật biển! Nhặt được '+speciesLoot(target.speciesId)+' cá.');}
+ else toast('Trúng đòn! Còn '+target.hp+'/'+target.maxHp+' máu');
+ return true;
+}
+function speciesLoot(id){return id==='shark'?3:(id==='octopus'||id==='moray'?2:1);}
+function updateRaftFishEnemies(dt){
+ playerDamageCooldown=Math.max(0,playerDamageCooldown-dt);
+ for(const e of raftFishEnemies){
+  e.phase+=dt;e.attack-=dt;
+  const dx=player.position.x-e.root.position.x,dz=player.position.z-e.root.position.z,d=Math.hypot(dx,dz)||1;
+  if(d>.52){e.root.position.x+=dx/d*.72*dt;e.root.position.z+=dz/d*.72*dt;e.root.rotation.y=Math.atan2(dx,dz);}
+  e.jump=Math.max(0,e.jump-dt*2.4);e.root.position.y=.34+Math.max(0,Math.sin(e.phase*5))*.12+e.jump*.22;
+  e.model.rotation.z=Math.sin(e.phase*8)*.13;
+  if(d<.78&&e.attack<=0&&playerDamageCooldown<=0){e.attack=2.1;playerDamageCooldown=.8;hunger=Math.max(0,hunger-3);thirst=Math.max(0,thirst-2);updateHungerBar();updateThirstBar();toast('Sinh vật biển cắn trúng! Hãy đánh trả!');}
+ }
+}
 function createCaughtFishVisual(){
  let nearestIndex=-1,nearestDistance=7;
  for(let i=0;i<marineEntities.length;i++){const e=marineEntities[i];if(e.spec.bottom||e.spec.id==='jellyfish'||e.spec.id==='starfish')continue;const d=Math.hypot(e.root.position.x-bobber.position.x,e.root.position.z-bobber.position.z);if(d<nearestDistance){nearestDistance=d;nearestIndex=i;}}
  if(nearestIndex>=0){
-  const caught=marineEntities.splice(nearestIndex,1)[0];scene.remove(caught.root);
+  const caught=marineEntities.splice(nearestIndex,1)[0];scene.remove(caught.root);lastCaughtSpeciesId=caught.spec.id;
   const fish=caught.visual.clone(true);fish.position.set(0,-.12,.22);fish.rotation.y=Math.PI/2;bobber.add(fish);
   const names={clownfish:'Cá hề',blue_tang:'Cá đuôi gai xanh',angelfish:'Cá thiên thần',snapper:'Cá hồng',puffer:'Cá nóc',tilapia:'Cá rô phi',shark:'Cá mập',dolphin:'Cá heo',turtle:'Rùa biển',moray:'Lươn biển',octopus:'Bạch tuộc',squid:'Mực',seahorse:'Cá ngựa',stingray:'Cá đuối'};
   lastCaughtSpeciesName=names[caught.spec.id]||'Cá biển';return fish;
  }
- const fish=new THREE.Group();block(fish,0,0,0,.42,.20,.16,0xf0a64f);block(fish,.25,0,0,.18,.30,.055,0xe98243);block(fish,-.12,.055,.085,.045,.045,.018,0x172c35);block(fish,-.12,.055,-.085,.045,.045,.018,0x172c35);block(fish,.02,.105,.015,.18,.035,.035,0xffd58a);fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;lastCaughtSpeciesName='Cá biển';bobber.add(fish);return fish;
+ const fish=new THREE.Group();block(fish,0,0,0,.42,.20,.16,0xf0a64f);block(fish,.25,0,0,.18,.30,.055,0xe98243);block(fish,-.12,.055,.085,.045,.045,.018,0x172c35);block(fish,-.12,.055,-.085,.045,.045,.018,0x172c35);block(fish,.02,.105,.015,.18,.035,.035,0xffd58a);fish.position.set(0,-.08,.24);fish.rotation.y=Math.PI/2;lastCaughtSpeciesName='Cá biển';lastCaughtSpeciesId='';bobber.add(fish);return fish;
 }
 function reelFishing(){
  if(fishingState==='bite'){
@@ -640,7 +679,9 @@ function updateFishing(dt){
   bobber.position.y+=Math.sin(Math.PI*p)*.55;
   if(p>=1){
    if(caughtFishVisual){
-    if(!addItemToInventory('fish',1)){
+    if(hostileMarineIds.has(lastCaughtSpeciesId)){
+     bobber.remove(caughtFishVisual);spawnRaftFishEnemy(caughtFishVisual,lastCaughtSpeciesId);caughtFishVisual=null;
+    }else if(!addItemToInventory('fish',1)){
      fishingState='bite';fishingElapsed=0;bobber.visible=true;
      toast('Túi đồ đã đầy — hãy dọn chỗ rồi nhấn chuột trái để kéo cá lên');return;
     }
@@ -821,7 +862,7 @@ function updateMarineEcosystem(dt){
 let seaFrame=0;
 const clock=new THREE.Clock();let time=0;
 function loop(){
- requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateMarineEcosystem(dt);
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateMarineEcosystem(dt);updateRaftFishEnemies(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
