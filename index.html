@@ -119,7 +119,7 @@ function selectTool(tool){activeTool=tool;document.querySelectorAll('.tool-slot'
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(k==='1')selectTool('hook');if(k==='2')selectTool('axe');if(k==='3')selectTool('rod');if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-function interact(){if(swimming){tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
+function interact(){if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Axe equipped: find a tree to chop');return;}if(activeTool==='rod'){toast('Fishing rod equipped: find a fishing spot');return;}}
 function updateMouseAim(event){
  const rect=renderer.domElement.getBoundingClientRect();
  mouseNdc.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -243,7 +243,7 @@ function movePlayerWorld(dx,dz){
  if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
 }
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;saveInventory();renderInventory();toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
-function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
+function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtItem)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('No debris in reach');return false}addToInventory(found);return true}
 function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
  const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw_Hook_Item','HookThrowing','Throw'];
@@ -579,15 +579,19 @@ function loop(){
  const pp=playerWorldPosition();
  const raftDistance=Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z);
  const nearRaft=swimming&&raftDistance<=2.6;
- document.querySelector('#actionE').classList.toggle('visible',nearRaft);
+ let nearbyLoot=null,nearbyLootDistance=2.7;
+ if(swimming){for(const it of items){if(it===hookCaughtItem)continue;const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearbyLootDistance){nearbyLoot=it;nearbyLootDistance=d;}}}
+ const canCollectNearby=swimming&&!!nearbyLoot;
+ document.querySelector('#actionE').classList.toggle('visible',nearRaft||canCollectNearby);
  const prompt=document.querySelector('#interactionPrompt');
  let promptText='';
  if(!inventoryOpen&&!climbingRaft){
-  if(nearRaft)promptText='Leo lên bè';
+  if(canCollectNearby)promptText='Collect '+nearbyLoot.t[0];
+  else if(nearRaft)promptText='Climb onto raft';
   else if(!swimming&&activeTool==='hook'){
    let nearest=null,nearestDistance=2.7;
-   for(const it of items){const d=it.g.position.distanceTo(pp);if(d<nearestDistance){nearest=it;nearestDistance=d;}}
-   if(nearest)promptText='Thu thập '+nearest.t[0];
+   for(const it of items){const d=Math.hypot(it.g.position.x-pp.x,it.g.position.z-pp.z);if(d<nearestDistance){nearest=it;nearestDistance=d;}}
+   if(nearest)promptText='Collect '+nearest.t[0];
   }
  }
  if(promptText){
