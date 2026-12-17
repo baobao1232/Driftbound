@@ -1,0 +1,11 @@
+/* Driftbound Inventory modular skin. Replace files in assets/ without editing gameplay. */
+.inv-window{background:#092b40;border:16px solid transparent;border-image-source:url("./assets/panel.svg");border-image-slice:16 fill;border-image-width:16px;border-image-repeat:stretch;border-radius:0;box-shadow:0 18px 70px #00121dcc}
+.inv-slot{border:7px solid transparent;border-image-source:url("./assets/slot.svg");border-image-slice:8 fill;border-image-width:7px;border-image-repeat:stretch;border-radius:0;background:transparent}
+.inv-slot:hover{border-image-source:url("./assets/slot-selected.svg");background:transparent}
+.inv-slot.selected{border:7px solid transparent;border-image-source:url("./assets/slot-selected.svg");border-image-slice:8 fill;border-image-width:7px;border-image-repeat:stretch;background:transparent}
+.inv-tab{border:7px solid transparent;border-image-source:url("./assets/tab.svg");border-image-slice:8 fill;border-image-width:7px;border-image-repeat:stretch;border-radius:0;background:transparent}
+.inv-tab.active{border-image-source:url("./assets/tab-active.svg");background:transparent}
+.inv-detail{border:12px solid transparent;border-image-source:url("./assets/detail-panel.svg");border-image-slice:12 fill;border-image-width:12px;border-image-repeat:stretch;border-radius:0;background:transparent}
+.inv-close{background:transparent url("./assets/close.svg") center/100% 100% no-repeat;border:0;border-radius:0;color:transparent;font-size:0}
+.inv-slot .inv-icon{width:42px;height:42px;object-fit:contain;display:block}
+.inv-detail-icon{width:68px;height:68px;object-fit:contain;display:block;margin:8px 0}
