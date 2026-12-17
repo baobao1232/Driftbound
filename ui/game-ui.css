@@ -1,0 +1,27 @@
+/* Driftbound complete in-game UI skin. All artwork is replaceable PNGs in ./assets/. */
+.hud{background:url("./assets/hud-panel.png") center/100% 100% no-repeat;padding:12px 16px;top:12px;left:14px;right:14px}
+.brand{text-shadow:2px 2px #17475a}
+.day,.panel{background:url("./assets/hud-panel.png") center/100% 100% no-repeat;border:0;border-radius:0;backdrop-filter:none}
+.day{display:flex;align-items:center;gap:8px}
+.stats{background:url("./assets/stats-panel.png") center/100% 100% no-repeat;padding:14px 16px}
+.stats .stat-label{display:flex;align-items:center;gap:7px;margin:7px 0 2px}
+.ui-icon{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+.bar{height:12px;background:url("./assets/bar-track.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:2px;margin:5px 0 12px}
+.bar i{height:8px;border-radius:0;background-size:100% 100%;image-rendering:pixelated}
+.stats .bar:nth-of-type(1) i{background-image:url("./assets/bar-health.png")!important}
+.stats .bar:nth-of-type(2) i{background-image:url("./assets/bar-hunger.png")!important}
+.stats .bar:nth-of-type(3) i{background-image:url("./assets/bar-thirst.png")!important}
+.inventory{background:url("./assets/hotbar-panel.png") center/100% 100% no-repeat;padding:10px 12px;border:0;border-radius:0;gap:6px}
+.slot{background:url("./assets/slot.png") center/100% 100% no-repeat;border:0;border-radius:0;width:52px;height:52px}
+.slot.tool-slot.active{background-image:url("./assets/slot-active.png");border:0}
+.slot .ui-icon{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.slot small{color:#fff;text-shadow:1px 1px #092b40}
+.help{background:url("./assets/help-panel.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:13px 16px;color:#d3eaf0}
+.toast{background:url("./assets/toast-panel.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:13px 22px;min-width:190px;text-align:center}
+.tool-charge{background:url("./assets/charge-panel.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:10px 13px;width:210px}
+.tool-charge-track{height:10px;background:url("./assets/bar-track.png") center/100% 100% no-repeat;border-radius:0;padding:1px}
+.tool-charge-fill{background:#eab35d url("./assets/bar-hunger.png") center/100% 100% no-repeat;border-radius:0}
+.action-e{background:url("./assets/action-button.png") center/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none}
+.action-e:active{background-image:url("./assets/action-button-active.png")}
+.inv-overlay{background:url("./assets/overlay-dim.png") center/100% 100% repeat}
+@media(max-width:650px){.hud{top:6px;left:6px;right:6px}.stats{top:72px;left:8px}.inventory{bottom:8px;gap:3px;padding:7px}.slot{width:42px;height:44px}.slot .ui-icon{width:30px;height:30px}.help{display:none}}
