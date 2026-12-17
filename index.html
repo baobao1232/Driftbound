@@ -137,7 +137,10 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(activeTool==='axe'){useEquippedTool(0);return;}
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
- document.querySelector('#toolCharge').classList.add('visible');
+ const charge=document.querySelector('#toolCharge');
+ document.querySelector('#toolChargeFill').style.width='0%';
+ document.querySelector('#toolChargeLabel').textContent='POWER 0%';
+ charge.classList.add('visible');
  if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
 });
 function releaseToolCharge(){
@@ -234,31 +237,78 @@ function movePlayerWorld(dx,dz){
 }
 function addToInventory(found){scene.remove(found.g);solidObjects.splice(solidObjects.indexOf(found.g),1);items.splice(items.indexOf(found),1);if(found.t[0]==='Driftwood')wood++;else if(found.t[0]==='Plastic bottle')plastic++;else barrel++;document.querySelector('#wood').textContent=wood;document.querySelector('#plastic').textContent=plastic;document.querySelector('#barrel').textContent=barrel;toast('Collected '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(){const pp=playerWorldPosition();let found=null,d=2.7;for(const it of items){const q=it.g.position.distanceTo(pp);if(q<d){d=q;found=it}}if(!found){toast('No debris in reach');return}addToInventory(found)}
+function playHookThrowAnimation(){
+ const names=Object.keys(characterActions);
+ const exact=['Hook_Throw','Throw_Hook','HookThrow','Throw'];
+ const name=exact.find(n=>characterActions[n])||names.find(n=>/(hook.*throw|throw.*hook|^throw$|throw|cast)/i.test(n));
+ if(name)playCharacterAction(name,.08);
+ else console.warn('No hook/throw animation clip found. Available clips:',names);
+}
+const hookTip=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshStandardMaterial({color:0xd9e2e5,metalness:.8,roughness:.3}));
+const hookBarb=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,5,8,Math.PI*1.35),new THREE.MeshStandardMaterial({color:0xd9e2e5,metalness:.8,roughness:.3}));
+hookBarb.rotation.x=Math.PI/2;hookTip.add(hookBarb);hookTip.visible=false;scene.add(hookTip);
 function hook(power=0){
  if(activeTool!=='hook'){toast('Equip the hook first (1)');return;}
  if(hookActive)return;
  const castRange=3+22*power;
- const pp=playerWorldPosition();let found=null,best=castRange;
+ const start=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+ const dir=aimDirection.clone();if(dir.lengthSq()<.001)dir.set(0,0,1);
+ dir.normalize();
+ let found=null,best=castRange,impact=null;
  for(const it of items){
-  const delta=it.g.position.clone().sub(pp),distance=delta.length();
-  delta.y=0;if(distance>best||delta.lengthSq()<.001)continue;
-  delta.normalize();
-  if(delta.dot(aimDirection)<.78)continue;
-  best=distance;found=it;
+  const delta=it.g.position.clone().sub(start);
+  const along=delta.dot(dir);
+  if(along<.35||along>castRange)continue;
+  const closest=start.clone().addScaledVector(dir,along);
+  const lateral=it.g.position.distanceTo(closest);
+  if(lateral>1.05||along>=best)continue;
+  best=along;found=it;impact=it.g.position.clone().add(new THREE.Vector3(0,.2,0));
  }
- if(!found){toast('Hook cast · '+Math.round(power*100)+'% power · '+castRange.toFixed(1)+'m range');return;}
- hookActive=true;playCharacterAction('Hook_Throw');hookLine.visible=true;
- const from=found.g.position.clone(),to=pp.clone();let p=0;
- function pull(){
-  p=Math.min(1,p+.055);found.g.position.lerpVectors(from,to,p);
+ const end=impact||start.clone().addScaledVector(dir,castRange);
+ // The throw animation starts on every cast, not only when a target exists.
+ hookActive=true;playHookThrowAnimation();hookLine.visible=true;hookTip.visible=true;
+ const duration=THREE.MathUtils.clamp(.22+best/(10+power*13),.24,.9);
+ const launchedAt=performance.now();
+ function fly(){
+  if(!hookActive)return;
+  const t=THREE.MathUtils.clamp((performance.now()-launchedAt)/(duration*1000),0,1);
+  const pos=start.clone().lerp(end,t);
+  pos.y+=Math.sin(Math.PI*t)*Math.min(1.7,.35+best*.045);
+  hookTip.position.copy(pos);
   const hand=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
-  const target=found.g.position.clone().add(new THREE.Vector3(0,.25,0));
-  const mid=hand.clone().lerp(target,.5);mid.y+=.6;
-  hookLine.geometry.setFromPoints([hand,mid,target]);
-  if(p<1)requestAnimationFrame(pull);
-  else{hookLine.visible=false;hookActive=false;addToInventory(found);playCharacterAction('Idle');}
+  const mid=hand.clone().lerp(pos,.5);mid.y+=.28;
+  hookLine.geometry.setFromPoints([hand,mid,pos]);
+  if(t<1){requestAnimationFrame(fly);return;}
+  if(!found){
+   const retractStart=performance.now(),retractDuration=260;
+   function retract(){
+    const q=THREE.MathUtils.clamp((performance.now()-retractStart)/retractDuration,0,1);
+    const handNow=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+    hookTip.position.lerpVectors(end,handNow,q);
+    const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.2;
+    hookLine.geometry.setFromPoints([handNow,middle,hookTip.position]);
+    if(q<1)requestAnimationFrame(retract);
+    else{hookTip.visible=false;hookLine.visible=false;hookActive=false;if(characterLoaded)playCharacterAction('Idle');}
+   }
+   retract();return;
+  }
+  // Only begin reeling after the hook has physically reached the item.
+  const pullStart=performance.now(),pullDuration=520;
+  const itemStart=found.g.position.clone();
+  function reel(){
+   const q=THREE.MathUtils.clamp((performance.now()-pullStart)/pullDuration,0,1);
+   const handNow=playerWorldPosition().add(new THREE.Vector3(0,1.15,0));
+   const itemPos=itemStart.clone().lerp(handNow,q);
+   found.g.position.copy(itemPos);
+   hookTip.position.copy(itemPos).add(new THREE.Vector3(0,.2,0));
+   const middle=handNow.clone().lerp(hookTip.position,.5);middle.y+=.55;
+   hookLine.geometry.setFromPoints([handNow,middle,hookTip.position]);
+   if(q<1)requestAnimationFrame(reel);
+   else{hookTip.visible=false;hookLine.visible=false;hookActive=false;addToInventory(found);if(characterLoaded)playCharacterAction('Idle');}
+  }
+  reel();
  }
- pull();
+ fly();
 }
 function waveHeightAtLocal(x,z,t){return Math.sin(x*.11+z*.045+t*.42)*.34+Math.sin(-x*.075+z*.15-t*.31)*.23+Math.sin(x*.31+z*.23+t*.68)*.12+Math.sin(-x*.27+z*.36-t*.57)*.075+Math.sin(x*.78+z*.53+t*1.05)*.035;}
 function waterHeightAt(worldX,worldZ,t){return sea.position.y+waveHeightAtLocal(worldX-sea.position.x,worldZ-sea.position.z,t);}
