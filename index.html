@@ -781,23 +781,76 @@ document.querySelector('#inventoryClose').addEventListener('click',()=>toggleInv
 addEventListener('keydown',e=>{if(e.key==='Escape'&&storageOpen){closeStorage();return;}if(e.key==='Escape'&&inventoryOpen){toggleInventory(false);return;}if(e.key==='Tab'||(e.key.toLowerCase()==='i'&&!e.repeat)){e.preventDefault();if(storageOpen)return;if(inventoryOpen){toggleInventory(false);return;}openInventoryMode('inventory');toggleInventory(true);return;}if(e.key.toLowerCase()==='c'&&!e.repeat){if(!inventoryOpen)toggleInventory(true);openInventoryMode('craft');return;}if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();return;}});
 function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),1200)}
 function playerWorldPosition(){const p=new THREE.Vector3();player.getWorldPosition(p);return p}
+function objectLocalBounds(object){
+ object.updateMatrixWorld(true);
+ const worldBox=new THREE.Box3().setFromObject(object),localBox=new THREE.Box3();
+ if(worldBox.isEmpty())return localBox;
+ for(let ix=0;ix<2;ix++)for(let iy=0;iy<2;iy++)for(let iz=0;iz<2;iz++){
+  const point=new THREE.Vector3(ix?worldBox.max.x:worldBox.min.x,iy?worldBox.max.y:worldBox.min.y,iz?worldBox.max.z:worldBox.min.z);
+  object.worldToLocal(point);localBox.expandByPoint(point);
+ }
+ return localBox;
+}
+function stairSurfaceYAtWorld(x,z){
+ let best=null,bestDistance=Infinity;
+ for(const object of solidObjects){
+  if(!object.visible||object.userData.buildId!=='raft_stairs')continue;
+  const local=object.worldToLocal(new THREE.Vector3(x,playerWorldPosition().y,z));
+  const bounds=object.userData.stairLocalBounds||(object.userData.stairLocalBounds=objectLocalBounds(object));
+  const width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z,height=bounds.max.y-bounds.min.y;
+  if(width<=.01||depth<=.01||height<=.01)continue;
+  const margin=.12;
+  if(local.x<bounds.min.x-margin||local.x>bounds.max.x+margin||local.z<bounds.min.z-margin||local.z>bounds.max.z+margin)continue;
+  // Treat the stair treads as a continuous walkable ramp so the survivor
+  // rises with the steps instead of colliding with the whole stair volume.
+  let axis='z',direction=1;
+  const samples=[];
+  object.traverse(mesh=>{
+   if(!mesh.isMesh||!mesh.visible)return;
+   mesh.geometry.computeBoundingBox?.();
+   if(!mesh.geometry.boundingBox)return;
+   const b=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+   const c=b.getCenter(new THREE.Vector3());object.worldToLocal(c);samples.push(c);
+  });
+  if(samples.length>1){
+   const corr=(key)=>{const mx=samples.reduce((a,p)=>a+p[key],0)/samples.length,my=samples.reduce((a,p)=>a+p.y,0)/samples.length;let n=0,d=0;for(const p of samples){n+=(p[key]-mx)*(p.y-my);d+=(p[key]-mx)**2;}return d? n/d:0;};
+   const sx=corr('x'),sz=corr('z');if(Math.abs(sx)>Math.abs(sz)){axis='x';direction=Math.sign(sx)||1;}else direction=Math.sign(sz)||1;
+  }
+  const min=axis==='x'?bounds.min.x:bounds.min.z,max=axis==='x'?bounds.max.x:bounds.max.z;
+  let t=THREE.MathUtils.clamp(((axis==='x'?local.x:local.z)-min)/(max-min),0,1);
+  if(direction<0)t=1-t;
+  const localY=bounds.min.y+height*t;
+  const surface=object.localToWorld(new THREE.Vector3(local.x,localY,local.z)).y;
+  const distance=Math.abs(surface-playerWorldPosition().y);
+  if(distance<bestDistance+.001){best=surface;bestDistance=distance;}
+ }
+ return best;
+}
 function blockedAt(x,z){
  const p=playerWorldPosition(),radius=.28,bodyBottom=p.y+.06,bodyTop=p.y+1.62;
- const probe=new THREE.Vector3(x,p.y,z);
  for(const object of solidObjects){
   if(!object.visible)continue;
-  // The deck itself supports the survivor; it must not behave like a wall while walking.
   if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
   const buildId=object.userData.buildId;
-  // Stairs and door openings are traversable structures. Their GLBs use broad
-  // combined bounds which incorrectly filled the entire stair/door volume.
-  if(buildId==='raft_stairs'||buildId==='raft_doorway')continue;
-  let blocked=false;
   object.updateMatrixWorld(true);
+  if(buildId==='raft_stairs'){
+   // The stair body is walkable; its height is handled by stairSurfaceYAtWorld().
+   continue;
+  }
+  if(buildId==='raft_doorway'){
+   // Keep only the two solid wall jambs. The center doorway stays open.
+   const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   const b=object.userData.doorLocalBounds||(object.userData.doorLocalBounds=objectLocalBounds(object));
+   const width=b.max.x-b.min.x,depth=b.max.z-b.min.z;
+   if(p.y+1.62<=object.position.y+b.min.y||p.y>=object.position.y+b.max.y)continue;
+   const inWall=Math.abs(local.z)<depth/2+radius;
+   const inJamb=Math.abs(local.x)>width*.22-radius&&Math.abs(local.x)<width/2+radius;
+   if(inWall&&inJamb)return true;
+   continue;
+  }
+  let blocked=false;
   object.traverse(mesh=>{
    if(blocked||!mesh.isMesh||!mesh.visible)return;
-   // Test each actual mesh instead of the single bounding box around the whole GLB.
-   // This preserves gaps between separate frame pieces and stair components.
    const box=new THREE.Box3().setFromObject(mesh);
    if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
    if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)blocked=true;
@@ -807,11 +860,16 @@ function blockedAt(x,z){
  return false;
 }
 function movePlayerWorld(dx,dz){
- const world=playerWorldPosition();
- const parent=player.parent;
- if(!blockedAt(world.x+dx,world.z)){const p=new THREE.Vector3(world.x+dx,world.y,world.z);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
+ const world=playerWorldPosition(),parent=player.parent;
+ if(!blockedAt(world.x+dx,world.z)){
+  const p=new THREE.Vector3(world.x+dx,world.y,world.z);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;
+  const stairY=stairSurfaceYAtWorld(world.x+dx,world.z);if(stairY!==null){const q=new THREE.Vector3(world.x+dx,stairY,world.z);parent.worldToLocal(q);player.position.y=q.y;}
+ }
  const after=playerWorldPosition();
- if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
+ if(!blockedAt(after.x,after.z+dz)){
+  const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;
+  const stairY=stairSurfaceYAtWorld(after.x,after.z+dz);if(stairY!==null){const q=new THREE.Vector3(after.x,stairY,after.z+dz);parent.worldToLocal(q);player.position.y=q.y;}
+ }
 }
 function addToInventory(found){const id=found.t[0]==='Gỗ trôi'?'driftwood':found.t[0]==='Chai nhựa'?'plastic':'barrel';if(!addItemToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Đã nhặt '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtItem)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('Không có vật phẩm nào trong tầm với');return false}addToInventory(found);return true}
