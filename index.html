@@ -1884,6 +1884,8 @@ function loop(){
    raft.updateMatrixWorld(true);
    const playerRaftLocal=raft.worldToLocal(playerWorld.clone());
    const onDeck=isRaftDeckLocal(playerRaftLocal.x,playerRaftLocal.z);
+   const stairSupport=stairSurfaceYAtWorld(playerWorld.x,playerWorld.z);
+   const deckSupportY=stairSupport===null?.325:raft.worldToLocal(new THREE.Vector3(playerWorld.x,stairSupport,playerWorld.z)).y;
    // Waves may move the water through the character visually, but a grounded
    // survivor inside the deck footprint is still standing on solid raft.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
@@ -1891,13 +1893,13 @@ function loop(){
    const airborne=jumpVelocity!==0||player.position.y>.36;
    if(onDeck&&!airborne){
      if(player.parent!==raft)raft.attach(player);
-     player.position.y=.325;
+     player.position.y=deckSupportY;
      jumpVelocity=0;
    }else if(airborne||unsupported){
      jumpVelocity-=11.5*dt;
      player.position.y+=jumpVelocity*dt;
-     if(onDeck&&player.position.y<=.325){
-       player.position.y=.325;
+     if(onDeck&&player.position.y<=deckSupportY){
+       player.position.y=deckSupportY;
        jumpVelocity=0;
      }
    }
