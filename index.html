@@ -288,15 +288,15 @@ function spawn(x,z,i){
 }
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
-const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',inventoryPage=0,selectedInventoryItem='driftwood';
+const keys={};let activeTool=null,swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',inventoryPage=0,selectedInventoryItem='driftwood';
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
 let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
-let hotbarSlots=['hook','axe','rod','driftwood','plastic','barrel','fish'];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
+let hotbarSlots=['axe','driftwood','plastic','barrel','fish',null,null];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
 function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Đã trang bị: '+tool.toUpperCase());}
-function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
+function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'&&id==='axe'){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
 function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
 function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)return;root.querySelectorAll('.hotbar-slot').forEach((slot,index)=>{const id=hotbarSlots[index],item=inventoryItems.find(it=>it.id===id);slot.classList.toggle('active',index===activeHotbarIndex);slot.classList.toggle('tool-slot',!!item&&item.category==='tools');slot.dataset.itemId=id||'';slot.title=item?item.name+' · '+(item.category==='tools'?'Công cụ':'Vật phẩm'):'Ô nhanh trống';slot.setAttribute('aria-label','Ô nhanh '+(index+1)+(item?' — '+item.name:' — Trống'));slot.innerHTML=(item?itemVisualMarkup(item,'ui-icon'):'<span class="hotbar-empty">—</span>')+'<small>'+(index+1)+'</small>'+(item&&item.category!=='tools'?'<span class="hotbar-count">'+inventoryCount(id)+'</span>':'');slot.draggable=!!item;slot.ondragstart=e=>{if(!item){e.preventDefault();return;}e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy';};slot.ondragover=e=>{e.preventDefault();slot.classList.add('drop-target')};slot.ondragleave=()=>slot.classList.remove('drop-target');slot.ondrop=e=>{e.preventDefault();slot.classList.remove('drop-target');assignHotbarItem(e.dataTransfer.getData('text/plain'),index)};slot.onclick=()=>selectHotbarSlot(index);slot.oncontextmenu=e=>e.preventDefault();});bindItemModelThumbnails(root);updateHeldFish();}
 let buildMenuOpen=false,buildSelection=null,buildGhost=null,buildGhostValid=false,buildRotation=0,buildLoaded=new Map();
@@ -304,7 +304,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(buildMenuOpen){if(k==='escape')closeBuildMenu();return;}if(buildSelection&&k==='escape'){clearBuildGhost();return;}if(buildSelection&&k==='r'){buildRotation+=Math.PI/2;return;}if(k==='b'&&!inventoryOpen){e.preventDefault();openBuildMenu();return;}if(storageOpen){if(e.key==='Escape')closeStorage();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();return;}if(inventoryOpen){if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]){if(/^[1-7]$/.test(k))selectHotbarSlot(Number(k)-1);if(k==='e')interact();if(e.code==='Space')jumpOrSwim();}keys[k]=true;});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#actionE').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
-function interact(){if(storageOpen)return;if(!swimming&&nearWaterPurifier()){useWaterPurifier();return;}if(!swimming&&nearStorageChest()){openStorage();return;}if(!swimming&&nearCraftingTable()){toggleInventory(true);openInventoryMode('craft');return;}if(swimming){if(collect(2.7,true))return;tryClimbRaft();return;}if(collectRaftFishLoot())return;if(nearCookingStation()){if(stationCook?.ready){collectCookedFood();return;}if(stationCook){toast('Món ăn vẫn đang nấu');return;}toggleInventory(true);openInventoryMode('cook');return;}if(activeTool==='hook'){collect();return;}if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}if(activeTool==='rod'){toast('Đã chọn cần câu: tìm chỗ câu cá');return;}}
+function interact(){if(storageOpen)return;if(!swimming&&nearWaterPurifier()){useWaterPurifier();return;}if(!swimming&&nearStorageChest()){openStorage();return;}if(!swimming&&nearCraftingTable()){toggleInventory(true);openInventoryMode('craft');return;}if(swimming){collect(3.2,true);return;}if(collectRaftFishLoot())return;if(nearCookingStation()){if(stationCook?.ready){collectCookedFood();return;}if(stationCook){toast('Món ăn vẫn đang nấu');return;}toggleInventory(true);openInventoryMode('cook');return;}if(collect())return;if(activeTool==='axe'){toast('Đã chọn rìu: tìm cây để chặt');return;}}
 function updateMouseAim(event){
  const rect=renderer.domElement.getBoundingClientRect();
  mouseNdc.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -326,8 +326,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
  if(itemDef(hotbarSlots[activeHotbarIndex])?.fishSpecies||itemDef(hotbarSlots[activeHotbarIndex])?.category==='food'){consumeFood(hotbarSlots[activeHotbarIndex]);updateHeldFish();return;}
  if(hotbarSlots[activeHotbarIndex]==='fresh_water'){drinkFreshWater('fresh_water');return;}
- if(!activeTool){toast('Chưa chọn công cụ');return;}
- if(activeTool==='rod'&&fishingState!=='idle'){reelFishing();return;}
+ if(swimming)return;if(activeTool!=='axe'){toast('Chỉ có thể sử dụng công cụ trên bè');return;}
+ 
  if(activeTool==='axe'){if(!attackRaftFish())useEquippedTool(0);return;}
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
@@ -354,9 +354,9 @@ function faceAimDirection(){
 }
 function useEquippedTool(power=0){
  if(swimming&&activeTool==='axe'){toast('Không thể chặt cây khi đang bơi');return;}
- if(activeTool==='hook'){hook(power);return;}
+ 
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Vung rìu — hướng chuột vào cây');return;}
- if(activeTool==='rod'){castFishingLine(power);return;}
+ 
  if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=isRaftDeckLocal(player.position.x,player.position.z);if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
