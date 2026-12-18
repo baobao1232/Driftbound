@@ -221,8 +221,10 @@ function setCookingDishVisual(itemId){
 const raftLoader=new GLTFLoader();
 raftLoader.load('./assets/bego.glb',gltf=>{
  raftModel=gltf.scene;
+ raftModel.userData.isRaftDeckCollider=true;
  raftModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  raft.add(raftModel);
+ if(!solidObjects.includes(raftModel))solidObjects.push(raftModel);
  raftModel.updateMatrixWorld(true);
  resolveRaftModelReady(raftModel);
  if(gltf.animations.length){
@@ -656,6 +658,8 @@ function blockedAt(x,z){
  const p=playerWorldPosition();
  for(const object of solidObjects){
   if(!object.visible)continue;
+  // Deck collision blocks swimmers, but must not block the survivor walking on that same deck.
+  if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
   const box=new THREE.Box3().setFromObject(object);
   const radius=.30;
   if(p.y+1.65<box.min.y||p.y+.05>box.max.y)continue;
@@ -1421,6 +1425,8 @@ function registerPlacedBuild(model,save=true){
   clearRaftUnionFoam();
   const fp=getBuildFootprint(model,model.rotation.y);
   model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
+  model.userData.isRaftDeckCollider=true;
+  if(!solidObjects.includes(model))solidObjects.push(model);
   for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
  }else{
   reserveBuildCells(model);
@@ -1583,6 +1589,8 @@ function loadRaftBuild(){
      clearRaftUnionFoam();
      const fp=getBuildFootprint(model,model.rotation.y);
      model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
+     model.userData.isRaftDeckCollider=true;
+     if(!solidObjects.includes(model))solidObjects.push(model);
      for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
      updateShallowRadius();
     }else reserveBuildCells(model);
