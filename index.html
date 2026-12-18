@@ -90,9 +90,11 @@ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:tr
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uShallow:{value:2.6}},
+ uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uShallow:{value:2.6},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;
+ uniform int uLootCount;
+ uniform vec4 uLoot[16];
  varying vec2 vSeaPos;
  varying float vHeight;
  varying vec3 vWorldPosition;
@@ -107,7 +109,20 @@ const seaMat=new THREE.ShaderMaterial({
  void main(){
    vSeaPos=position.xy;
    vec3 p=position;
-   p.z += wave(position.xy,uTime);
+   float surfaceDisturbance=0.0;
+   for(int i=0;i<16;i++){
+     if(i>=uLootCount)break;
+     vec4 loot=uLoot[i];
+     vec2 delta=position.xy-loot.xy;
+     float dist=length(delta);
+     float speed=length(loot.zw);
+     float ripple=sin(dist*7.2-uTime*(3.2+speed*.8))*exp(-dist*1.05);
+     float wakeAxis=dot(delta,normalize(loot.zw+vec2(.0001)));
+     float wakeSide=abs(delta.x*(-loot.w)+delta.y*loot.z)/(speed+.0001);
+     float wake=sin(wakeAxis*5.0-uTime*2.8)*exp(-max(wakeAxis,0.0)*.42)*exp(-wakeSide*1.15);
+     surfaceDisturbance+=ripple*.045+wake*.018;
+   }
+   p.z += wave(position.xy,uTime)+surfaceDisturbance;
    vHeight=p.z;
    vec4 worldPosition=modelMatrix*vec4(p,1.0);
    vWorldPosition=worldPosition.xyz;
@@ -115,6 +130,8 @@ const seaMat=new THREE.ShaderMaterial({
  }`,
  fragmentShader:`
  uniform float uTime;
+ uniform int uLootCount;
+ uniform vec4 uLoot[16];
  uniform vec2 uRaft;
  uniform float uShallow;
  varying vec2 vSeaPos;
@@ -138,6 +155,21 @@ const seaMat=new THREE.ShaderMaterial({
    float n2=noise(p*.85+vec2(-t*.050,t*.040));
    vec3 water=mix(deep,mid,clamp(.55+.20*swell+.25*n,0.0,1.0));
    water=mix(water,light,smoothstep(.50,.90,n)*.35+smoothstep(.2,1.0,swell)*.10);
+   float lootFoam=0.0;
+   for(int i=0;i<16;i++){
+     if(i>=uLootCount)break;
+     vec4 loot=uLoot[i];
+     vec2 delta=p-loot.xy;
+     float dist=length(delta);
+     float speed=length(loot.zw);
+     float crest=sin(dist*7.2-t*(3.2+speed*.8));
+     float ring=exp(-abs(crest)*5.5)*exp(-dist*.95);
+     float axis=dot(delta,normalize(loot.zw+vec2(.0001)));
+     float side=abs(delta.x*(-loot.w)+delta.y*loot.z)/(speed+.0001);
+     float wake=exp(-max(axis,0.0)*.48)*exp(-side*1.25)*smoothstep(.08,.55,speed);
+     lootFoam=max(lootFoam,ring*.34+wake*.13);
+   }
+   water=mix(water,vec3(.55,.91,.94),clamp(lootFoam,0.0,.38));
    float d=length(vWorldPosition.xz-uRaft);
    float shallow=1.0-smoothstep(uShallow*.6,uShallow+3.5,d);
    float caustic=pow(max(0.0,sin(p.x*2.3+p.y*1.7+t*.9)*sin(p.x*-1.6+p.y*2.4-t*.7)),3.0);
@@ -663,7 +695,7 @@ function movePlayerWorld(dx,dz){
  const after=playerWorldPosition();
  if(!blockedAt(after.x,after.z+dz)){const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;}
 }
-function addToInventory(found){const id=found.t[0]==='Gỗ trôi'?'driftwood':found.t[0]==='Chai nhựa'?'plastic':'barrel';if(!addItemToInventory(id,1))return;disposeFloatingItemFlow(found);scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Đã nhặt '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
+function addToInventory(found){const id=found.t[0]==='Gỗ trôi'?'driftwood':found.t[0]==='Chai nhựa'?'plastic':'barrel';if(!addItemToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Đã nhặt '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
 function collect(maxDistance=2.7,quiet=false){const pp=playerWorldPosition();let found=null,d=maxDistance;for(const it of items){if(it===hookCaughtItem)continue;const dx=it.g.position.x-pp.x,dz=it.g.position.z-pp.z,q=Math.hypot(dx,dz);if(q<d){d=q;found=it}}if(!found){if(!quiet)toast('Không có vật phẩm nào trong tầm với');return false}addToInventory(found);return true}
 function playHookThrowAnimation(){
  const names=Object.keys(characterActions);
@@ -1067,45 +1099,6 @@ function updateRaftContactFoam(dt=0){
   mesh.material.opacity=.48+.24*(.5+.5*Math.sin(time*1.1+phase));
  }
 }
-function ensureFloatingItemFlow(it){
- if(it.flowGroup)return;
- it.g.updateMatrixWorld(true);
- const box=new THREE.Box3().setFromObject(it.g),size=box.getSize(new THREE.Vector3());
- const halfX=Math.max(.28,size.x*.5+.12),halfZ=Math.max(.28,size.z*.5+.12);
- const group=new THREE.Group();it.g.add(group);
- const streams=[];
- for(let i=0;i<4;i++){
-  const mat=new THREE.MeshBasicMaterial({color:i%2?0xa8f2ff:0xe3fcff,transparent:true,opacity:.58,depthWrite:false,side:THREE.DoubleSide});
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.075,.42),mat);
-  mesh.rotation.x=-Math.PI/2;mesh.renderOrder=6;group.add(mesh);
-  streams.push({mesh,mat,phase:i*.25});
- }
- it.flowGroup=group;it.flowStreams=streams;it.flowHalfX=halfX;it.flowHalfZ=halfZ;
-}
-function updateFloatingItemFlow(it){
- ensureFloatingItemFlow(it);
- const hx=it.flowHalfX,hz=it.flowHalfZ,perimeter=4*(hx+hz);
- const flowSpeed=.22+Math.min(.16,Math.hypot(it.vx,it.vz)*.035);
- for(const stream of it.flowStreams){
-  const u=(time*flowSpeed+stream.phase)%1,d=u*perimeter;
-  let x=0,z=0,tx=0,tz=0;
-  if(d<2*hz){x=hx;z=-hz+d;tx=0;tz=1;}
-  else if(d<2*hz+2*hx){const q=d-2*hz;x=hx-q;z=hz;tx=-1;tz=0;}
-  else if(d<4*hz+2*hx){const q=d-(2*hz+2*hx);x=-hx;z=hz-q;tx=0;tz=-1;}
-  else{const q=d-(4*hz+2*hx);x=-hx+q;z=-hz;tx=1;tz=0;}
-  const world=it.g.localToWorld(new THREE.Vector3(x,0,z));
-  const surface=waterHeightAt(world.x,world.z,time);
-  stream.mesh.position.set(x,surface-it.g.position.y+.035+Math.sin(time*2.2+stream.phase*6)*.008,z);
-  stream.mesh.rotation.y=Math.atan2(-tz,tx);
-  stream.mat.opacity=.55+.35*(.5+.5*Math.sin(time*5.2-stream.phase*8));
- }
-}
-function disposeFloatingItemFlow(it){
- if(!it.flowGroup)return;
- it.g.remove(it.flowGroup);
- for(const stream of it.flowStreams){stream.mesh.geometry.dispose();stream.mat.dispose();}
- it.flowGroup=null;it.flowStreams=null;
-}
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
@@ -1125,8 +1118,7 @@ function updateFloatingItemPhysics(it,dt){
  it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.9,dt);
  it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll+Math.sin(time*1.3+it.phase)*.025,.9,dt);
  it.g.rotation.y+=it.spin*dt;
- // Continuous surface current streams around the floating item's perimeter.
- updateFloatingItemFlow(it);
+
 }
 function applyWaterImpulse(x,z,strength){
  for(const it of items){
@@ -1662,8 +1654,15 @@ function loop(){
  if(!swimming&&player.position.y>.36&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
  if(characterMixer){characterMixer.update(dt);if(characterModel)characterModel.position.y=characterBaseY;}
  if(raftMixer)raftMixer.update(dt);
- // Animate the ocean surface.
+ // Animate the ocean surface and feed moving debris into the water shader.
  seaMat.uniforms.uTime.value=time;
+ const lootUniforms=seaMat.uniforms.uLoot.value;
+ let lootCount=0;
+ for(const it of items){
+  if(it===hookCaughtItem||lootCount>=lootUniforms.length)continue;
+  lootUniforms[lootCount++].set(it.g.position.x-sea.position.x,it.g.position.z-sea.position.z,it.vx,it.vz);
+ }
+ seaMat.uniforms.uLootCount.value=lootCount;
  seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);
  deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
