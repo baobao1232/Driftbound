@@ -228,3 +228,14 @@
  .inv-grid{column-gap:4px;row-gap:4px}
  .inv-slot{width:100%;height:auto;aspect-ratio:1 / 1}
 }
+
+
+/* Slightly extend the inventory slot frame without resizing individual slots. */
+.inv-grid{
+ width:calc(100% + 8px);
+ margin-left:-4px;
+ box-sizing:border-box;
+}
+@media(max-width:600px){
+ .inv-grid{width:calc(100% + 6px);margin-left:-3px}
+}
