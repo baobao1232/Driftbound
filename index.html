@@ -453,7 +453,7 @@ for(const item of inventoryItems){if(!item.glyph)item.glyph='📦';if(!item.mode
 inventoryItems.push(...COOKED_FOOD_DEFS);
 const cookedModelSource={cooked_clownfish:'clownfish',cooked_blue_tang:'blue_tang',cooked_angelfish:'angelfish',cooked_snapper:'snapper',cooked_tilapia:'tilapia',cooked_stingray:'stingray',cooked_shark:'shark',cooked_koi:'koi',cooked_crab:'crab',cooked_lobster:'lobster',cooked_moray:'moray',cooked_octopus:'octopus',cooked_squid:'squid'};
 for(const item of COOKED_FOOD_DEFS){const source=FISH_ITEM_DEFS.find(x=>x.id===cookedModelSource[item.id]);if(source)item.model=source.model;else if(item.id==='seafood_stew')item.model='assets/items/item_cooking_pot.glb';}
-const cookedExtraModelSource={boiled_egg:'egg',mushroom_soup:'mushroom',tropical_fruit_salad:'pineapple',honey_fruit_bowl:'honey_jar',seafood_soup:'item_cooking_pot',stuffed_mushroom:'mushroom'};
+const cookedExtraModelSource={boiled_egg:'egg',mushroom_soup:'mushroom',tropical_fruit_salad:'pineapple',honey_fruit_bowl:'honey_jar',seafood_soup:'mushroom',stuffed_mushroom:'mushroom'};
 for(const item of COOKED_FOOD_DEFS){const source=EXTRA_ITEM_DEFS.find(x=>x.id===cookedExtraModelSource[item.id]);if(source)item.model=source.model;}
 const COOK_RECIPES=[{"id":"cooked_clownfish","name":"Cá hề nướng","output":1,"ingredients":[{"id":"clownfish","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_blue_tang","name":"Cá đuôi gai xanh nướng","output":1,"ingredients":[{"id":"blue_tang","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_angelfish","name":"Cá thiên thần nướng","output":1,"ingredients":[{"id":"angelfish","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_snapper","name":"Cá hồng nướng","output":1,"ingredients":[{"id":"snapper","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_tilapia","name":"Cá rô phi nướng","output":1,"ingredients":[{"id":"tilapia","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_stingray","name":"Cá đuối nướng","output":1,"ingredients":[{"id":"stingray","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_shark","name":"Cá mập nướng","output":1,"ingredients":[{"id":"shark","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_koi","name":"Cá koi nướng","output":1,"ingredients":[{"id":"koi","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_crab","name":"Cua biển nướng","output":1,"ingredients":[{"id":"crab","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_lobster","name":"Tôm hùm nướng","output":1,"ingredients":[{"id":"lobster","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_moray","name":"Cá chình biển nướng","output":1,"ingredients":[{"id":"moray","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_octopus","name":"Bạch tuộc nướng","output":1,"ingredients":[{"id":"octopus","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_squid","name":"Mực nướng","output":1,"ingredients":[{"id":"squid","count":1},{"id":"driftwood","count":1}]},{"id":"seafood_stew","name":"Lẩu hải sản","output":1,"ingredients":[{"id":"snapper","count":1},{"id":"crab","count":1},{"id":"potato","count":1},{"id":"carrot","count":1},{"id":"driftwood","count":2}]} ,
 {"id":"boiled_egg","name":"Trứng luộc","method":"pot","output":1,"ingredients":[{"id":"egg","count":1},{"id":"driftwood","count":1}]},
@@ -633,11 +633,19 @@ let selectedCookRecipeId=COOK_RECIPES[0]?.id||'';
 document.querySelectorAll('#cookCategories .cook-category').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#cookCategories .cook-category').forEach(x=>x.classList.toggle('active',x===b));renderCooking();}));
 
 function cookFood(id){
- const r=COOK_RECIPES.find(x=>x.id===id);if(!r||stationCook)return toast('Bếp đang bận');
+ const r=COOK_RECIPES.find(x=>x.id===id);if(!r)return;
+ if(r.method!=='fresh'&&stationCook)return toast('Bếp đang bận');
  if(!hasCookIngredients(r))return toast('Không đủ nguyên liệu');
  const def=itemDef(id);if(!def)return;
+ if(r.method==='fresh'){
+  const canStack=inventorySlots.some(st=>st&&st.id===id&&st.count<MAX_STACK),hasSpace=inventorySlots.some(st=>!st);
+  if(!canStack&&!hasSpace)return toast('Túi đồ đã đầy');
+  for(const x of r.ingredients){let left=x.count;for(let i=0;i<inventorySlots.length&&left>0;i++){const st=inventorySlots[i];if(st&&st.id===x.id){const n=Math.min(left,st.count);st.count-=n;left-=n;if(st.count<=0)inventorySlots[i]=null;}}}
+  if(!addItemToInventory(id,r.output))return toast('Không thể thêm món ăn vào túi');
+  selectedInventorySlot=-1;saveInventory();renderCooking();renderHotbar();toast('Đã chuẩn bị '+def.name+' ×'+r.output);return;
+ }
  for(const x of r.ingredients){let left=x.count;for(let i=0;i<inventorySlots.length&&left>0;i++){const st=inventorySlots[i];if(st&&st.id===x.id){const n=Math.min(left,st.count);st.count-=n;left-=n;if(st.count<=0)inventorySlots[i]=null;}}}
- selectedInventorySlot=-1;stationCook={id,output:r.output,startedAt:Date.now(),durationMs:id==='seafood_stew'?18000:12000,finishAt:Date.now()+(id==='seafood_stew'?18000:12000),ready:false};
+ selectedInventorySlot=-1;stationCook={id,output:r.output,startedAt:Date.now(),durationMs=id==='seafood_stew'?18000:12000,finishAt:Date.now()+(id==='seafood_stew'?18000:12000),ready:false};
  saveInventory();saveStationCook();renderCooking();renderHotbar();toggleInventory(false);toast('Đã bắt đầu nấu '+def.name+' · món ăn đang ở trên bếp!');
 }
 function canCraftRecipe(recipe){
