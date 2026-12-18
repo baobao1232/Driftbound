@@ -209,3 +209,22 @@
 /* Tighten the slot grid evenly in both directions. */
 .inv-grid{column-gap:2px;row-gap:2px}
 @media(max-width:600px){.inv-grid{column-gap:2px;row-gap:2px}}
+
+
+/* Match the visible horizontal and vertical gaps; remove the extra side inset. */
+.inv-grid{
+ column-gap:4px;
+ row-gap:4px;
+}
+.inv-slot{
+ width:100%;
+ height:auto;
+ aspect-ratio:1 / 1;
+ justify-self:stretch;
+ align-self:start;
+ box-sizing:border-box;
+}
+@media(max-width:600px){
+ .inv-grid{column-gap:4px;row-gap:4px}
+ .inv-slot{width:100%;height:auto;aspect-ratio:1 / 1}
+}
