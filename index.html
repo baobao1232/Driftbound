@@ -1357,7 +1357,23 @@ function isRaftDeckLocal(x,z){
 }
 function nearestRaftDeckPoint(x,z){
  let best=null,bestD=Infinity;
- for(const key of raftDeckCells){const [cx,cz]=key.split('|').map(Number),d=Math.hypot(x-cx,z-cz);if(d<bestD){bestD=d;best={x:cx,z:cz,d};}}
+ // Aim for the nearest OUTER edge of the actual deck, not the center of a
+ // footprint cell (which pulled the climb animation too far into the raft).
+ const edgeInset=.18;
+ for(const r of getRaftDeckRects()){
+  const minX=r.minX+edgeInset,maxX=r.maxX-edgeInset;
+  const minZ=r.minZ+edgeInset,maxZ=r.maxZ-edgeInset;
+  const alongZ=THREE.MathUtils.clamp(z,minZ,maxZ);
+  const alongX=THREE.MathUtils.clamp(x,minX,maxX);
+  const candidates=[
+   {x:minX,z:alongZ},{x:maxX,z:alongZ},
+   {x:alongX,z:minZ},{x:alongX,z:maxZ}
+  ];
+  for(const p of candidates){
+   const d=Math.hypot(x-p.x,z-p.z);
+   if(d<bestD){bestD=d;best={x:p.x,z:p.z,d};}
+  }
+ }
  return best;
 }
 function saveRaftBuild(){
