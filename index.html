@@ -645,7 +645,7 @@ function cookFood(id){
   selectedInventorySlot=-1;saveInventory();renderCooking();renderHotbar();toast('Đã chuẩn bị '+def.name+' ×'+r.output);return;
  }
  for(const x of r.ingredients){let left=x.count;for(let i=0;i<inventorySlots.length&&left>0;i++){const st=inventorySlots[i];if(st&&st.id===x.id){const n=Math.min(left,st.count);st.count-=n;left-=n;if(st.count<=0)inventorySlots[i]=null;}}}
- selectedInventorySlot=-1;stationCook={id,output:r.output,startedAt:Date.now(),durationMs=id==='seafood_stew'?18000:12000,finishAt:Date.now()+(id==='seafood_stew'?18000:12000),ready:false};
+ selectedInventorySlot=-1;const cookDuration=(id==='seafood_stew')?18000:12000;stationCook={id:id,output:r.output,startedAt:Date.now(),durationMs:cookDuration,finishAt:Date.now()+cookDuration,ready:false};
  saveInventory();saveStationCook();renderCooking();renderHotbar();toggleInventory(false);toast('Đã bắt đầu nấu '+def.name+' · món ăn đang ở trên bếp!');
 }
 function canCraftRecipe(recipe){
