@@ -348,3 +348,7 @@
 .inv-pagination{background:transparent url("./assets/pagination.png") center/100% 100% no-repeat}
 .inv-page-button{background:transparent url("./assets/pagination.png") center/100% 100% no-repeat;border:0;color:#ffe4a5}
 .inv-page-button:disabled{opacity:.35}
+
+.inv-lure-slot{width:100%;min-height:66px;margin-top:8px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:2px dashed #c49b61;background:#092b35;color:#f8e6bd;cursor:pointer}
+.inv-lure-slot strong{font-size:9px;letter-spacing:.5px}.inv-lure-slot small{font-size:7px;color:#c9b58e}.inv-lure-slot-icon{font-size:20px;line-height:1}
+.inv-lure-slot.filled{border-style:solid;background:#21464a}.inv-lure-slot .inv-lure-icon{width:34px;height:30px;object-fit:contain}.inv-lure-slot.drop-target{outline:2px solid #f4d17c;outline-offset:2px}
