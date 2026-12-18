@@ -1382,8 +1382,10 @@ const clock=new THREE.Clock();let time=0;
 const raftBuildRoot=new THREE.Group();raft.add(raftBuildRoot);
 const BUILD_DEFS=[
  {id:'raft_floor',name:'Sàn bè gỗ',kind:'floor',structural:true},
- {id:'raft_wall',name:'Tường bè',kind:'wall',structural:true},
- {id:'raft_stairs',name:'Cầu thang',kind:'stairs',structural:true},
+ {id:'raft_wall',name:'Tường bè',kind:'asset_wall',model:'HS_Wall_Wood.glb',assetFolder:'builds',structural:true},
+ {id:'raft_doorway',name:'Tường có cửa',kind:'asset_wall',model:'HS_Wall_Doorway.glb',assetFolder:'builds',structural:true},
+ {id:'raft_stairs',name:'Cầu thang gỗ',kind:'asset_stairs',model:'HS_Stairs_Wood.glb',assetFolder:'builds',structural:true},
+ {id:'raft_floor_wood',name:'Sàn gỗ xây dựng',kind:'asset_floor',model:'HS_Floor_Wood.glb',assetFolder:'builds',structural:true},
  {id:'raft_railing',name:'Lan can',kind:'railing',structural:true},
  {id:'alarm_bell',name:'Chuông báo động',model:'station_alarm_bell.glb'},
  {id:'alchemy_bench',name:'Bàn giả kim',model:'station_alchemy_bench.glb'},
@@ -1428,7 +1430,7 @@ const BUILD_DEFS=[
  {id:'water_purifier',name:'Máy lọc nước',model:'station_water_purifier.glb'},
  {id:'wind_turbine',name:'Tua-bin gió',model:'station_wind_turbine.glb'}
 ];
-for(const def of BUILD_DEFS){if(def.id!=='raft_floor'&&!def.structural)def.placeable=true;}
+for(const def of BUILD_DEFS){if(!def.structural)def.placeable=true;}
 const BUILD_CELL_SIZE=1;
 const BASE_RAFT_CELLS=[];
 for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++)BASE_RAFT_CELLS.push([x,z]);
@@ -1554,11 +1556,12 @@ function buildModel(def,done){
    return;
   }
   if(['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
- new GLTFLoader().load('./assets/raft_structures/'+def.model,g=>{
-  // Uniform size tuning for placed raft buildings. Adjust BUILDING_PLACE_SCALE
-  // here; footprint is measured after scaling so occupancy stays accurate.
-  const BUILDING_PLACE_SCALE=1.35;
-  g.scene.scale.setScalar(def.id==='cooking_station'?.97:BUILDING_PLACE_SCALE);
+ new GLTFLoader().load('./assets/'+(def.assetFolder||'raft_structures')+'/'+def.model,g=>{
+  // Building pieces use a larger presentation scale. Inventory stations keep
+  // their item scale and are placed from inventory, never from the build catalog.
+  const BUILDING_PLACE_SCALE=1.65;
+  const INVENTORY_STATION_SCALE=def.id==='cooking_station'?.97:1.35;
+  g.scene.scale.setScalar(def.structural?BUILDING_PLACE_SCALE:INVENTORY_STATION_SCALE);
   const wrapper=prepareBuildModel(g.scene,def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
  },undefined,()=>{toast('Không tải được mô hình '+def.name);});
 }
@@ -1588,15 +1591,15 @@ function openBuildMenu(){
  clearBuildGhost();buildMenuOpen=true;buildMenu.classList.add('open');
 }
 function closeBuildMenu(){buildMenuOpen=false;buildMenu.classList.remove('open');}
-BUILD_DEFS.filter(def=>def.structural||def.placeable).forEach(def=>{
+BUILD_DEFS.filter(def=>def.structural).forEach(def=>{
  const b=document.createElement('button');b.className='build-card';
- b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối sát mép bè · mặt sàn đi lại được':def.structural?'Kết cấu bè · chiếm ô theo kích thước':'Công trình · mỗi ô sàn chỉ đặt một món')+'</small>';
+ b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối sát mép bè · sàn mở rộng': 'Kết cấu xây dựng · chiếm ô theo kích thước')+'</small>';
  b.addEventListener('click',()=>{closeBuildMenu();selectBuildItem(def.id);});buildGrid.appendChild(b);
 });
 document.querySelector('#buildClose').addEventListener('click',closeBuildMenu);
 let buildPlacementSource='catalog',buildPlacementItemId=null;
 function selectBuildItem(id){
- const def=BUILD_DEFS.find(x=>x.id===id);if(!def||(!def.structural&&!def.placeable))return;
+ const def=BUILD_DEFS.find(x=>x.id===id);if(!def||!def.structural)return;
  clearBuildGhost();buildPlacementSource='catalog';buildPlacementItemId=null;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
  buildModel(def,model=>{
   if(buildSelection!==def)return;
