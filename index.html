@@ -817,11 +817,23 @@ function stairSurfaceYAtWorld(x,z){
    const sx=corr('x'),sz=corr('z');if(Math.abs(sx)>Math.abs(sz)){axis='x';direction=Math.sign(sx)||1;}else direction=Math.sign(sz)||1;
   }
   const min=axis==='x'?bounds.min.x:bounds.min.z,max=axis==='x'?bounds.max.x:bounds.max.z;
+  const acrossAxis=axis==='x'?'z':'x';
+  const acrossMin=acrossAxis==='x'?bounds.min.x:bounds.min.z;
+  const acrossMax=acrossAxis==='x'?bounds.max.x:bounds.max.z;
+  const acrossCenter=(acrossMin+acrossMax)/2;
+  const acrossHalf=(acrossMax-acrossMin)*.22;
+  // Only the narrow center lane is walkable. The sides remain open so the
+  // survivor can pass underneath/beside the staircase without snapping up.
+  if(Math.abs(local[acrossAxis]-acrossCenter)>acrossHalf)continue;
   let t=THREE.MathUtils.clamp(((axis==='x'?local.x:local.z)-min)/(max-min),0,1);
   if(direction<0)t=1-t;
   const localY=bounds.min.y+height*t;
   const surface=object.localToWorld(new THREE.Vector3(local.x,localY,local.z)).y;
-  const distance=Math.abs(surface-playerWorldPosition().y);
+  const currentY=playerWorldPosition().y;
+  // Do not teleport onto a higher tread when entering from the side or below.
+  // The character must approach from the bottom and climb one gradual step at a time.
+  if(surface>currentY+.24||surface<currentY-.32)continue;
+  const distance=Math.abs(surface-currentY);
   if(distance<bestDistance+.001){best=surface;bestDistance=distance;}
  }
  return best;
