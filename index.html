@@ -239,7 +239,7 @@ raftLoader.load('./assets/bego.glb',gltf=>{
 // The survivor walks in deck-local space on the imported Bego raft.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
-const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,80);inventoryPreviewCamera.layers.set(1);
+const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,80);inventoryPreviewCamera.layers.set(1);player.add(inventoryPreviewCamera);
 const inventoryPreviewRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
 inventoryPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 inventoryPreviewRenderer.setClearColor(0x000000,0);
@@ -1848,15 +1848,22 @@ function loop(){
    const w=Math.max(1,Math.floor(preview.clientWidth)),h=Math.max(1,Math.floor(preview.clientHeight));
    inventoryPreviewRenderer.setSize(w,h,false);
    inventoryPreviewCamera.aspect=w/h;inventoryPreviewCamera.updateProjectionMatrix();
+   // The preview camera is parented to Player, so its position and facing
+   // follow the survivor in world space while inventory is open.
    player.updateWorldMatrix(true,true);
-   const bounds=new THREE.Box3().setFromObject(player);
+   const characterRoot=characterModel||fallbackCharacter;
+   characterRoot.updateWorldMatrix(true,true);
+   const bounds=new THREE.Box3().setFromObject(characterRoot);
    if(!bounds.isEmpty()){
-    const center=bounds.getCenter(new THREE.Vector3());
-    const size=bounds.getSize(new THREE.Vector3());
-    const targetY=bounds.min.y+size.y*.53;
-    const distance=Math.max(2.4,size.y*1.65);
-    inventoryPreviewCamera.position.set(center.x+distance*.12,targetY+size.y*.10,center.z+distance);
-    inventoryPreviewCamera.lookAt(center.x,targetY,center.z);
+    const worldCenter=bounds.getCenter(new THREE.Vector3());
+    const worldSize=bounds.getSize(new THREE.Vector3());
+    const localCenter=player.worldToLocal(worldCenter.clone());
+    const localSize=worldSize;
+    const targetLocal=new THREE.Vector3(localCenter.x,localCenter.y,localCenter.z);
+    const distance=Math.max(2.4,localSize.y*1.65);
+    inventoryPreviewCamera.position.set(localCenter.x+distance*.12,localCenter.y+localSize.y*.10,localCenter.z+distance);
+    player.updateWorldMatrix(true,true);
+    inventoryPreviewCamera.lookAt(player.localToWorld(targetLocal));
     inventoryPreviewRenderer.render(scene,inventoryPreviewCamera);
    }
   }
