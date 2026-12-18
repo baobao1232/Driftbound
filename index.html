@@ -1320,6 +1320,11 @@ function getBuildFootprint(model,rotation=0){
  const fp=model?.userData?.buildFootprint||{w:1,d:1};
  return Math.abs(Math.round(rotation/(Math.PI/2)))%2?{w:fp.d,d:fp.w}:{w:fp.w,d:fp.d};
 }
+function getFloorWorldSize(model,rotation=model?.rotation?.y||0){
+ const size=model?.userData?.buildSize||{x:3,z:3};
+ const quarter=Math.round(rotation/(Math.PI/2));
+ return Math.abs(quarter)%2?{x:size.z,z:size.x}:{x:size.x,z:size.z};
+}
 function getRaftDeckRects(){
  const rects=[];
  if(raftModel){
@@ -1330,7 +1335,7 @@ function getRaftDeckRects(){
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
  for(const o of buildPlaced){
   if(o.userData.buildId!=='raft_floor')continue;
-  const size=o.userData.buildSize||{x:3,z:3};
+  const size=getFloorWorldSize(o);
   rects.push({minX:o.position.x-size.x/2,maxX:o.position.x+size.x/2,minZ:o.position.z-size.z/2,maxZ:o.position.z+size.z/2,minY:o.position.y});
  }
  return rects;
@@ -1460,7 +1465,7 @@ function consumeOneInventoryItem(id){
  return false;
 }
 function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
- const size=model?.userData?.buildSize||{x:fp.w,z:fp.d},halfX=size.x/2,halfZ=size.z/2;
+ const size=getFloorWorldSize(model,buildRotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects(),base=rects[0]||{minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5};
  // All extension pieces share one grid anchored to the original raft center.
  // Never clamp the cross-axis to an arbitrary point on an edge: that caused
@@ -1507,7 +1512,7 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
  if(cells.length>36)return {valid:false,reason:'Công trình quá lớn'};
  if(def.kind==='floor'){
-  const size=model?.userData?.buildSize||{x:fp.w,z:fp.d},halfX=size.x/2,halfZ=size.z/2;
+  const size=getFloorWorldSize(model,buildRotation),halfX=size.x/2,halfZ=size.z/2;
   const candidate={minX:x-halfX,maxX:x+halfX,minZ:z-halfZ,maxZ:z+halfZ};
   const rects=getRaftDeckRects();
   let adjacent=false;
