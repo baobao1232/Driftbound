@@ -1153,20 +1153,20 @@ const biteStem=new THREE.Mesh(new THREE.BoxGeometry(.105,.49,.09),biteMarkerRed)
 const biteDotOutline=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.075),biteMarkerWhite);biteDotOutline.position.y=-.2;fishingBiteMarker.add(biteDotOutline);
 const biteDot=new THREE.Mesh(new THREE.BoxGeometry(.105,.105,.09),biteMarkerRed);biteDot.position.y=-.2;fishingBiteMarker.add(biteDot);
 fishingBiteMarker.visible=false;scene.add(fishingBiteMarker);
-let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
+let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingCastWindupDuration=.55,fishingCastDirection=new THREE.Vector3(0,0,1),fishingCastRange=5,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
 function castFishingLine(power){
  if(swimming&&player.parent!==raft){toast('Hãy leo lên bè trước khi câu cá');return;}
  if(fishingState!=='idle')return;
  
- const range=2.5+8*power,origin=fishingRodLineOrigin();
+ const range=2.5+8*power;
  const dir=aimDirection.clone();dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
- fishingStart=origin;
- fishingEnd=new THREE.Vector3(origin.x+dir.x*range,waterHeightAt(origin.x+dir.x*range,origin.z+dir.z*range,time)+.12,origin.z+dir.z*range);
- fishingElapsed=0;fishingFlightDuration=THREE.MathUtils.clamp(.3+range/24,.35,1.25);fishingState='casting';
- bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;mountFishingLure();
+ fishingCastDirection=dir.clone();fishingCastRange=range;
+ fishingElapsed=0;fishingFlightDuration=THREE.MathUtils.clamp(.3+range/24,.35,1.25);fishingState='cast_windup';
+ bobber.visible=false;fishingLine.visible=false;clearFishingLureVisual();
  const castAction=characterActions['Fishing_Cast'];
+ fishingCastWindupDuration=castAction?castAction.getClip().duration/Math.max(.01,Math.abs(castAction.timeScale||1)):.55;
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
- toast('Đang thả câu · '+Math.round(power*100)+'% lực');
+ toast('Đang chuẩn bị quăng cần · '+Math.round(power*100)+'% lực');
 }
 let lastCaughtSpeciesName='Cá biển',lastCaughtSpeciesId='';
 const hostileMarineIds=new Set(['shark','moray','stingray','puffer','octopus']);
@@ -1263,7 +1263,14 @@ function updateFishing(dt){
  if(fishingState==='idle')return;
  fishingElapsed+=dt;
  const hand=fishingRodLineOrigin();
- if(fishingState==='reeling'){
+ if(fishingState==='cast_windup'){
+  if(fishingElapsed>=fishingCastWindupDuration){
+   const origin=fishingRodLineOrigin();
+   fishingStart=origin.clone();
+   fishingEnd=new THREE.Vector3(origin.x+fishingCastDirection.x*fishingCastRange,waterHeightAt(origin.x+fishingCastDirection.x*fishingCastRange,origin.z+fishingCastDirection.z*fishingCastRange,time)+.12,origin.z+fishingCastDirection.z*fishingCastRange);
+   fishingElapsed=0;fishingState='casting';bobber.position.copy(origin);bobber.visible=true;fishingLine.visible=true;mountFishingLure();
+  }
+ }else if(fishingState==='reeling'){
   const p=THREE.MathUtils.clamp(fishingElapsed/fishingReelDuration,0,1);
   const eased=THREE.MathUtils.smoothstep(p,0,1);
   bobber.position.copy(fishingReelStart).lerp(hand,eased);
