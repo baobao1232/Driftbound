@@ -1701,14 +1701,19 @@ function loop(){
  }
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
-   const onDeck=isRaftDeckLocal(player.position.x,player.position.z);
-   // A player standing on the raft must remain supported in raft-local space.
-   // The raft's wave-driven pitch/roll changes world Y at the deck edges; using
-   // world water height alone here can falsely trigger swimming on a tilted edge.
+   // Support is always evaluated in raft-local coordinates, even if another
+   // system temporarily changed the player's parent.
+   const playerWorld=playerWorldPosition();
+   raft.updateMatrixWorld(true);
+   const playerRaftLocal=raft.worldToLocal(playerWorld.clone());
+   const onDeck=isRaftDeckLocal(playerRaftLocal.x,playerRaftLocal.z);
+   // Waves may move the water through the character visually, but a grounded
+   // survivor inside the deck footprint is still standing on solid raft.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
    const unsupported=deckSupportLostTime>=.18;
-   const airborne=jumpVelocity!==0||player.position.y>.326;
+   const airborne=jumpVelocity!==0||player.position.y>.36;
    if(onDeck&&!airborne){
+     if(player.parent!==raft)raft.attach(player);
      player.position.y=.325;
      jumpVelocity=0;
    }else if(airborne||unsupported){
@@ -1721,7 +1726,9 @@ function loop(){
    }
    const wp=playerWorldPosition();
    const waterY=waterHeightAt(wp.x,wp.z,time);
-   if((unsupported||airborne)&&wp.y<=waterY+.08){
+   // Never enter swim state while the player's footprint is still supported
+   // by any raft deck piece. Swimming starts only after leaving the deck.
+   if(!onDeck&&(unsupported||airborne)&&wp.y<=waterY+.08){
      const worldQ=player.getWorldQuaternion(new THREE.Quaternion());
      const worldForward=new THREE.Vector3(0,0,1).applyQuaternion(worldQ);
      const uprightYaw=Math.atan2(worldForward.x,worldForward.z);
@@ -1767,9 +1774,9 @@ function loop(){
  const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
  // The player stands at the raft origin, so anchor the raft's vertical motion
  // to the exact wave height at that point; edge samples are only for tilt.
- raft.position.y=hC+.14;
- const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.88,-.28,.28);
- const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.88,-.28,.28);
+ raft.position.y=hC+.22;
+ const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.72,-.24,.24);
+ const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.72,-.24,.24);
  raft.rotation.x=THREE.MathUtils.damp(raft.rotation.x,targetRaftPitch,4.2,dt);
  raft.rotation.z=THREE.MathUtils.damp(raft.rotation.z,targetRaftRoll,4.2,dt);
  raft.rotation.y=Math.sin(time*.22)*.025;
