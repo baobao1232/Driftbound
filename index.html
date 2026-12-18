@@ -1473,7 +1473,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
   const crossX=snapX(targetX),crossZ=snapZ(targetZ);
   // Nudge side-by-side (X-axis) deck pieces slightly into the seam
   // so tiny gaps in the GLB's visible edge do not show as a water slit.
-  const seamInsetX=.10;
+  const seamInsetX=.15;
   candidates.push(
    {x:r.minX-halfX+seamInsetX,z:crossZ},
    {x:r.maxX+halfX-seamInsetX,z:crossZ},
@@ -1500,8 +1500,8 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost){
   for(const r of rects){
    const overlapX=Math.min(candidate.maxX,r.maxX)-Math.max(candidate.minX,r.minX);
    const overlapZ=Math.min(candidate.maxZ,r.maxZ)-Math.max(candidate.minZ,r.minZ);
-   if(overlapX>.12&&overlapZ>.025)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
-   const touchX=(Math.abs(candidate.maxX-r.minX)<=.12||Math.abs(candidate.minX-r.maxX)<=.12)&&overlapZ>=-.025;
+   if(overlapX>.17&&overlapZ>.025)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
+   const touchX=(Math.abs(candidate.maxX-r.minX)<=.17||Math.abs(candidate.minX-r.maxX)<=.17)&&overlapZ>=-.025;
    const touchZ=(Math.abs(candidate.maxZ-r.minZ)<.045||Math.abs(candidate.minZ-r.maxZ)<.045)&&overlapX>=-.025;
    if(touchX||touchZ)adjacent=true;
   }
