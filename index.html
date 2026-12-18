@@ -88,7 +88,7 @@ const GAME_IDENTITY=loadOrCreateIdentity();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x22b0c9);scene.fog=new THREE.Fog(0x22b0c9,35,110);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,150);camera.position.set(0,19,22);
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});
 const underwaterTintUniforms={uWaterTime:{value:0},uWaterCenter:{value:new THREE.Vector2()}};
 function applyUnderwaterTint(material){
  if(!material||!material.isMeshStandardMaterial||material.userData.underwaterTintApplied)return;
