@@ -1461,11 +1461,22 @@ function consumeOneInventoryItem(id){
 }
 function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const size=model?.userData?.buildSize||{x:fp.w,z:fp.d},halfX=size.x/2,halfZ=size.z/2;
+ const rects=getRaftDeckRects(),base=rects[0]||{minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5};
+ // All extension pieces share one grid anchored to the original raft center.
+ // Never clamp the cross-axis to an arbitrary point on an edge: that caused
+ // later raft pieces to attach at fractional offsets and form crooked rows.
+ const originX=(base.minX+base.maxX)/2,originZ=(base.minZ+base.maxZ)/2;
+ const snapX=v=>originX+Math.round((v-originX)/size.x)*size.x;
+ const snapZ=v=>originZ+Math.round((v-originZ)/size.z)*size.z;
  const candidates=[];
- for(const r of getRaftDeckRects()){
-  const crossX=THREE.MathUtils.clamp(targetX,r.minX+halfX,r.maxX-halfX);
-  const crossZ=THREE.MathUtils.clamp(targetZ,r.minZ+halfZ,r.maxZ-halfZ);
-  candidates.push({x:r.minX-halfX,z:crossZ},{x:r.maxX+halfX,z:crossZ},{x:crossX,z:r.minZ-halfZ},{x:crossX,z:r.maxZ+halfZ});
+ for(const r of rects){
+  const crossX=snapX(targetX),crossZ=snapZ(targetZ);
+  candidates.push(
+   {x:r.minX-halfX,z:crossZ},
+   {x:r.maxX+halfX,z:crossZ},
+   {x:crossX,z:r.minZ-halfZ},
+   {x:crossX,z:r.maxZ+halfZ}
+  );
  }
  let best=null,bestD=Infinity;
  for(const p of candidates){
@@ -1473,7 +1484,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
   const d=(p.x-targetX)**2+(p.z-targetZ)**2;
   if(d<bestD){best=p;bestD=d;}
  }
- return best||{x:targetX,z:targetZ};
+ return best||{x:snapX(targetX),z:snapZ(targetZ)};
 }
 function validateBuildPlacement(x,z,fp,def,model=buildGhost){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
