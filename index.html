@@ -1476,7 +1476,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInsetX=.55; // Pull horizontal joins back slightly from the previous 0.82 setting.
+ const seamInsetX=.060; // Pull horizontal joins back slightly from the previous 0.82 setting.
  const seamInsetZ=.88; // Keep the vertical/depth joins at their current tight fit.
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
@@ -1534,6 +1534,8 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
 }
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
+  // Apply rotation before measuring the preview or selecting its deck edge.
+  buildGhost.rotation.set(0,buildRotation,0);
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
  const fp=getBuildFootprint(buildGhost,buildRotation);
