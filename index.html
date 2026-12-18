@@ -1704,6 +1704,45 @@ function reserveBuildCells(model){
  const fp=getBuildFootprint(model,model.rotation.y);
  for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))buildStructureCells.set(buildCellKey(x,z),model.userData.buildId);
 }
+// Camera occlusion for the upper deck: fade only elevated build meshes
+// that intersect the camera-to-player sight line. Physics/colliders stay intact.
+const buildOcclusionRaycaster=new THREE.Raycaster();
+const BUILD_OCCLUSION_FADE=.16;
+function prepareBuildOcclusionMaterials(root){
+ root.traverse(mesh=>{
+  if(!mesh.isMesh||mesh.userData.occlusionMaterialsReady)return;
+  if(Array.isArray(mesh.material))mesh.material=mesh.material.map(m=>m.clone());
+  else if(mesh.material)mesh.material=mesh.material.clone();
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  mesh.userData.occlusionOriginalMaterials=mats.map(m=>({transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite}));
+  mesh.userData.occlusionMaterialsReady=true;mesh.userData.occlusionTarget=1;
+ });
+}
+function updateBuildOcclusion(dt){
+ if(!player||!camera)return;
+ const playerWorld=playerWorldPosition();raft.updateMatrixWorld(true);
+ const playerLocal=raft.worldToLocal(playerWorld.clone());
+ const target=playerWorld.clone().add(new THREE.Vector3(0,1.05,0));
+ const origin=camera.getWorldPosition(new THREE.Vector3());
+ const ray=target.clone().sub(origin),distance=ray.length();
+ if(distance>.01){
+  buildOcclusionRaycaster.set(origin,ray.normalize());buildOcclusionRaycaster.near=0;buildOcclusionRaycaster.far=distance;
+  const candidates=[];
+  for(const root of buildPlaced){
+   if(!root.visible)continue;root.updateMatrixWorld(true);
+   if(root.position.y<=playerLocal.y+.48)continue;
+   candidates.push(root);
+  }
+  const hits=buildOcclusionRaycaster.intersectObjects(candidates,true);
+  for(const hit of hits){let root=hit.object;while(root&&root.parent!==raftBuildRoot)root=root.parent;if(!root||!candidates.includes(root))continue;if(hit.object.isMesh)hit.object.userData.occlusionTarget=BUILD_OCCLUSION_FADE;}
+ }
+ for(const root of buildPlaced)root.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
+  const targetOpacity=mesh.userData.occlusionTarget??1,mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],originals=mesh.userData.occlusionOriginalMaterials||[];
+  for(let i=0;i<mats.length;i++){const mat=mats[i],original=originals[i]||{},next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,12,dt);mat.opacity=next;if(targetOpacity<.999||next<.999){mat.transparent=true;mat.depthWrite=false;}else{mat.transparent=original.transparent??false;mat.depthWrite=original.depthWrite??true;mat.opacity=original.opacity??1;}}
+  mesh.userData.occlusionTarget=1;
+ });
+}
 function registerPlacedBuild(model,save=true){
  const def=BUILD_DEFS.find(d=>d.id===model.userData.buildId);if(!def)return;
  if(def.kind==='floor'||def.id==='raft_floor_wood'){
@@ -1719,6 +1758,7 @@ function registerPlacedBuild(model,save=true){
   if(!solidObjects.includes(model))solidObjects.push(model);
  }
  updateShallowRadius();
+ prepareBuildOcclusionMaterials(model);
  buildPlaced.push(model);
  if(save)saveRaftBuild();
 }
@@ -1945,6 +1985,7 @@ function loadRaftBuild(){
      updateShallowRadius();
     }else reserveBuildCells(model);
     if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
+    prepareBuildOcclusionMaterials(model);
     buildPlaced.push(model);
    });
   }
@@ -2114,7 +2155,7 @@ function loop(){
   prompt.innerHTML='<kbd>E</kbd>';prompt.classList.add('visible');
  }else prompt.classList.remove('visible');
  sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
- camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);renderer.render(scene,camera);
+ camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);updateBuildOcclusion(dt);renderer.render(scene,camera);
  if(inventoryOpen){
   const preview=document.querySelector('.inv-avatar-wrap');
   if(preview){
