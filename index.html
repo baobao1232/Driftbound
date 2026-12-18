@@ -942,52 +942,72 @@ function updateFishing(dt){
  const mid=hand.clone().lerp(bobber.position,.5);mid.y+=.18;
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
 }
-const raftFoam=[];
-const raftFoamGeo=new THREE.SphereGeometry(1,8,6);
-const raftFoamPoints=[];
-for(let i=0;i<64;i++){
- const p=i/64*8,side=Math.floor(p),f=p-side;
- let x=0,z=0;
- if(side===0){x=-2.38+f*4.76;z=-1.88;}
- else if(side===1){x=2.38;z=-1.88+f*3.76;}
- else if(side===2){x=2.38-f*4.76;z=1.88;}
- else{x=-2.38;z=1.88-f*3.76;}
- const material=new THREE.MeshBasicMaterial({color:0xf4fdff,transparent:true,opacity:.82,depthWrite:false});
- const puff=new THREE.Mesh(raftFoamGeo,material);
- puff.renderOrder=8;scene.add(puff);
- raftFoam.push({mesh:puff,phase:i*2.399,x,z});
-}
-function updateRaftContactFoam(dt=0){
- raft.updateMatrixWorld(true);
- for(let i=0;i<raftFoam.length;i++){
-  const f=raftFoam[i],w=raft.localToWorld(new THREE.Vector3(f.x,0,f.z));
-  const pulse=.72+.28*(.5+.5*Math.sin(time*4.2+f.phase));
-  const drift=Math.sin(time*2.4+f.phase)*.055;
-  const x=w.x+Math.cos(f.phase)*drift,z=w.z+Math.sin(f.phase)*drift;
-  f.mesh.position.set(x,waterHeightAt(x,z,time)+.055,z);
-  f.mesh.scale.set(.11+.10*pulse,.025,.07+.055*pulse);
-  f.mesh.rotation.y=-f.phase;
-  f.mesh.material.opacity=.48+.42*(.5+.5*Math.sin(time*3.4+f.phase));
+// White broken-wave rim: foam hugs the actual raft model boundary, not its deck.
+function createFoamOutline(root,source,count,margin){
+ root.updateMatrixWorld(true);source.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(source);
+ const inv=root.matrixWorld.clone().invert();
+ const corners=[];
+ for(let ix=0;ix<2;ix++)for(let iy=0;iy<2;iy++)for(let iz=0;iz<2;iz++){
+  corners.push(new THREE.Vector3(ix?box.max.x:box.min.x,iy?box.max.y:box.min.y,iz?box.max.z:box.min.z).applyMatrix4(inv));
  }
+ const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x));
+ const minZ=Math.min(...corners.map(p=>p.z)),maxZ=Math.max(...corners.map(p=>p.z));
+ const w=maxX-minX,d=maxZ-minZ,r=Math.min(w,d)*.12;
+ const left=minX-margin,right=maxX+margin,top=minZ-margin,bottom=maxZ+margin;
+ const radius=Math.max(.08,r+margin*.35);
+ const path=[
+  {cx:right-radius,cz:top+radius,a:-Math.PI/2,b:0},
+  {cx:right-radius,cz:bottom-radius,a:0,b:Math.PI/2},
+  {cx:left+radius,cz:bottom-radius,a:Math.PI/2,b:Math.PI},
+  {cx:left+radius,cz:top+radius,a:Math.PI,b:Math.PI*1.5}
+ ];
+ const lengths=path.map(c=>radius*(c.b-c.a)),perimeter=2*(right-left-2*radius)+2*(bottom-top-2*radius)+lengths.reduce((s,v)=>s+v,0);
+ const foam=[];
+ for(let i=0;i<count;i++){
+  let dist=(i/count)*perimeter,px=0,pz=0,nx=0,nz=0,tangent=0,found=false;
+  const edges=[
+   {len:right-left-2*radius,fn:q=>({x:right-radius-q,z:top,nx:0,nz:-1,t:Math.PI})},
+   {len:bottom-top-2*radius,fn:q=>({x:right,z:top+radius+q,nx:1,nz:0,t:Math.PI/2})},
+   {len:right-left-2*radius,fn:q=>({x:right-radius-q,z:bottom,nx:0,nz:1,t:0})},
+   {len:bottom-top-2*radius,fn:q=>({x:left,z:bottom-radius-q,nx:-1,nz:0,t:Math.PI/2})}
+  ];
+  for(const edge of edges){if(dist<=edge.len){const p=edge.fn(dist);px=p.x;pz=p.z;nx=p.nx;nz=p.nz;tangent=p.t;found=true;break;}dist-=edge.len;}
+  if(!found){
+   for(const c of path){const len=radius*(c.b-c.a);if(dist<=len){const ang=c.a+dist/radius;px=c.cx+Math.cos(ang)*radius;pz=c.cz+Math.sin(ang)*radius;nx=Math.cos(ang);nz=Math.sin(ang);tangent=ang+Math.PI/2;found=true;break;}dist-=len;}
+  }
+  const mat=new THREE.MeshBasicMaterial({color:0xf5fdff,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat);mesh.renderOrder=9;scene.add(mesh);
+  foam.push({mesh,x:px,z:pz,nx,nz,tangent,phase:i*2.399,seed:Math.random()});
+ }
+ return foam;
+}
+function updateFoamOutline(foam,root,dt=0){
+ if(!foam||!foam.length)return;
+ root.updateMatrixWorld(true);
+ for(const f of foam){
+  const swell=Math.sin(time*2.1+f.phase)*.045;
+  const breakWave=Math.max(0,Math.sin(time*3.0+f.phase*.7));
+  const push=.055+swell+breakWave*.075;
+  const local=new THREE.Vector3(f.x+f.nx*push,0,f.z+f.nz*push);
+  const world=root.localToWorld(local);
+  const x=world.x,z=world.z;
+  f.mesh.position.set(x,waterHeightAt(x,z,time)+.045,z);
+  f.mesh.rotation.y=f.tangent;
+  const pulse=.72+.28*Math.sin(time*4.4+f.phase);
+  f.mesh.scale.set((.12+.10*pulse)*(1+breakWave*.55),.018,.045+.025*pulse);
+  f.mesh.material.opacity=.55+.4*breakWave;
+ }
+}
+let raftFoam=[];
+function updateRaftContactFoam(dt=0){
+ if(raftModel&&!raftFoam.length)raftFoam=createFoamOutline(raft,raftModel,112,.12);
+ updateFoamOutline(raftFoam,raft,dt);
 }
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
- if(!it.contactFoam){
-  it.contactFoam=[];
-  for(let i=0;i<10;i++){
-   const puff=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshBasicMaterial({color:0xf4fdff,transparent:true,opacity:.8,depthWrite:false}));
-   puff.renderOrder=8;scene.add(puff);it.contactFoam.push({mesh:puff,phase:i/10*Math.PI*2});
-  }
- }
- for(const f of it.contactFoam){
-  const a=f.phase+time*.65,r=.34+Math.sin(time*3+f.phase)*.045;
-  const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
-  f.mesh.position.set(px,waterHeightAt(px,pz,time)+.045,pz);
-  const pulse=.7+.3*Math.sin(time*4+f.phase);
-  f.mesh.scale.set(.075+.045*pulse,.018,.055+.035*pulse);
-  f.mesh.material.opacity=.45+.4*pulse;
- }
+ if(!it.contactFoam)it.contactFoam=createFoamOutline(it.g,it.g,32,.07);
  // Soft contact ripple follows each floating pickup at the waterline.
  if(!it.waterContactRing){
   it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
@@ -1014,6 +1034,7 @@ function updateFloatingItemPhysics(it,dt){
  it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.9,dt);
  it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll+Math.sin(time*1.3+it.phase)*.025,.9,dt);
  it.g.rotation.y+=it.spin*dt;
+ updateFoamOutline(it.contactFoam,it.g,dt);
 }
 function applyWaterImpulse(x,z,strength){
  for(const it of items){
@@ -1107,33 +1128,6 @@ function marineSpawnPoint(spec,schoolCenter){
  if(bestClearance>-Infinity){x=bestX;z=bestZ;}
  return new THREE.Vector3(x,0,z);
 }
-const marineBubbleGeo=new THREE.SphereGeometry(.035,6,5);
-const marineBubbleMat=new THREE.MeshBasicMaterial({color:0xf4fdff,transparent:true,opacity:.72,depthWrite:false});
-function createMarineBubbles(parent,count=6){
- const bubbles=[];
- for(let i=0;i<count;i++){
-  const bubble=new THREE.Mesh(marineBubbleGeo,marineBubbleMat.clone());
-  bubble.material.opacity=.38+Math.random()*.32;
-  bubble.scale.setScalar(.55+Math.random()*.8);
-  bubble.renderOrder=4;parent.add(bubble);
-  bubbles.push({mesh:bubble,angle:Math.random()*Math.PI*2,radius:.22+Math.random()*.42,
-   height:(Math.random()-.5)*.65,speed:.35+Math.random()*.55,phase:Math.random()*Math.PI*2});
- }
- return bubbles;
-}
-function updateMarineBubbles(entity,dt){
- if(!entity.bubbles)return;
- for(const b of entity.bubbles){
-  b.phase+=dt*b.speed;
-  const rise=((b.phase*.22+b.height+1.2)%1.2)-.6;
-  const a=b.angle+Math.sin(time*1.4+b.phase)*.18;
-  b.mesh.position.set(Math.cos(a)*b.radius+Math.sin(time*1.8+b.phase)*.035,
-   rise,Math.sin(a)*b.radius+Math.cos(time*1.5+b.phase)*.035);
-  const pulse=.65+.35*Math.sin(b.phase*3.2);
-  b.mesh.scale.setScalar((.55+Math.max(0,rise+.6)*.45)*pulse);
-  b.mesh.material.opacity=.2+.48*(1-Math.abs(rise)/.72);
- }
-}
 function addMarineAnimal(spec,model,schoolCenter){
  const root=new THREE.Group(),visual=model.clone(true);
  const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -1145,7 +1139,7 @@ function addMarineAnimal(spec,model,schoolCenter){
  scene.add(root);
  let mixer=null;if(spec.animations?.length){mixer=new THREE.AnimationMixer(visual);spec.animations.forEach(c=>mixer.clipAction(c).play());}
  const angle=Math.random()*Math.PI*2,speed=spec.speed[0]+Math.random()*(spec.speed[1]-spec.speed[0]);
- const entity={root,visual,spec,mixer,center:schoolCenter?schoolCenter.clone():p.clone(),heading:angle,speed,turnTimer:1+Math.random()*4,phase:Math.random()*Math.PI*2,depth:root.position.y-waterHeightAt(p.x,p.z,time)};entity.bubbles=createMarineBubbles(root,spec.bottom?4:6);marineEntities.push(entity);
+ const entity={root,visual,spec,mixer,center:schoolCenter?schoolCenter.clone():p.clone(),heading:angle,speed,turnTimer:1+Math.random()*4,phase:Math.random()*Math.PI*2,depth:root.position.y-waterHeightAt(p.x,p.z,time)};marineEntities.push(entity);
 }
 const marineLoaded=new Set();
 for(const spec of marineSpecies){
@@ -1158,7 +1152,7 @@ for(const spec of marineSpecies){
 }
 function updateMarineEcosystem(dt){
  for(const e of marineEntities){
-  const {root,spec}=e;if(e.mixer)e.mixer.update(dt);updateMarineBubbles(e,dt);
+  const {root,spec}=e;if(e.mixer)e.mixer.update(dt);
   e.phase+=dt;
   if(spec.bottom){root.position.y=-2.78+Math.sin(e.phase*.8)*.025;root.rotation.z=Math.sin(e.phase*.5)*.035;continue;}
   e.turnTimer-=dt;
