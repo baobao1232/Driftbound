@@ -286,3 +286,55 @@
  .inv-grid{height:288px;min-height:288px;max-height:288px;grid-template-columns:repeat(4,48px);grid-template-rows:repeat(6,48px);grid-auto-rows:48px;gap:4px;padding:6px}
  .inv-slot{width:48px;height:48px;min-width:48px;min-height:48px;max-width:48px;max-height:48px}
 }
+
+
+/* Compact the backpack window so the existing 6x4 slot grid fills its frame. */
+.inv-window{
+ width:min(620px,96vw);
+}
+.inv-body{
+ grid-template-columns:176px 372px;
+ justify-content:center;
+ gap:12px;
+}
+.inv-grid-wrap{
+ width:372px;
+ min-width:372px;
+ max-width:372px;
+}
+.inv-grid{
+ width:372px;
+ min-width:372px;
+ max-width:372px;
+ height:258px;
+ min-height:258px;
+ max-height:258px;
+ grid-template-columns:repeat(6,56px);
+ grid-template-rows:repeat(4,56px);
+ grid-auto-rows:56px;
+ gap:4px;
+ padding:8px;
+ box-sizing:border-box;
+ justify-content:center;
+ align-content:start;
+ margin:0;
+}
+.inv-slot{
+ width:56px;
+ height:56px;
+ min-width:56px;
+ min-height:56px;
+ max-width:56px;
+ max-height:56px;
+}
+@media(max-width:700px){
+ .inv-window{width:96vw}
+ .inv-body{grid-template-columns:minmax(90px,30%) minmax(0,1fr);gap:8px;padding:8px}
+ .inv-grid-wrap{width:100%;min-width:0;max-width:none}
+ .inv-grid{width:100%;min-width:0;max-width:none;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(4,auto);height:auto;min-height:0;max-height:none;gap:4px;padding:6px}
+ .inv-slot{width:100%;height:auto;min-width:0;min-height:0;max-width:none;aspect-ratio:1/1}
+}
+@media(max-width:600px){
+ .inv-body{grid-template-columns:82px minmax(0,1fr)}
+ .inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,auto)}
+}
