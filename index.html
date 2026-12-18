@@ -1746,52 +1746,61 @@ function prepareBuildOcclusionMaterials(root){
 }
 function updateBuildOcclusion(dt){
  if(!player||!camera)return;
- const playerWorld=playerWorldPosition();
  raft.updateMatrixWorld(true);
  const origin=camera.getWorldPosition(new THREE.Vector3());
- // Aim only at the survivor's head and upper body. Structures are faded
- // only when they physically intersect these camera-to-character sightlines.
+ const playerWorld=playerWorldPosition();
  const targets=[
   playerWorld.clone().add(new THREE.Vector3(0,1.62,0)),
-  playerWorld.clone().add(new THREE.Vector3(0,1.12,0))
+  playerWorld.clone().add(new THREE.Vector3(0,1.12,0)),
+  playerWorld.clone().add(new THREE.Vector3(0,.72,0))
  ];
  const candidates=[];
  for(const root of buildPlaced){
   if(!root.visible)continue;
   prepareBuildOcclusionMaterials(root);
   root.updateMatrixWorld(true);
-  candidates.push(root);
+  const bounds=new THREE.Box3().setFromObject(root);
+  if(!bounds.isEmpty())candidates.push({root,bounds});
  }
  const occludedRoots=new Set();
+ // Test the whole placed object's bounds against the camera-to-player
+ // segment. If any part blocks the view, fade every mesh in that object.
  for(const target of targets){
-  const ray=target.clone().sub(origin),distance=ray.length();
+  const direction=target.clone().sub(origin);
+  const distance=direction.length();
   if(distance<=.01)continue;
-  buildOcclusionRaycaster.set(origin,ray.normalize());
-  buildOcclusionRaycaster.near=0;
-  buildOcclusionRaycaster.far=distance;
-  for(const hit of buildOcclusionRaycaster.intersectObjects(candidates,true)){
-   let root=hit.object;
-   while(root&&root.parent!==raftBuildRoot)root=root.parent;
-   if(root&&candidates.includes(root))occludedRoots.add(root);
+  direction.normalize();
+  const ray=new THREE.Ray(origin,direction);
+  for(const entry of candidates){
+   const point=ray.intersectBox(entry.bounds,new THREE.Vector3());
+   if(point&&origin.distanceToSquared(point)<distance*distance-.0025)
+    occludedRoots.add(entry.root);
   }
  }
- for(const root of candidates){
-  const shouldFade=occludedRoots.has(root);
-  // Fade the complete obstructing structure so no mesh slivers remain.
+ for(const {root} of candidates){
+  const opacity=occludedRoots.has(root)?0:1;
   root.traverse(mesh=>{
-   if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
-    mesh.userData.occlusionTarget=shouldFade?BUILD_OCCLUSION_FADE:1;
+   if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
+   mesh.userData.occlusionTarget=opacity;
   });
  }
  for(const root of buildPlaced)root.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
-  const targetOpacity=mesh.userData.occlusionTarget??1,mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],originals=mesh.userData.occlusionOriginalMaterials||[];
+  const targetOpacity=mesh.userData.occlusionTarget??1;
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  const originals=mesh.userData.occlusionOriginalMaterials||[];
   for(let i=0;i<mats.length;i++){
    const mat=mats[i],original=originals[i]||{};
-   const next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,12,dt);
+   const next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,24,dt);
    mat.opacity=next;
-   if(targetOpacity<.999||next<.999){mat.transparent=true;mat.depthWrite=false;}
-   else{mat.transparent=original.transparent??false;mat.depthWrite=original.depthWrite??true;mat.opacity=original.opacity??1;}
+   if(targetOpacity<.999||next<.999){
+    mat.transparent=true;
+    mat.depthWrite=false;
+   }else{
+    mat.transparent=original.transparent??false;
+    mat.depthWrite=original.depthWrite??true;
+    mat.opacity=original.opacity??1;
+   }
   }
  });
 }
