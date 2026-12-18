@@ -942,9 +942,38 @@ function updateFishing(dt){
  const mid=hand.clone().lerp(bobber.position,.5);mid.y+=.18;
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
 }
+const raftFoam=[];
+const raftFoamGeo=new THREE.BoxGeometry(.30,.018,.052);
+for(let i=0;i<32;i++){
+ const material=new THREE.MeshBasicMaterial({color:0xd9fbff,transparent:true,opacity:.5,depthWrite:false});
+ const strip=new THREE.Mesh(raftFoamGeo,material);
+ strip.renderOrder=3;scene.add(strip);raftFoam.push({mesh:strip,phase:i*2.399});
+}
+function updateRaftContactFoam(){
+ const rx=raft.position.x,rz=raft.position.z;
+ for(let i=0;i<raftFoam.length;i++){
+  const f=raftFoam[i],a=i/raftFoam.length*Math.PI*2+time*.10;
+  const wobble=Math.sin(time*1.8+f.phase)*.055;
+  const x=rx+Math.cos(a)*(1.52+wobble),z=rz+Math.sin(a)*(1.62+wobble);
+  f.mesh.position.set(x,waterHeightAt(x,z,time)+.025,z);
+  f.mesh.rotation.y=-a+Math.PI*.5;
+  f.mesh.material.opacity=.25+.42*(.5+.5*Math.sin(time*2.7+f.phase));
+  f.mesh.scale.set(.65+.55*(.5+.5*Math.sin(time*2.1+f.phase)),1,1);
+ }
+}
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
+ // Soft contact ripple follows each floating pickup at the waterline.
+ if(!it.waterContactRing){
+  it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
+  it.waterContactRing=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,4,20),it.waterContactMaterial);
+  it.waterContactRing.rotation.x=Math.PI/2;it.waterContactRing.renderOrder=2;scene.add(it.waterContactRing);
+ }
+ const ringPhase=time*1.65+(it.phase||0);
+ it.waterContactRing.position.set(x,surface+.018,z);
+ it.waterContactRing.scale.setScalar(.82+.24*Math.sin(ringPhase));
+ it.waterContactMaterial.opacity=.13+.10*(.5+.5*Math.sin(ringPhase*1.7));
  const front=waterHeightAt(x,z-.38,time),back=waterHeightAt(x,z+.38,time);
  const left=waterHeightAt(x-.38,z,time),right=waterHeightAt(x+.38,z,time);
  const targetY=surface+it.floatOffset;
@@ -1496,6 +1525,7 @@ function loop(){
  raft.rotation.x=THREE.MathUtils.clamp((hBack-hFront)/(halfZ*2)*.55,-.16,.16);
  raft.rotation.z=THREE.MathUtils.clamp(-(hRight-hLeft)/(halfX*2)*.55,-.16,.16);
  raft.rotation.y=Math.sin(time*.22)*.025;
+ updateRaftContactFoam();
  if(climbingRaft&&climbStartLocal&&climbEndLocal){
   climbElapsed=Math.min(climbDuration,climbElapsed+dt);
   const a=THREE.MathUtils.smoothstep(climbElapsed/climbDuration,0,1);
