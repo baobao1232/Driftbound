@@ -1178,12 +1178,10 @@ function getBuildFootprint(model,rotation=0){
 function getRaftDeckRects(){
  const rects=[];
  if(raftModel){
-  raftModel.updateMatrixWorld(true);raft.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(raftModel);
-  const corners=[
-   new THREE.Vector3(box.min.x,box.min.y,box.min.z),new THREE.Vector3(box.max.x,box.min.y,box.max.z)
-  ].map(v=>raft.worldToLocal(v));
-  rects.push({minX:Math.min(corners[0].x,corners[1].x),maxX:Math.max(corners[0].x,corners[1].x),minZ:Math.min(corners[0].z,corners[1].z),maxZ:Math.max(corners[0].z,corners[1].z),minY:Math.min(corners[0].y,corners[1].y)});
+  // Measure the original GLB in raft-local space, independent of wave tilt/world rotation.
+  const localRoot=new THREE.Group(),localModel=raftModel.clone(true);localRoot.add(localModel);localRoot.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(localRoot);
+  rects.push({minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y});
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
  for(const o of buildPlaced){
   if(o.userData.buildId!=='raft_floor')continue;
