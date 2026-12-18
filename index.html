@@ -1745,15 +1745,34 @@ function consumeOneInventoryItem(id){
  return false;
 }
 function stairTopConnection(stair){
- const b=stair.userData.stairLocalBounds||(stair.userData.stairLocalBounds=objectLocalBounds(stair));
- const samples=[];stair.updateMatrixWorld(true);
- stair.traverse(mesh=>{if(!mesh.isMesh||!mesh.visible)return;mesh.geometry.computeBoundingBox?.();if(!mesh.geometry.boundingBox)return;const c=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld).getCenter(new THREE.Vector3());stair.worldToLocal(c);samples.push(c);});
- const slope=key=>{const mx=samples.reduce((a,p)=>a+p[key],0)/Math.max(1,samples.length),my=samples.reduce((a,p)=>a+p.y,0)/Math.max(1,samples.length);let n=0,d=0;for(const p of samples){n+=(p[key]-mx)*(p.y-my);d+=(p[key]-mx)**2;}return d?n/d:0;};
- const sx=slope('x'),sz=slope('z'),axis=Math.abs(sx)>Math.abs(sz)?'x':'z',direction=Math.sign(axis==='x'?sx:sz)||1;
- const end=direction>0?b.max[axis]:b.min[axis],across=axis==='x'?'z':'x';
- const local=new THREE.Vector3(axis==='x'?end:(b.min.x+b.max.x)/2,b.max.y,axis==='z'?end:(b.min.z+b.max.z)/2);
+ // Measure each tread in stair-local space. Converting a world AABB back
+ // into local space expands the bounds when the raft tilts, shifting the
+ // calculated landing and making the upper floor miss the stair.
+ stair.updateMatrixWorld(true);
+ const samples=[],treads=[];
+ stair.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.visible)return;
+  mesh.geometry.computeBoundingBox?.();
+  const source=mesh.geometry.boundingBox;if(!source)return;
+  const box=new THREE.Box3();
+  const corners=[];
+  for(let ix=0;ix<2;ix++)for(let iy=0;iy<2;iy++)for(let iz=0;iz<2;iz++){
+   const p=new THREE.Vector3(ix?source.max.x:source.min.x,iy?source.max.y:source.min.y,iz?source.max.z:source.min.z);
+   p.applyMatrix4(mesh.matrixWorld);stair.worldToLocal(p);box.expandByPoint(p);
+  }
+  const center=box.getCenter(new THREE.Vector3());samples.push(center);treads.push({box,center});
+ });
+ if(!treads.length)return null;
+ const slope=key=>{const mx=samples.reduce((a,p)=>a+p[key],0)/samples.length,my=samples.reduce((a,p)=>a+p.y,0)/samples.length;let n=0,d=0;for(const p of samples){n+=(p[key]-mx)*(p.y-my);d+=(p[key]-mx)**2;}return d?n/d:0;};
+ const sx=slope('x'),sz=slope('z'),axis=Math.abs(sx)>Math.abs(sz)?'x':'z',direction=Math.sign(axis==='x'?sx:sz)||1,across=axis==='x'?'z':'x';
+ // The highest actual tread defines the landing. Its outer edge, not the
+ // staircase's overall bounding-box edge, is where the floor must begin.
+ const top=treads.reduce((a,b)=>b.center.y>a.center.y?b:a);
+ const edge=top.center[axis]+direction*(top.box.max[axis]-top.box.min[axis])/2;
+ const local=new THREE.Vector3(axis==='x'?edge:top.center.x,top.box.max.y,axis==='z'?edge:top.center.z);
+ local[across]=top.center[across];
  const world=stair.localToWorld(local.clone());
- return {axis,direction,world,local,acrossCenter:(b.min[across]+b.max[across])/2,topY:world.y,bounds:b};
+ return {axis,direction,world,local,acrossCenter:top.center[across],topY:world.y};
 }
 function findUpperFloorPlacement(targetX,targetZ,model=buildGhost){
  const size=getFloorWorldSize(model,buildRotation),stairs=buildPlaced.filter(o=>o.userData.buildId==='raft_stairs');let best=null,bestD=Infinity;
