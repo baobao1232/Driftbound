@@ -1471,14 +1471,15 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const candidates=[];
  for(const r of rects){
   const crossX=snapX(targetX),crossZ=snapZ(targetZ);
-  // Nudge side-by-side (X-axis) deck pieces slightly into the seam
-  // so tiny gaps in the GLB's visible edge do not show as a water slit.
-  const seamInsetX=.60;
+  // Apply the same small inset on both world axes. The visible deck
+  // edge is inside the GLB bounds, so exact bounding-box adjacency leaves
+  // blue-water slits between neighboring floor pieces.
+  const seamInset=.60;
   candidates.push(
-   {x:r.minX-halfX+seamInsetX,z:crossZ},
-   {x:r.maxX+halfX-seamInsetX,z:crossZ},
-   {x:crossX,z:r.minZ-halfZ},
-   {x:crossX,z:r.maxZ+halfZ}
+   {x:r.minX-halfX+seamInset,z:crossZ},
+   {x:r.maxX+halfX-seamInset,z:crossZ},
+   {x:crossX,z:r.minZ-halfZ+seamInset},
+   {x:crossX,z:r.maxZ+halfZ-seamInset}
   );
  }
  let best=null,bestD=Infinity;
@@ -1493,10 +1494,10 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  for(const r of rects){
   const crossX=snapX(targetX),crossZ=snapZ(targetZ);
   const options=[
-   {x:r.minX-halfX+seamInsetX,z:crossZ},
-   {x:r.maxX+halfX-seamInsetX,z:crossZ},
-   {x:crossX,z:r.minZ-halfZ},
-   {x:crossX,z:r.maxZ+halfZ}
+   {x:r.minX-halfX+seamInset,z:crossZ},
+   {x:r.maxX+halfX-seamInset,z:crossZ},
+   {x:crossX,z:r.minZ-halfZ+seamInset},
+   {x:crossX,z:r.maxZ+halfZ-seamInset}
   ];
   for(const p of options){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<fallbackD){fallback=p;fallbackD=d;}}
  }
@@ -1513,9 +1514,11 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost){
   for(const r of rects){
    const overlapX=Math.min(candidate.maxX,r.maxX)-Math.max(candidate.minX,r.minX);
    const overlapZ=Math.min(candidate.maxZ,r.maxZ)-Math.max(candidate.minZ,r.minZ);
-   if(overlapX>.78&&overlapZ>.025)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
+   // Allow the seam inset along either axis, but reject pieces that
+   // overlap deeply in both axes (true area-on-area stacking).
+   if(overlapX>.78&&overlapZ>.78)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
    const touchX=(Math.abs(candidate.maxX-r.minX)<=.78||Math.abs(candidate.minX-r.maxX)<=.78)&&overlapZ>=-.025;
-   const touchZ=(Math.abs(candidate.maxZ-r.minZ)<.045||Math.abs(candidate.minZ-r.maxZ)<.045)&&overlapX>=-.025;
+   const touchZ=(Math.abs(candidate.maxZ-r.minZ)<=.78||Math.abs(candidate.minZ-r.maxZ)<=.78)&&overlapX>=-.025;
    if(touchX||touchZ)adjacent=true;
   }
   if(!adjacent)return {valid:false,reason:'Sàn mới phải nối sát mép bè'};
