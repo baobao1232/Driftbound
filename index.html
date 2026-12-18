@@ -1476,7 +1476,8 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInset=.88;
+ const seamInsetX=.82; // Horizontal joins: ease the overlap back slightly.
+ const seamInsetZ=.88; // Keep the vertical/depth joins at their current tight fit.
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
  // in the same row/column even after the raft grows in several directions.
@@ -1484,10 +1485,10 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  for(const r of rects){
   const centerX=(r.minX+r.maxX)/2,centerZ=(r.minZ+r.maxZ)/2;
   candidates.push(
-   {x:r.minX-halfX+seamInset,z:centerZ},
-   {x:r.maxX+halfX-seamInset,z:centerZ},
-   {x:centerX,z:r.minZ-halfZ+seamInset},
-   {x:centerX,z:r.maxZ+halfZ-seamInset}
+   {x:r.minX-halfX+seamInsetX,z:centerZ},
+   {x:r.maxX+halfX-seamInsetX,z:centerZ},
+   {x:centerX,z:r.minZ-halfZ+seamInsetZ},
+   {x:centerX,z:r.maxZ+halfZ-seamInsetZ}
   );
  }
  let best=null,bestD=Infinity;
