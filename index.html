@@ -1751,37 +1751,36 @@ function updateBuildOcclusion(dt){
  const playerWorld=playerWorldPosition();
  const targets=[
   playerWorld.clone().add(new THREE.Vector3(0,1.62,0)),
-  playerWorld.clone().add(new THREE.Vector3(0,1.12,0)),
-  playerWorld.clone().add(new THREE.Vector3(0,.72,0))
+  playerWorld.clone().add(new THREE.Vector3(0,1.12,0))
  ];
- const candidates=[];
- for(const root of buildPlaced){
-  if(!root.visible)continue;
+ const candidates=buildPlaced.filter(root=>root.visible);
+ for(const root of candidates){
   prepareBuildOcclusionMaterials(root);
   root.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(root);
-  if(!bounds.isEmpty())candidates.push({root,bounds});
  }
  const occludedRoots=new Set();
- // Test the whole placed object's bounds against the camera-to-player
- // segment. If any part blocks the view, fade every mesh in that object.
+ // Use real triangle intersections, not object bounding boxes. Only surfaces
+ // above the player's feet can occlude the character; stairs/deck below do not.
  for(const target of targets){
-  const direction=target.clone().sub(origin);
-  const distance=direction.length();
+  const ray=target.clone().sub(origin);
+  const distance=ray.length();
   if(distance<=.01)continue;
-  direction.normalize();
-  const ray=new THREE.Ray(origin,direction);
-  for(const entry of candidates){
-   const point=ray.intersectBox(entry.bounds,new THREE.Vector3());
-   if(point&&origin.distanceToSquared(point)<distance*distance-.0025)
-    occludedRoots.add(entry.root);
+  buildOcclusionRaycaster.set(origin,ray.normalize());
+  buildOcclusionRaycaster.near=0;
+  buildOcclusionRaycaster.far=distance-.05;
+  for(const root of candidates){
+   const hits=buildOcclusionRaycaster.intersectObject(root,true);
+   if(hits.some(hit=>hit.point.y>playerWorld.y+.38)){
+    // One real blocking triangle fades the entire placed model, every child mesh.
+    occludedRoots.add(root);
+   }
   }
  }
- for(const {root} of candidates){
+ for(const root of candidates){
   const opacity=occludedRoots.has(root)?0:1;
   root.traverse(mesh=>{
-   if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
-   mesh.userData.occlusionTarget=opacity;
+   if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
+    mesh.userData.occlusionTarget=opacity;
   });
  }
  for(const root of buildPlaced)root.traverse(mesh=>{
@@ -1791,7 +1790,7 @@ function updateBuildOcclusion(dt){
   const originals=mesh.userData.occlusionOriginalMaterials||[];
   for(let i=0;i<mats.length;i++){
    const mat=mats[i],original=originals[i]||{};
-   const next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,24,dt);
+   const next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,30,dt);
    mat.opacity=next;
    if(targetOpacity<.999||next<.999){
     mat.transparent=true;
