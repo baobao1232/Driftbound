@@ -149,6 +149,17 @@ const seaMat=new THREE.ShaderMaterial({
    float foam=smoothstep(.66,.82,foamPatch)
              *(1.0-smoothstep(.42,.66,foamBreak));
    water=mix(water,vec3(.78,.96,1.0),foam);
+   // Broken diagonal surface reflections, matching the long streaks on the reference sea.
+   // The bands drift slowly and are interrupted into irregular dashes by animated noise.
+   vec2 streakDir=normalize(vec2(.78,-.62));
+   vec2 streakSide=vec2(-streakDir.y,streakDir.x);
+   float streakAlong=dot(p,streakDir);
+   float streakAcross=dot(p,streakSide);
+   float streakBands=pow(max(0.0,sin(streakAcross*2.15+t*.22)),15.0);
+   float fineBands=pow(max(0.0,sin(streakAcross*3.85+t*.31+1.1)),22.0)*.24;
+   float streakMask=smoothstep(.28,.62,noise(vec2(streakAlong*.34,streakAcross*.52)+vec2(-t*.035,t*.018)));
+   float waterStreaks=clamp((streakBands+fineBands)*streakMask,0.0,1.0);
+   water=mix(water,vec3(.58,.88,.96),waterStreaks*.40);
    // White/cyan reflection ribbons ride the moving wave crests.
    // Their phase follows the same swell directions as the vertex waves.
    float longCrest=smoothstep(.72,1.18,swell);
