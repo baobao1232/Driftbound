@@ -314,6 +314,17 @@ function assetCollisionConfig(buildId){
  const entry=readAssetEditorConfig()[path]||readAssetEditorConfig()[buildId];
  return entry?.placed?.collisionEnabled===false?null:entry?.placed?.collision||null;
 }
+function applyPlacedAssetEditorTransform(model,def){
+ if(!model||!def?.model)return;
+ const path='assets/'+(def.assetFolder||'raft_structures')+'/'+def.model;
+ const all=readAssetEditorConfig(),entry=all[path]||all[def.id]||{},c=entry.placed||{};
+ const target=model.children?.[0]||model;
+ target.scale.multiplyScalar(Number(c.scale)||1);
+ target.position.x+=Number(c.x)||0;target.position.y+=Number(c.y)||0;target.position.z+=Number(c.z)||0;
+ target.rotation.x+=THREE.MathUtils.degToRad(Number(c.rx)||0);
+ target.rotation.y+=THREE.MathUtils.degToRad(Number(c.ry)||0);
+ target.rotation.z+=THREE.MathUtils.degToRad(Number(c.rz)||0);
+}
 \nfunction updateHeldFish(){const id=hotbarSlots[activeHotbarIndex],def=itemDef(id),path=itemModelPath(def);heldFishVisual.visible=false;if(!id||!def||inventoryOpen||climbingRaft||!path||def.placeableBuild||inventoryCount(id)<1){heldFishVisual.clear();heldItemVisualId=null;return;}if(heldItemVisualId===id&&heldFishVisual.children.length){heldFishVisual.visible=true;return;}heldFishVisual.clear();heldItemVisualId=id;const attach=model=>{if(heldItemVisualId!==id)return;const clone=model.clone(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());clone.position.sub(center);const editorCfg=itemEditorConfig(id,'held');clone.scale.multiplyScalar((.48/(Math.max(size.x,size.y,size.z)||1))*editorCfg.scale);clone.position.add(new THREE.Vector3(editorCfg.x,editorCfg.y,editorCfg.z));clone.rotation.set(0,editorCfg.rot,0);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});heldFishVisual.add(clone);heldFishVisual.visible=true;};if(heldItemCache.has(path)){attach(heldItemCache.get(path));return;}heldItemLoader.load(path,g=>{heldItemCache.set(path,g.scene);attach(g.scene);},undefined,e=>console.warn('Held item model unavailable:',path,e));}const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);setInventoryPreviewLayer(fallbackCharacter);
 let characterMixer=null,characterActions={},activeCharacterAction=null,characterLoaded=false,characterModel=null,characterBaseY=.175;
 function playCharacterAction(name,fade=.16){const next=characterActions[name];if(!next)return;if(activeCharacterAction===next)return;next.reset().fadeIn(fade).play();if(activeCharacterAction)activeCharacterAction.fadeOut(fade);activeCharacterAction=next;}
@@ -2043,6 +2054,7 @@ function placeBuildGhost(){
  if(!buildGhost||!buildSelection)return;
  updateBuildGhost();if(!buildGhostValid){toast('Vị trí không hợp lệ: '+buildStatus.textContent.replace(/^[✓✕] /,''));return;}
  const placed=buildGhost,def=buildSelection,source=buildPlacementSource,itemId=buildPlacementItemId;
+ applyPlacedAssetEditorTransform(placed,def);
  if(source==='inventory'&&(!itemId||inventoryCount(itemId)<1)){toast('Không còn vật phẩm trong túi');clearBuildGhost();return;}
  placed.userData.buildId=def.id;placed.userData.structureId=newEntityId('structure');placed.userData.ownerId=GAME_IDENTITY.player_id;placed.userData.raftId=GAME_IDENTITY.raft_id;placed.userData.isBuildGhost=false;
  placed.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material.forEach(m=>{m.transparent=false;m.opacity=1;m.depthWrite=true;if(m.color&&m.userData.buildOriginalColor!==undefined)m.color.setHex(m.userData.buildOriginalColor);});else{o.material.transparent=false;o.material.opacity=1;o.material.depthWrite=true;if(o.material.color&&o.material.userData.buildOriginalColor!==undefined)o.material.color.setHex(o.material.userData.buildOriginalColor);}}});
@@ -2063,6 +2075,7 @@ function loadRaftBuild(){
   for(const row of rows){
    const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
    buildModel(def,model=>{
+    applyPlacedAssetEditorTransform(model,def);
     model.rotation.y=row.rotation||0;
     if(def.kind==='floor'){
      const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp,model);
