@@ -712,7 +712,7 @@ function renderInventory(){
  const pagination=document.querySelector('#inventoryPagination');
  if(pagination){pagination.innerHTML='<button type="button" class="inv-page-button" data-page="prev" '+(inventoryPage===0?'disabled':'')+'>‹</button><span class="inv-page-label">TRANG '+(inventoryPage+1)+' / '+pageCount+'</span><button type="button" class="inv-page-button" data-page="next" '+(inventoryPage>=pageCount-1?'disabled':'')+'>›</button>';pagination.querySelector('[data-page="prev"]').addEventListener('click',()=>{inventoryPage=Math.max(0,inventoryPage-1);renderInventory();});pagination.querySelector('[data-page="next"]').addEventListener('click',()=>{inventoryPage=Math.min(pageCount-1,inventoryPage+1);renderInventory();});}
  const selected=selectedInventorySlot>=0?inventorySlots[selectedInventorySlot]:null,def=selected&&itemDef(selected.id);if(def)selectedInventoryItem=def.id;
- document.querySelector('#inventorySummary').textContent=occupied+' / '+INVENTORY_SIZE+' Ô ĐÃ DÙNG';
+ const inventorySummary=document.querySelector('#inventorySummary');if(inventorySummary)inventorySummary.textContent=occupied+' / '+INVENTORY_SIZE+' Ô ĐÃ DÙNG';
 
  bindItemModelThumbnails(grid);
  document.querySelectorAll('.inv-tab').forEach(b=>b.classList.toggle('active',inventoryMode==='craft'||inventoryMode==='cook'?b.dataset.filter==='other':b.dataset.filter===inventoryFilter));renderHotbar();
