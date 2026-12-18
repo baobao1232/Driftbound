@@ -1154,7 +1154,7 @@ const biteDot=new THREE.Mesh(new THREE.BoxGeometry(.105,.105,.09),biteMarkerRed)
 fishingBiteMarker.visible=false;scene.add(fishingBiteMarker);
 let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishingFlightDuration=0,fishingBiteAt=0,fishingBitePhase=0,fishingReelStart=null,fishingReelDuration=.7,caughtFishVisual=null;
 function castFishingLine(power){
- if(swimming){toast('Hãy leo lên bè trước khi câu cá');return;}
+ if(swimming&&player.parent!==raft){toast('Hãy leo lên bè trước khi câu cá');return;}
  if(fishingState!=='idle')return;
  if(!equippedLureId){toast('Hãy kéo một Lure vào ô trên túi đồ trước khi câu');return;}
  const range=2.5+8*power,origin=fishingRodLineOrigin();
