@@ -1000,9 +1000,9 @@ function updateFoamOutline(foam,root,dt=0){
  }
 }
 let raftFoam=[];
+function clearRaftUnionFoam(){for(const f of raftFoam){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();}raftFoam=[];}
 function buildRaftUnionFoam(){
- for(const f of raftFoam){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();}
- raftFoam=[];
+ clearRaftUnionFoam();
  const rects=getRaftDeckRects();
  const edges=[];
  for(let ri=0;ri<rects.length;ri++){
@@ -1399,6 +1399,7 @@ function reserveBuildCells(model){
 function registerPlacedBuild(model,save=true){
  const def=BUILD_DEFS.find(d=>d.id===model.userData.buildId);if(!def)return;
  if(def.kind==='floor'){
+  clearRaftUnionFoam();
   const fp=getBuildFootprint(model,model.rotation.y);
   model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
   for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
@@ -1540,6 +1541,7 @@ function loadRaftBuild(){
     model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
     raftBuildRoot.add(model);
     if(def.kind==='floor'){
+     clearRaftUnionFoam();
      const fp=getBuildFootprint(model,model.rotation.y);
      model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
      for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
