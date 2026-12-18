@@ -242,8 +242,37 @@ let characterMixer=null,characterActions={},activeCharacterAction=null,character
 function playCharacterAction(name,fade=.16){const next=characterActions[name];if(!next)return;if(activeCharacterAction===next)return;next.reset().fadeIn(fade).play();if(activeCharacterAction)activeCharacterAction.fadeOut(fade);activeCharacterAction=next;}
 const characterLoader=new GLTFLoader();characterLoader.load('./assets/character.glb',gltf=>{const model=gltf.scene;characterModel=model;model.position.y=characterBaseY;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.remove(fallbackCharacter);player.add(model);model.updateMatrixWorld(true);characterMixer=new THREE.AnimationMixer(model);for(const clip of gltf.animations){characterActions[clip.name]=characterMixer.clipAction(clip);}characterMixer.addEventListener('finished',e=>{if(climbingRaft&&e.action===characterActions['Climb_Up'])finishClimbRaft();});characterLoaded=true;playCharacterAction('Idle',0);toast('Đã tải mô hình nhân vật');},undefined,error=>{console.warn('Could not load ./assets/character.glb; using placeholder character.',error);toast('Không tìm thấy mô hình nhân vật, đang dùng nhân vật thay thế');});
 const hookLineMat=new THREE.LineBasicMaterial({color:0xf4d28a,transparent:true,opacity:.95});const hookLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const hookLine=new THREE.Line(hookLineGeo,hookLineMat);hookLine.visible=false;scene.add(hookLine);let hookActive=false,hookCaughtItem=null;
-const solidObjects=[];const items=[],types=[['Gỗ trôi',0xb7834f],['Chai nhựa',0x8dd9d0],['Thùng tiếp tế',0x9b7650],['Thùng hàng',0xb78a59]];
-function spawn(x,z,i){const t=types[i%4],g=new THREE.Group(),w=i%4===0?1:.62;if(i%4===0){block(g,0,0,0,1.2,.22,.38,t[1]);block(g,-.34,.12,0,.12,.08,.42,0xd0a16a)}else if(i%4===1){block(g,0,0,0,.28,.62,.28,t[1]);block(g,0,.34,0,.13,.12,.13,0xd9e7d7)}else if(i%4===2){block(g,0,0,0,.68,.62,.68,t[1]);for(let y=-.2;y<=.2;y+=.2)block(g,0,y,.35,.7,.045,.035,0x604b39)}else{block(g,0,0,0,.72,.58,.72,t[1]);block(g,0,0,.37,.07,.58,.035,0x6d5237);block(g,0,0,-.37,.07,.58,.035,0x6d5237);block(g,0,.31,0,.78,.06,.78,0xd5b77f)}g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);items.push({entityId:newEntityId('loot'),g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7,vx:0,vz:0,vy:0,floatOffset:.12})}
+const solidObjects=[];const items=[],types=[
+ ['Gỗ trôi',0xb7834f,'assets/items/item_planks.glb'],
+ ['Chai nhựa',0x8dd9d0,null],
+ ['Thùng tiếp tế',0x9b7650,'assets/items/item_barrel.glb'],
+ ['Thùng hàng',0xb78a59,'assets/items/item_crate.glb']
+];
+const floatingItemLoader=new GLTFLoader(),floatingItemModelCache=new Map();
+function addFloatingItemModel(root,model){
+ const visual=model.clone(true);visual.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ visual.position.x-=center.x;visual.position.z-=center.z;visual.position.y-=bounds.min.y;
+ const maxDim=Math.max(size.x,size.y,size.z)||1;visual.scale.multiplyScalar(1.15/maxDim);
+ visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ root.add(visual);
+}
+function loadFloatingItemModel(path,root){
+ if(floatingItemModelCache.has(path)){const cached=floatingItemModelCache.get(path);if(cached instanceof THREE.Object3D){addFloatingItemModel(root,cached);return;}cached.then(model=>{if(model)addFloatingItemModel(root,model);});return;}
+ const pending=new Promise(resolve=>floatingItemLoader.load('./'+path,g=>resolve(g.scene),undefined,error=>{console.warn('Floating item model unavailable:',path,error);resolve(null);}));
+ floatingItemModelCache.set(path,pending);pending.then(model=>{if(model){floatingItemModelCache.set(path,model);addFloatingItemModel(root,model);}else floatingItemModelCache.delete(path);});
+}
+function addPlasticBottleSprite(root){
+ const tex=new THREE.TextureLoader().load('./ui/inventory/assets/icons/plastic.png');tex.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sprite.scale.set(.52,.72,1);sprite.position.y=.32;root.add(sprite);
+}
+function spawn(x,z,i){
+ const t=types[i%4],g=new THREE.Group();
+ g.position.set(x,.02,z);scene.add(g);solidObjects.push(g);
+ if(t[2])loadFloatingItemModel(t[2],g);else addPlasticBottleSprite(g);
+ items.push({entityId:newEntityId('loot'),g,t,phase:Math.random()*6,spin:(Math.random()-.5)*.7,vx:0,vz:0,vy:0,floatOffset:.12});
+}
 // Spawn all debris types as before, including plastic bottles.
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
 const keys={};let activeTool='hook',swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',selectedInventoryItem='driftwood';
