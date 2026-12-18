@@ -506,7 +506,6 @@ function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON
 function loadInventory(){
  try{
   const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
-  const isNewInventory=!Array.isArray(d.slots);
   inventorySlots=Array(INVENTORY_SIZE).fill(null);
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
@@ -1555,6 +1554,7 @@ function buildModel(def,done){
   }
   if(['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
  new GLTFLoader().load('./assets/raft_structures/'+def.model,g=>{
+  if(def.id==='cooking_station')g.scene.scale.setScalar(.72);
   const wrapper=prepareBuildModel(g.scene,def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
  },undefined,()=>{toast('Không tải được mô hình '+def.name);});
 }
