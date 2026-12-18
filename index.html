@@ -230,8 +230,7 @@ let raftMixer=null,raftModel=null,resolveRaftModelReady;
 const raftModelReady=new Promise(resolve=>{resolveRaftModelReady=resolve;});
 const cookingStation=new THREE.Group();cookingStation.position.set(1.05,.34,.15);raft.add(cookingStation);
 let cookingStationLoaded=false,cookingDishVisual=null,cookingDishSprite=null,cookingDishParent=cookingStation;
-const stationLoader=new GLTFLoader();
-stationLoader.load('./assets/raft_structures/HS_Campfire_Cooking.glb',g=>{const model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.scale.setScalar(.72);cookingStation.add(model);cookingStationLoaded=true;},undefined,e=>console.warn('Campfire model unavailable',e));
+const stationLoader=new GLTFLoader(); // Cooking station is now a placeable inventory item; no station is spawned on the starter raft.
 function setCookingDishVisual(itemId){
  if(cookingDishVisual){cookingDishParent.remove(cookingDishVisual);cookingDishVisual=null;}
  if(cookingDishSprite){cookingDishParent.remove(cookingDishSprite);cookingDishSprite.material.map?.dispose();cookingDishSprite.material.dispose();cookingDishSprite=null;}
@@ -507,11 +506,13 @@ function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON
 function loadInventory(){
  try{
   const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
+  const isNewInventory=!Array.isArray(d.slots);
   inventorySlots=Array(INVENTORY_SIZE).fill(null);
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
   }else{
-   for(const id of ['hook','axe','rod'])addItemToInventory(id,1);
+   for(const id of ['axe'])addItemToInventory(id,1);
+   for(const id of ['crafting_table_item','cooking_station_item'])addItemToInventory(id,1);
    for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addItemToInventory(id,n);}
   }
   if(Array.isArray(d.hotbar))hotbarSlots=Array.from({length:7},(_,i)=>itemDef(d.hotbar[i])?d.hotbar[i]:null);
@@ -557,7 +558,7 @@ function getActiveCookingStation(){
  for(const o of buildPlaced){if(o.userData.buildId!=='cooking_station')continue;const w=new THREE.Vector3();o.getWorldPosition(w);const d=Math.hypot(p.x-w.x,p.z-w.z);if(d<bestD){best=o;bestD=d;}}
  return bestD<2.45?best:cookingStation;
 }
-function nearCookingStation(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();cookingStation.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;for(const o of buildPlaced){if(o.userData.buildId!=='cooking_station')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
+function nearCookingStation(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='cooking_station')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
 function nearCraftingTable(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='crafting_table')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
 function nearWaterPurifier(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='water_purifier')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.6)return true;}return false;}
 const PURIFIER_KEY='driftbound_water_purifier_v1';
@@ -1396,7 +1397,7 @@ const BUILD_DEFS=[
  {id:'beehive',name:'Tổ ong',model:'station_beehive.glb'},
  {id:'chicken_coop',name:'Chuồng gà',model:'station_chicken_coop.glb'},
  {id:'collection_net',name:'Lưới thu gom',model:'station_collection_net.glb'},
- {id:'cooking_station',name:'Bếp nấu',model:'station_cooking_station.glb'},
+ {id:'cooking_station',name:'Bếp nấu',model:'HS_Campfire_Cooking.glb'},
  {id:'crafting_table',name:'Bàn chế tạo',model:'station_crafting_table.glb'},
  {id:'crop_plot',name:'Luống trồng cây',model:'station_crop_plot.glb'},
  {id:'engine',name:'Động cơ',model:'station_engine.glb'},
@@ -1743,33 +1744,7 @@ function loadRaftBuild(){
     buildPlaced.push(model);
    });
   }
-  // Every raft starts with one crafting table. Keep an existing saved table,
-  // and do not add a duplicate when restoring a previously built raft.
-  const hasCraftingTable=rows.some(row=>(row.type_id||row.id)==='crafting_table');
-  if(!hasCraftingTable){
-   const def=BUILD_DEFS.find(d=>d.id==='crafting_table');
-   if(def)buildModel(def,model=>{
-    // Find a free, fully supported grid footprint on the starter raft.
-    const fp=getBuildFootprint(model,0),candidates=[];
-    for(let x=-1.5;x<=1.5;x+=.5)for(let z=-1.5;z<=1.5;z+=.5){
-     const sx=snapBuildAxis(x,fp.w),sz=snapBuildAxis(z,fp.d);
-     if(Math.abs(sx-x)>.001||Math.abs(sz-z)>.001)continue;
-     const check=validateBuildPlacement(sx,sz,fp,def,model,0);
-     if(check.valid)candidates.push({x:sx,z:sz,score:(sx+1)**2+sz**2});
-    }
-    candidates.sort((a,b)=>a.score-b.score);
-    const spot=candidates[0];
-    if(!spot){console.warn('No free starter-raft grid cells for crafting table');return;}
-    model.position.set(spot.x,.325,spot.z);
-    model.userData.buildId=def.id;
-    model.userData.structureId=newEntityId('structure');
-    model.userData.ownerId=GAME_IDENTITY.player_id;
-    model.userData.raftId=GAME_IDENTITY.raft_id;
-    model.userData.isBuildGhost=false;
-    raftBuildRoot.add(model);
-    registerPlacedBuild(model,true);
-   });
-  }
+
  }catch(e){console.warn('Build restore failed',e);toast('Dữ liệu xây dựng bị lỗi — không thể khôi phục một phần công trình');}
 }
 loadRaftBuild();
