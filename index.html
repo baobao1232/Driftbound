@@ -995,14 +995,19 @@ function updateFoamOutline(foam,root,dt=0){
   f.mesh.position.set(x,waterHeightAt(x,z,time)+.045,z);
   f.mesh.rotation.y=f.tangent;
   const pulse=.72+.28*Math.sin(time*4.4+f.phase);
-  f.mesh.scale.set((.12+.10*pulse)*(1+breakWave*.55),.018,.045+.025*pulse);
-  f.mesh.material.opacity=.55+.4*breakWave;
+  f.mesh.scale.set((.045+.035*pulse)*(1+breakWave*.35),.009,.018+.012*pulse);
+  f.mesh.material.opacity=.28+.34*breakWave;
  }
 }
 let raftFoam=[];
 function updateRaftContactFoam(dt=0){
- if(raftModel&&!raftFoam.length)raftFoam=createFoamOutline(raft,raftModel,112,.12);
+ if(raftModel&&!raftFoam.length)raftFoam=createFoamOutline(raft,raftModel,48,.08);
  updateFoamOutline(raftFoam,raft,dt);
+ for(const floor of buildPlaced){
+  if(floor.userData.buildId!=='raft_floor')continue;
+  if(!floor.userData.waterlineFoam)floor.userData.waterlineFoam=createFoamOutline(floor,floor,40,.055);
+  updateFoamOutline(floor.userData.waterlineFoam,floor,dt);
+ }
 }
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
