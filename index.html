@@ -1759,22 +1759,32 @@ function updateBuildOcclusion(dt){
   root.updateMatrixWorld(true);
  }
  const occludedRoots=new Set();
- // Use real triangle intersections, not object bounding boxes. Only surfaces
- // above the player's feet can occlude the character; stairs/deck below do not.
+ let upperDeckOccluded=false;
  for(const target of targets){
-  const ray=target.clone().sub(origin);
-  const distance=ray.length();
+  const direction=target.clone().sub(origin);
+  const distance=direction.length();
   if(distance<=.01)continue;
-  buildOcclusionRaycaster.set(origin,ray.normalize());
+  buildOcclusionRaycaster.set(origin,direction.normalize());
   buildOcclusionRaycaster.near=0;
   buildOcclusionRaycaster.far=distance-.05;
   for(const root of candidates){
    const hits=buildOcclusionRaycaster.intersectObject(root,true);
-   if(hits.some(hit=>hit.point.y>playerWorld.y+.38)){
-    // One real blocking triangle fades the entire placed model, every child mesh.
+   const blockingHit=hits.find(hit=>hit.point.y>playerWorld.y+.38);
+   if(!blockingHit)continue;
+   if(root.userData.buildId==='raft_floor_wood'){
+    // Upper deck is made from many separately placed floor chunks.
+    // Treat all chunks as one visual occluder: one blocking hit hides
+    // the complete upper wooden floor, not only the few chunks on the ray.
+    upperDeckOccluded=true;
+   }else{
+    // Other structures fade as one complete placed model.
     occludedRoots.add(root);
    }
   }
+ }
+ if(upperDeckOccluded){
+  for(const root of candidates)
+   if(root.userData.buildId==='raft_floor_wood')occludedRoots.add(root);
  }
  for(const root of candidates){
   const opacity=occludedRoots.has(root)?0:1;
