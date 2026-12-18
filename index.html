@@ -1555,7 +1555,10 @@ function buildModel(def,done){
   }
   if(['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
  new GLTFLoader().load('./assets/raft_structures/'+def.model,g=>{
-  if(def.id==='cooking_station')g.scene.scale.setScalar(.72);
+  // Uniform size tuning for placed raft buildings. Adjust BUILDING_PLACE_SCALE
+  // here; footprint is measured after scaling so occupancy stays accurate.
+  const BUILDING_PLACE_SCALE=1.35;
+  g.scene.scale.setScalar(def.id==='cooking_station'?.97:BUILDING_PLACE_SCALE);
   const wrapper=prepareBuildModel(g.scene,def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
  },undefined,()=>{toast('Không tải được mô hình '+def.name);});
 }
@@ -1585,15 +1588,15 @@ function openBuildMenu(){
  clearBuildGhost();buildMenuOpen=true;buildMenu.classList.add('open');
 }
 function closeBuildMenu(){buildMenuOpen=false;buildMenu.classList.remove('open');}
-BUILD_DEFS.filter(def=>def.structural).forEach(def=>{
+BUILD_DEFS.filter(def=>def.structural||def.placeable).forEach(def=>{
  const b=document.createElement('button');b.className='build-card';
- b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối sát mép bè · mặt sàn đi lại được':'Công trình bè')+'</small>';
+ b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối sát mép bè · mặt sàn đi lại được':def.structural?'Kết cấu bè · chiếm ô theo kích thước':'Công trình · mỗi ô sàn chỉ đặt một món')+'</small>';
  b.addEventListener('click',()=>{closeBuildMenu();selectBuildItem(def.id);});buildGrid.appendChild(b);
 });
 document.querySelector('#buildClose').addEventListener('click',closeBuildMenu);
 let buildPlacementSource='catalog',buildPlacementItemId=null;
 function selectBuildItem(id){
- const def=BUILD_DEFS.find(x=>x.id===id);if(!def||!def.structural)return;
+ const def=BUILD_DEFS.find(x=>x.id===id);if(!def||(!def.structural&&!def.placeable))return;
  clearBuildGhost();buildPlacementSource='catalog';buildPlacementItemId=null;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
  buildModel(def,model=>{
   if(buildSelection!==def)return;
