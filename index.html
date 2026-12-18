@@ -782,15 +782,27 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&storageOpen){closeStorage();
 function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),1200)}
 function playerWorldPosition(){const p=new THREE.Vector3();player.getWorldPosition(p);return p}
 function blockedAt(x,z){
- const p=playerWorldPosition();
+ const p=playerWorldPosition(),radius=.28,bodyBottom=p.y+.06,bodyTop=p.y+1.62;
+ const probe=new THREE.Vector3(x,p.y,z);
  for(const object of solidObjects){
   if(!object.visible)continue;
-  // Deck collision blocks swimmers, but must not block the survivor walking on that same deck.
+  // The deck itself supports the survivor; it must not behave like a wall while walking.
   if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
-  const box=new THREE.Box3().setFromObject(object);
-  const radius=.30;
-  if(p.y+1.65<box.min.y||p.y+.05>box.max.y)continue;
-  if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)return true;
+  const buildId=object.userData.buildId;
+  // Stairs and door openings are traversable structures. Their GLBs use broad
+  // combined bounds which incorrectly filled the entire stair/door volume.
+  if(buildId==='raft_stairs'||buildId==='raft_doorway')continue;
+  let blocked=false;
+  object.updateMatrixWorld(true);
+  object.traverse(mesh=>{
+   if(blocked||!mesh.isMesh||!mesh.visible)return;
+   // Test each actual mesh instead of the single bounding box around the whole GLB.
+   // This preserves gaps between separate frame pieces and stair components.
+   const box=new THREE.Box3().setFromObject(mesh);
+   if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
+   if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)blocked=true;
+  });
+  if(blocked)return true;
  }
  return false;
 }
