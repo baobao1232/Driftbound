@@ -1021,7 +1021,7 @@ function buildRaftUnionFoam(){
  for(const e of edges){
   const len=e.hi-e.lo,segments=Math.max(24,Math.ceil(len/.075));
   const positions=new Float32Array((segments+1)*2*3),indices=[];
-  for(let i=0;i<=segments;i++){
+  for(let i=0;i<segments;i++){
    const v=i*2;indices.push(v,v+1,v+2,v+1,v+3,v+2);
   }
   const geo=new THREE.BufferGeometry();
@@ -1047,7 +1047,7 @@ function updateRaftContactFoam(dt=0){
    const width=.24+.16*swell+.045*Math.sin(wave*1.9+seed);
    const edgeShift=drift;
    const inner=e.axis==='x'
-    ?new THREE.Vector3(along+edgeShift,e.fixed===e.fixed?0:0,e.fixed)
+    ?new THREE.Vector3(along+edgeShift,0,e.fixed)
     :new THREE.Vector3(e.fixed,0,along+edgeShift);
    const outer=inner.clone();
    if(e.axis==='x'){inner.x-=curl*.35;outer.x+=curl*.65;outer.z+=e.nz*width;}
