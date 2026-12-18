@@ -1166,7 +1166,7 @@ function castFishingLine(power){
  const castAction=characterActions['Fishing_Cast'];
  fishingCastWindupDuration=(castAction?castAction.getClip().duration/Math.max(.01,Math.abs(castAction.timeScale||1)):.55)*.86;
  if(castAction){if(activeCharacterAction&&activeCharacterAction!==castAction)activeCharacterAction.fadeOut(.1);castAction.reset();castAction.setLoop(THREE.LoopOnce,1);castAction.clampWhenFinished=true;castAction.fadeIn(.1).play();activeCharacterAction=castAction;}
- toast('Đang chuẩn bị quăng cần · '+Math.round(power*100)+'% lực');
+ // Tích lực im lặng; chỉ animation và chuyển động quăng cần thể hiện thao tác.
 }
 let lastCaughtSpeciesName='Cá biển',lastCaughtSpeciesId='';
 const hostileMarineIds=new Set(['shark','moray','stingray','puffer','octopus']);
