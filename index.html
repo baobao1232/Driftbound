@@ -304,7 +304,7 @@ const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisual
 const ASSET_EDITOR_CONFIG_KEY='driftbound_asset_editor_v1';
 function readAssetEditorConfig(){try{return JSON.parse(localStorage.getItem(ASSET_EDITOR_CONFIG_KEY)||'{}').assets||{};}catch(e){return {};}}
 function itemEditorConfig(id,mode='held'){
- const all=readAssetEditorConfig(),def=itemDef(id),path=def?.model||null,entry=(path&&all[path])||all[id]||{};
+ const all=readAssetEditorConfig(),def=itemDef(id),buildDef=def?.placeableBuild?BUILD_DEFS.find(x=>x.id===def.placeableBuild):null,path=def?.model||(buildDef?.model?'assets/'+(buildDef.assetFolder||'raft_structures')+'/'+buildDef.model:null),entry=(path&&all[path])||all[id]||{};
  const c=entry[mode]||{};
  return {scale:Number(c.scale)||1,x:Number(c.x)||0,y:Number(c.y)||0,z:Number(c.z)||0,rot:THREE.MathUtils.degToRad(Number(c.ry)||0)};
 }
@@ -925,6 +925,16 @@ function blockedAt(x,z){
    const inWall=Math.abs(local.z)<depth/2+radius;
    const inJamb=Math.abs(local.x)>width*.22-radius&&Math.abs(local.x)<width/2+radius;
    if(inWall&&inJamb)return true;
+   continue;
+  }
+  const customCollision=assetCollisionConfig(buildId);
+  if(customCollision){
+   const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   const cw=Math.max(.01,Number(customCollision.w)||1),ch=Math.max(.01,Number(customCollision.h)||1),cd=Math.max(.01,Number(customCollision.d)||1);
+   const cx=Number(customCollision.cx)||0,cy=Number(customCollision.cy)||0,cz=Number(customCollision.cz)||0;
+   const e=object.matrixWorld.elements,sx=Math.hypot(e[0],e[1],e[2])||1,sy=Math.hypot(e[4],e[5],e[6])||1,sz=Math.hypot(e[8],e[9],e[10])||1;
+   const localRadius=radius/Math.max(.001,Math.min(sx,sz));
+   if(local.y+1.62/sy>cy-ch/2&&local.y<cy+ch/2&&Math.abs(local.x-cx)<cw/2+localRadius&&Math.abs(local.z-cz)<cd/2+localRadius)return true;
    continue;
   }
   let blocked=false;
@@ -2085,6 +2095,8 @@ function updateShallowRadius(){
  seaMat.uniforms.uShallow.value=r;
 }
 let deckSupportLostTime=0;
+document.querySelector('#openAssetEditor')?.addEventListener('click',()=>{location.href='./editor.html';});
+window.addEventListener('keydown',e=>{if(e.key==='F6'){e.preventDefault();location.href='./editor.html';}});
 function loop(){
  requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateUnderwaterMaterials();updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
