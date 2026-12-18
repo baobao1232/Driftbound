@@ -377,7 +377,7 @@ function useEquippedTool(power=0){
  
  if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
-function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const onDeck=isRaftDeckLocal(local.x,local.z);const stairY=stairSurfaceYAtWorld(world.x,world.z);const supportY=stairY===null?.325:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;if(onDeck&&Math.abs(player.position.y-supportY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
+function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const supportY=getDeckSupportLocalY(local.x,local.z);const stairY=stairSurfaceYAtWorld(world.x,world.z);const stairLocalY=stairY===null?null:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;const floorY=supportY===null?stairLocalY:Math.max(supportY,stairLocalY??-Infinity);if(floorY!==null&&Math.abs(player.position.y-floorY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
  if(!climbingRaft)return;
  climbingRaft=false;
@@ -1554,18 +1554,19 @@ function getRaftDeckRects(){
   rects.push(raftBaseDeckRectCache);
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
  for(const o of buildPlaced){
-  if(o.userData.buildId!=='raft_floor')continue;
+  if(!['raft_floor','raft_floor_wood'].includes(o.userData.buildId))continue;
   const size=getFloorWorldSize(o);
-  rects.push({minX:o.position.x-size.x/2,maxX:o.position.x+size.x/2,minZ:o.position.z-size.z/2,maxZ:o.position.z+size.z/2,minY:o.position.y});
+  const elevated=o.userData.buildId==='raft_floor_wood';
+  rects.push({minX:o.position.x-size.x/2,maxX:o.position.x+size.x/2,minZ:o.position.z-size.z/2,maxZ:o.position.z+size.z/2,minY:o.position.y,levelY:elevated?o.position.y+(o.userData.buildHeight||.22):.325,elevated});
  }
  return rects;
 }
-function isRaftDeckLocal(x,z){
- // Treat the player as a body with a wider support footprint. A tiny seam,
- // wave/rotation precision difference, or edge pixel must not drop the player.
- const supportMargin=.55;
- return getRaftDeckRects().some(r=>x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin);
+function getDeckSupportLocalY(x,z){
+ const supportMargin=.18;let best=null;
+ for(const r of getRaftDeckRects())if(x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
+ return best;
 }
+function isRaftDeckLocal(x,z){return getDeckSupportLocalY(x,z)!==null;}
 function nearestRaftDeckPoint(x,z){
  let best=null,bestD=Infinity;
  // Aim for the nearest OUTER edge of the actual deck, not the center of a
@@ -1589,7 +1590,7 @@ function nearestRaftDeckPoint(x,z){
 }
 function saveRaftBuild(){
  try{
-  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(o.userData.buildId==='raft_floor'?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3}:{})}));
+  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3,y:Number(o.position.y.toFixed(3))}:{})}));
   localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:3,world_id:GAME_IDENTITY.world_id,raft_id:GAME_IDENTITY.raft_id,owner_id:GAME_IDENTITY.player_id,placements}));
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
@@ -1653,11 +1654,12 @@ function reserveBuildCells(model){
 }
 function registerPlacedBuild(model,save=true){
  const def=BUILD_DEFS.find(d=>d.id===model.userData.buildId);if(!def)return;
- if(def.kind==='floor'){
-  clearRaftUnionFoam();
+ if(def.kind==='floor'||def.id==='raft_floor_wood'){
+  if(def.kind==='floor')clearRaftUnionFoam();
   const fp=getBuildFootprint(model,model.rotation.y);
   model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
   model.userData.isRaftDeckCollider=true;
+  if(def.id==='raft_floor_wood')model.userData.isUpperDeckCollider=true;
   if(!solidObjects.includes(model))solidObjects.push(model);
   for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
  }else{
@@ -1710,6 +1712,23 @@ function consumeOneInventoryItem(id){
  for(let i=0;i<inventorySlots.length;i++){const stack=inventorySlots[i];if(stack&&stack.id===id&&stack.count>0){stack.count--;if(stack.count<=0){inventorySlots[i]=null;for(let h=0;h<hotbarSlots.length;h++)if(hotbarSlots[h]===id)hotbarSlots[h]=null;}syncInventoryTotals();saveInventory();renderInventory();renderHotbar();updateHeldBuildItem();return true;}}
  return false;
 }
+function stairTopConnection(stair){
+ const b=stair.userData.stairLocalBounds||(stair.userData.stairLocalBounds=objectLocalBounds(stair));
+ const samples=[];stair.updateMatrixWorld(true);
+ stair.traverse(mesh=>{if(!mesh.isMesh||!mesh.visible)return;mesh.geometry.computeBoundingBox?.();if(!mesh.geometry.boundingBox)return;const c=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld).getCenter(new THREE.Vector3());stair.worldToLocal(c);samples.push(c);});
+ const slope=key=>{const mx=samples.reduce((a,p)=>a+p[key],0)/Math.max(1,samples.length),my=samples.reduce((a,p)=>a+p.y,0)/Math.max(1,samples.length);let n=0,d=0;for(const p of samples){n+=(p[key]-mx)*(p.y-my);d+=(p[key]-mx)**2;}return d?n/d:0;};
+ const sx=slope('x'),sz=slope('z'),axis=Math.abs(sx)>Math.abs(sz)?'x':'z',direction=Math.sign(axis==='x'?sx:sz)||1;
+ const end=direction>0?b.max[axis]:b.min[axis],across=axis==='x'?'z':'x';
+ const local=new THREE.Vector3(axis==='x'?end:(b.min.x+b.max.x)/2,b.max.y,axis==='z'?end:(b.min.z+b.max.z)/2);
+ const world=stair.localToWorld(local.clone());
+ return {axis,direction,world,local,acrossCenter:(b.min[across]+b.max[across])/2,topY:world.y,bounds:b};
+}
+function findUpperFloorPlacement(targetX,targetZ,model=buildGhost){
+ const size=getFloorWorldSize(model,buildRotation),stairs=buildPlaced.filter(o=>o.userData.buildId==='raft_stairs');let best=null,bestD=Infinity;
+ for(const stair of stairs){const c=stairTopConnection(stair);const half=size[c.axis]/2;const x=c.world.x+(c.axis==='x'?c.direction*(half-.05):0),z=c.world.z+(c.axis==='z'?c.direction*(half-.05):0);const p={x,z,y:c.topY-(model.userData.buildHeight||.22),axis:c.axis,stair};const d=(x-targetX)**2+(z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
+ for(const floor of buildPlaced.filter(o=>o.userData.buildId==='raft_floor_wood')){const fs=getFloorWorldSize(floor),candidates=[{x:floor.position.x+fs.x/2+size.x/2-.05,z:floor.position.z},{x:floor.position.x-fs.x/2-size.x/2+.05,z:floor.position.z},{x:floor.position.x,z:floor.position.z+fs.z/2+size.z/2-.05},{x:floor.position.x,z:floor.position.z-fs.z/2-size.z/2+.05}];for(const p of candidates){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best={...p,y:floor.position.y,axis:'',stair:null};bestD=d;}}}
+ return best;
+}
 function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
@@ -1747,6 +1766,13 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
 function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rotation?.y??buildRotation){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
  if(cells.length>36)return {valid:false,reason:'Công trình quá lớn'};
+ if(def.id==='raft_floor_wood'){
+  const size=getFloorWorldSize(model,rotation),candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
+  let connected=false;
+  for(const stair of buildPlaced.filter(o=>o.userData.buildId==='raft_stairs')){const c=stairTopConnection(stair),axis=c.axis,across=axis==='x'?'z':'x';const edge=axis==='x'?x:z,center=axis==='x'?c.world.x:c.world.z,half=size[axis]/2;const cross=axis==='x'?z:x;const stairCross=axis==='x'?c.world.z:c.world.x;if(Math.abs(edge-(center+c.direction*half))<.7&&Math.abs(cross-stairCross)<.7)connected=true;}
+  for(const floor of buildPlaced.filter(o=>o.userData.buildId==='raft_floor_wood')){const fs=getFloorWorldSize(floor);const ox=Math.min(candidate.maxX,floor.position.x+fs.x/2)-Math.max(candidate.minX,floor.position.x-fs.x/2),oz=Math.min(candidate.maxZ,floor.position.z+fs.z/2)-Math.max(candidate.minZ,floor.position.z-fs.z/2);if(ox>.98&&oz>.98)return {valid:false,reason:'Sàn tầng trên bị chồng lấn'};if((Math.abs(candidate.maxX-(floor.position.x-fs.x/2))<.7||Math.abs(candidate.minX-(floor.position.x+fs.x/2))<.7)&&oz>=-.05)connected=true;if((Math.abs(candidate.maxZ-(floor.position.z-fs.z/2))<.7||Math.abs(candidate.minZ-(floor.position.z+fs.z/2))<.7)&&ox>=-.05)connected=true;}
+  return connected?{valid:true,cells}:{valid:false,reason:'Sàn gỗ phải nối với đầu cầu thang hoặc sàn tầng trên'};
+ }
  if(def.kind==='floor'){
   const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
   const candidate={minX:x-halfX,maxX:x+halfX,minZ:z-halfZ,maxZ:z+halfZ};
@@ -1783,10 +1809,11 @@ function updateBuildGhost(){
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
  const fp=getBuildFootprint(buildGhost,buildRotation);
+ const upperFloor=buildSelection.id==='raft_floor_wood'?findUpperFloorPlacement(targetX,targetZ,buildGhost):null;
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
- const x=floorPlacement?floorPlacement.x:snapBuildAxis(targetX,fp.w),z=floorPlacement?floorPlacement.z:snapBuildAxis(targetZ,fp.d);
+ const x=upperFloor?.x??(floorPlacement?floorPlacement.x:snapBuildAxis(targetX,fp.w)),z=upperFloor?.z??(floorPlacement?floorPlacement.z:snapBuildAxis(targetZ,fp.d));
  const baseRect=getRaftDeckRects()[0];
- buildGhost.position.set(x,buildSelection.kind==='floor'?(baseRect?.minY??.105):.325,z);
+ buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):.325),z);
  buildGhost.rotation.set(0,buildRotation,0);
  const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,buildRotation);
  buildGhostValid=result.valid&&!swimming;
@@ -1833,14 +1860,15 @@ function loadRaftBuild(){
     if(def.kind==='floor'){
      const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp,model);
      const baseRect=getRaftDeckRects()[0];model.position.set(attached.x,baseRect?.minY??.105,attached.z);
-    }else model.position.set(row.x,.325,row.z);
+    }else if(def.id==='raft_floor_wood')model.position.set(row.x,row.y??.325,row.z);else model.position.set(row.x,.325,row.z);
     model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
     raftBuildRoot.add(model);
-    if(def.kind==='floor'){
-     clearRaftUnionFoam();
+    if(def.kind==='floor'||def.id==='raft_floor_wood'){
+     if(def.kind==='floor')clearRaftUnionFoam();
      const fp=getBuildFootprint(model,model.rotation.y);
      model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
      model.userData.isRaftDeckCollider=true;
+     if(def.id==='raft_floor_wood')model.userData.isUpperDeckCollider=true;
      if(!solidObjects.includes(model))solidObjects.push(model);
      for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
      updateShallowRadius();
@@ -1895,9 +1923,11 @@ function loop(){
    const playerWorld=playerWorldPosition();
    raft.updateMatrixWorld(true);
    const playerRaftLocal=raft.worldToLocal(playerWorld.clone());
-   const onDeck=isRaftDeckLocal(playerRaftLocal.x,playerRaftLocal.z);
+   const deckY=getDeckSupportLocalY(playerRaftLocal.x,playerRaftLocal.z);
    const stairSupport=stairSurfaceYAtWorld(playerWorld.x,playerWorld.z);
-   const deckSupportY=stairSupport===null?.325:raft.worldToLocal(new THREE.Vector3(playerWorld.x,stairSupport,playerWorld.z)).y;
+   const stairLocalY=stairSupport===null?null:raft.worldToLocal(new THREE.Vector3(playerWorld.x,stairSupport,playerWorld.z)).y;
+   const onDeck=deckY!==null;
+   const deckSupportY=Math.max(deckY??-Infinity,stairLocalY??-Infinity);
    // Waves may move the water through the character visually, but a grounded
    // survivor inside the deck footprint is still standing on solid raft.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
