@@ -1595,7 +1595,27 @@ function getRaftDeckRects(){
 }
 function getDeckSupportLocalY(x,z){
  const supportMargin=.18;let best=null;
- for(const r of getRaftDeckRects())if(x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
+ // The original raft and lower extensions are solid deck rectangles.
+ for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
+ // Upper wooden floors can surround the staircase and leave an actual hole.
+ // Their bounding rectangle is NOT a valid support surface: test the real
+ // rendered plank geometry so the opening above the stairs stays open.
+ if(raft&&buildPlaced.length){
+  raft.updateMatrixWorld(true);
+  const world=raft.localToWorld(new THREE.Vector3(x,0,z));
+  const raycaster=new THREE.Raycaster(new THREE.Vector3(world.x,world.y+12,world.z),new THREE.Vector3(0,-1,0),0,24);
+  for(const floor of buildPlaced){
+   if(!floor.visible||floor.userData.buildId!=='raft_floor_wood')continue;
+   floor.updateMatrixWorld(true);
+   const hits=raycaster.intersectObject(floor,true);
+   for(const hit of hits){
+    if(!hit.object.isMesh||!hit.object.visible)continue;
+    const localHit=raft.worldToLocal(hit.point.clone());
+    if(best===null||localHit.y>best)best=localHit.y;
+    break;
+   }
+  }
+ }
  return best;
 }
 function isRaftDeckLocal(x,z){return getDeckSupportLocalY(x,z)!==null;}
