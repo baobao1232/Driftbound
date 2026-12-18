@@ -95,8 +95,8 @@ function applyUnderwaterTint(material){
   if(previousCompile)previousCompile(shader);
   shader.uniforms.uWaterTime=underwaterTintUniforms.uWaterTime;
   shader.uniforms.uWaterCenter=underwaterTintUniforms.uWaterCenter;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vWaterWorldPosition;');
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvWaterWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterWorldPosition;');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vWaterWorldPosition;
 uniform float uWaterTime;
@@ -121,6 +121,16 @@ float waterSurfaceAt(vec2 p){
  material.needsUpdate=true;
 }
 const mat=c=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});applyUnderwaterTint(m);return m;},geo=new THREE.BoxGeometry(1,1,1);
+let underwaterMaterialScanAt=0;
+function updateUnderwaterMaterials(){
+ if(time<underwaterMaterialScanAt)return;
+ underwaterMaterialScanAt=time+1;
+ scene.traverse(o=>{
+  if(!o.isMesh||!o.material)return;
+  const materials=Array.isArray(o.material)?o.material:[o.material];
+  for(const material of materials)applyUnderwaterTint(material);
+ });
+}
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
@@ -168,7 +178,7 @@ const deepSeaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
  fragmentShader:`uniform float uTime;varying vec2 vUv;float caustic(vec2 p){float a=sin(p.x*2.1+p.y*1.4+uTime*.72);float b=sin(p.x*-1.3+p.y*2.4-uTime*.58);float c=sin((p.x+p.y)*1.7+uTime*.42);return pow(clamp(1.0-abs(a+b+c)/3.0,0.0,1.0),7.0);}
- void main(){vec2 p=vUv*vec2(72.0,72.0);float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;vec3 color=mix(vec3(.055,.34,.43),vec3(.12,.57,.62),clamp(light*.88,0.0,.55));gl_FragColor=vec4(color,1.0);}`,
+ void main(){vec2 p=vUv*vec2(72.0,72.0);float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;vec3 color=mix(vec3(.018,.105,.16),vec3(.055,.245,.30),clamp(light*.72,0.0,.48));gl_FragColor=vec4(color,1.0);}`,
  depthWrite:true
 });
 const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
@@ -1540,7 +1550,7 @@ function updateShallowRadius(){
  seaMat.uniforms.uShallow.value=r;
 }
 function loop(){
- requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
+ requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateUnderwaterMaterials();updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
