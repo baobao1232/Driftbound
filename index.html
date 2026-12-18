@@ -1346,9 +1346,9 @@ function getRaftDeckRects(){
  return rects;
 }
 function isRaftDeckLocal(x,z){
- // A character has a footprint, not a mathematical point. Keep support for
- // its center while its feet are still over the outer edge of a deck tile.
- const supportMargin=.22;
+ // Treat the player as a body with a wider support footprint. A tiny seam,
+ // wave/rotation precision difference, or edge pixel must not drop the player.
+ const supportMargin=.55;
  return getRaftDeckRects().some(r=>x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin);
 }
 function nearestRaftDeckPoint(x,z){
@@ -1595,6 +1595,7 @@ function updateShallowRadius(){
  for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);r=Math.max(r,Math.hypot(x,z)+1.4);}
  seaMat.uniforms.uShallow.value=r;
 }
+let deckSupportLostTime=0;
 function loop(){
  requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateUnderwaterMaterials();updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
@@ -1627,9 +1628,13 @@ function loop(){
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
    const onDeck=isRaftDeckLocal(player.position.x,player.position.z);
+   // Require the player to remain outside the deck support area briefly
+   // before starting a fall. This filters one-frame false negatives at seams.
+   deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
+   const unsupported=deckSupportLostTime>=.18;
    // Leaving the deck starts a fall, not a swim transition. Keep the player
    // attached to the raft until the feet actually reach the animated water.
-   if(jumpVelocity!==0||player.position.y>.326||!onDeck){
+   if(jumpVelocity!==0||player.position.y>.326||unsupported){
      jumpVelocity-=11.5*dt;player.position.y+=jumpVelocity*dt;
      if(onDeck&&player.position.y<=.325){player.position.y=.325;jumpVelocity=0;}
    }
