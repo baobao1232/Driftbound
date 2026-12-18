@@ -924,7 +924,8 @@ function updateFishing(dt){
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
 }
 // White broken-wave rim: foam hugs the actual raft model boundary, not its deck.
-function createFoamOutline(root,source,count,margin){
+// Shared sea-surface contact foam for objects that float at the waterline.
+function createSurfaceContactFoam(root,source,count=32,margin=.07){
  root.updateMatrixWorld(true);source.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(source);
  const inv=root.matrixWorld.clone().invert();
@@ -963,7 +964,7 @@ function createFoamOutline(root,source,count,margin){
  }
  return foam;
 }
-function updateFoamOutline(foam,root,dt=0){
+function updateSurfaceContactFoam(foam,root,dt=0){
  if(!foam||!foam.length)return;
  root.updateMatrixWorld(true);
  for(const f of foam){
@@ -980,6 +981,7 @@ function updateFoamOutline(foam,root,dt=0){
   f.mesh.material.opacity=.28+.34*breakWave;
  }
 }
+// Raft perimeter uses the same sea-contact system, with a union outline to suppress foam on joined deck edges.
 let raftFoam=[];
 function clearRaftUnionFoam(){for(const f of raftFoam){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();}raftFoam=[];}
 function buildRaftUnionFoam(){
@@ -1068,7 +1070,7 @@ function updateRaftContactFoam(dt=0){
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
- if(!it.contactFoam)it.contactFoam=createFoamOutline(it.g,it.g,32,.07);
+ if(!it.surfaceContactFoam)it.surfaceContactFoam=createSurfaceContactFoam(it.g,it.g,32,.07);
  // Soft contact ripple follows each floating pickup at the waterline.
  if(!it.waterContactRing){
   it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
@@ -1095,7 +1097,7 @@ function updateFloatingItemPhysics(it,dt){
  it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.9,dt);
  it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll+Math.sin(time*1.3+it.phase)*.025,.9,dt);
  it.g.rotation.y+=it.spin*dt;
- updateFoamOutline(it.contactFoam,it.g,dt);
+ updateSurfaceContactFoam(it.surfaceContactFoam,it.g,dt);
 }
 function applyWaterImpulse(x,z,strength){
  for(const it of items){
