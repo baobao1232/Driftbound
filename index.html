@@ -311,7 +311,7 @@ function fishingRodLineOrigin(){return resolveFishingRodAnchorWorld()||playerWor
 function itemEditorConfig(id,mode='held'){
  const all=readAssetEditorConfig(),def=itemDef(id),buildDef=def?.placeableBuild?BUILD_DEFS.find(x=>x.id===def.placeableBuild):null,path=def?.model||(buildDef?.model?'assets/'+(buildDef.assetFolder||'raft_structures')+'/'+buildDef.model:null),entry=(path&&all[path])||all[id]||{};
  const c=entry[mode]||{};
- return {scale:Number(c.scale)||1,x:Number(c.x)||0,y:Number(c.y)||0,z:Number(c.z)||0,rot:THREE.MathUtils.degToRad(Number(c.ry)||0)};
+ return {scale:Number(c.scale)||1,x:Number(c.x)||0,y:Number(c.y)||0,z:Number(c.z)||0,rx:THREE.MathUtils.degToRad(Number(c.rx)||0),rot:THREE.MathUtils.degToRad(Number(c.ry)||0),rz:THREE.MathUtils.degToRad(Number(c.rz)||0)};
 }
 function assetCollisionConfig(buildId){
  const def=BUILD_DEFS.find(x=>x.id===buildId);if(!def)return null;
@@ -377,7 +377,7 @@ let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
 let hotbarSlots=['axe','rod','driftwood','plastic','barrel','fish',null];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
 function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Đã trang bị: '+tool.toUpperCase());}
-function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'&&id==='axe'){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
+function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'&&(id==='axe'||id==='rod')){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
 function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
 function renderHotbar(){const root=document.querySelector('#hotbar');if(!root)return;root.querySelectorAll('.hotbar-slot').forEach((slot,index)=>{const id=hotbarSlots[index],item=inventoryItems.find(it=>it.id===id);slot.classList.toggle('active',index===activeHotbarIndex);slot.classList.toggle('tool-slot',!!item&&item.category==='tools');slot.dataset.itemId=id||'';slot.title=item?item.name+' · '+(item.category==='tools'?'Công cụ':'Vật phẩm'):'Ô nhanh trống';slot.setAttribute('aria-label','Ô nhanh '+(index+1)+(item?' — '+item.name:' — Trống'));slot.innerHTML=(item?itemVisualMarkup(item,'ui-icon'):'<span class="hotbar-empty">—</span>')+'<small>'+(index+1)+'</small>'+(item&&item.category!=='tools'?'<span class="hotbar-count">'+inventoryCount(id)+'</span>':'');slot.draggable=!!item;slot.ondragstart=e=>{if(!item){e.preventDefault();return;}e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy';};slot.ondragover=e=>{e.preventDefault();slot.classList.add('drop-target')};slot.ondragleave=()=>slot.classList.remove('drop-target');slot.ondrop=e=>{e.preventDefault();slot.classList.remove('drop-target');assignHotbarItem(e.dataTransfer.getData('text/plain'),index)};slot.onclick=()=>selectHotbarSlot(index);slot.oncontextmenu=e=>e.preventDefault();});bindItemModelThumbnails(root);updateHeldFish();}
 let buildMenuOpen=false,buildSelection=null,buildGhost=null,buildGhostValid=false,buildRotation=0,buildLoaded=new Map();
@@ -407,14 +407,14 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
  if(itemDef(hotbarSlots[activeHotbarIndex])?.fishSpecies||itemDef(hotbarSlots[activeHotbarIndex])?.category==='food'){consumeFood(hotbarSlots[activeHotbarIndex]);updateHeldFish();return;}
  if(hotbarSlots[activeHotbarIndex]==='fresh_water'){drinkFreshWater('fresh_water');return;}
- if(swimming)return;if(activeTool!=='axe'){toast('Chỉ có thể sử dụng công cụ trên bè');return;}
- 
+ if(swimming&&player.parent!==raft)return;if(activeTool!=='axe'&&activeTool!=='rod'){toast('Chọn rìu hoặc cần câu để sử dụng');return;}
  if(activeTool==='axe'){if(!attackRaftFish())useEquippedTool(0);return;}
+ if(activeTool==='rod'&&fishingState!=='idle'&&fishingState!=='casting'&&fishingState!=='waiting'&&fishingState!=='bite')return;
  if(toolCharging)return;
  toolCharging=true;toolChargeStart=performance.now();toolChargePower=0;
  const charge=document.querySelector('#toolCharge');
  document.querySelector('#toolChargeFill').style.width='0%';
- document.querySelector('#toolChargeLabel').textContent='LỰC NÉM 0% · 3.0m';
+ document.querySelector('#toolChargeLabel').textContent='LỰC NÉM 0% · '+(activeTool==='rod'?2.5:3).toFixed(1)+'m';
  charge.classList.add('visible');
  if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
 });
@@ -434,10 +434,14 @@ function faceAimDirection(){
  player.rotation.y=Math.atan2(local.x,local.z);
 }
 function useEquippedTool(power=0){
- if(swimming&&activeTool==='axe'){toast('Không thể chặt cây khi đang bơi');return;}
- 
+ const onRaft=player.parent===raft;
+ if(swimming&&!onRaft){if(activeTool==='axe')toast('Không thể chặt cây khi đang bơi');else if(activeTool==='rod')toast('Hãy leo lên bè trước khi câu cá');return;}
+ if(activeTool==='rod'){
+  if(fishingState==='bite'||fishingState==='waiting'||fishingState==='casting')reelFishing();
+  else if(fishingState==='idle')castFishingLine(power);
+  return;
+ }
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Vung rìu — hướng chuột vào cây');return;}
- 
  if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
 function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const supportY=getDeckSupportLocalY(local.x,local.z);const stairY=stairSurfaceYAtWorld(world.x,world.z);const stairLocalY=stairY===null?null:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;const floorY=supportY===null?stairLocalY:Math.max(supportY,stairLocalY??-Infinity);if(floorY!==null&&Math.abs(player.position.y-floorY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
@@ -557,11 +561,11 @@ const itemThumbCamera=new THREE.OrthographicCamera(-.95,.95,.95,-.95,.01,30);ite
 const itemThumbTarget=new THREE.WebGLRenderTarget(112,112,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true});itemThumbTarget.texture.colorSpace=THREE.SRGBColorSpace;
 const PLACEABLE_ITEM_MODELS={cooking_station:'HS_Campfire_Cooking.glb',crafting_table:'station_crafting_table.glb',storage_chest:'station_storage_chest.glb',water_purifier:'station_water_purifier.glb'};
 function itemModelPath(def){if(!def)return null;if(def.model)return './'+def.model;if(def.placeableBuild&&PLACEABLE_ITEM_MODELS[def.placeableBuild])return './assets/raft_structures/'+PLACEABLE_ITEM_MODELS[def.placeableBuild];return null;}
-function renderItemThumbnail(path){return new Promise(resolve=>{if(itemThumbCache.has(path)){resolve(itemThumbCache.get(path));return;}itemThumbLoader.load(path,gltf=>{
- const model=gltf.scene.clone(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(1.35/(Math.max(size.x,size.y,size.z)||1));model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});itemThumbScene.add(model);
+function renderItemThumbnail(path){return new Promise(resolve=>{const normalized=path.replace(/^\.\//,'');const def=inventoryItems.find(it=>itemModelPath(it)?.replace(/^\.\//,'')===normalized);const cfg=def?itemEditorConfig(def.id,'inventory'):{scale:1,x:0,y:0,z:0,rx:0,rot:0,rz:0};const cacheKey=path+'|'+JSON.stringify(cfg);if(itemThumbCache.has(cacheKey)){resolve(itemThumbCache.get(cacheKey));return;}itemThumbLoader.load(path,gltf=>{
+ const model=gltf.scene.clone(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(1.35/(Math.max(size.x,size.y,size.z)||1)*cfg.scale);model.position.add(new THREE.Vector3(cfg.x,cfg.y,cfg.z));model.rotation.set(cfg.rx,cfg.rot,cfg.rz);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});itemThumbScene.add(model);
  const oldTarget=renderer.getRenderTarget(),oldAuto=renderer.autoClear,oldTone=renderer.toneMapping,oldColor=new THREE.Color(),oldAlpha=renderer.getClearAlpha();renderer.getClearColor(oldColor);renderer.autoClear=true;renderer.toneMapping=THREE.NoToneMapping;renderer.setClearColor(0x000000,0);renderer.setRenderTarget(itemThumbTarget);renderer.clear(true,true,true);renderer.render(itemThumbScene,itemThumbCamera);
  const pixels=new Uint8Array(112*112*4);renderer.readRenderTargetPixels(itemThumbTarget,0,0,112,112,pixels);renderer.setRenderTarget(oldTarget);renderer.setClearColor(oldColor,oldAlpha);renderer.toneMapping=oldTone;renderer.autoClear=oldAuto;itemThumbScene.remove(model);
- const canvas=document.createElement('canvas');canvas.width=112;canvas.height=112;const ctx=canvas.getContext('2d'),image=ctx.createImageData(112,112);for(let y=0;y<112;y++)image.data.set(pixels.subarray((111-y)*112*4,(112-y)*112*4),y*112*4);ctx.putImageData(image,0,0);const url=canvas.toDataURL('image/png');itemThumbCache.set(path,url);resolve(url);
+ const canvas=document.createElement('canvas');canvas.width=112;canvas.height=112;const ctx=canvas.getContext('2d'),image=ctx.createImageData(112,112);for(let y=0;y<112;y++)image.data.set(pixels.subarray((111-y)*112*4,(112-y)*112*4),y*112*4);ctx.putImageData(image,0,0);const url=canvas.toDataURL('image/png');itemThumbCache.set(cacheKey,url);resolve(url);
  },undefined,error=>{console.warn('Item thumbnail model unavailable:',path,error);resolve(null);});});}
 function bindItemModelThumbnails(root){if(!root)return;root.querySelectorAll('img.item-model-thumb[data-model]').forEach(img=>{if(img.dataset.requested)return;img.dataset.requested='1';renderItemThumbnail(img.dataset.model).then(url=>{if(url&&img.isConnected)img.src=url;});});}
 function itemVisualMarkup(def,kind='inv-icon'){const path=itemModelPath(def);if(path)return '<img class="'+kind+' item-model-thumb" data-model="'+path+'" alt="'+def.name+'">';return def.icon?'<img class="'+kind+'" src="'+def.icon+'" alt="'+def.name+'">':'<span class="inv-glyph">'+(def.glyph||'📦')+'</span>';}
