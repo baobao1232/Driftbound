@@ -1633,8 +1633,9 @@ function loop(){
  const hLM=waterHeightAt(raftX-halfX,raftZ,time),hRM=waterHeightAt(raftX+halfX,raftZ,time);
  const hL=(hFL+hLM+hBL)/3,hR=(hFR+hRM+hBR)/3;
  const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
- const hAverage=(hC+hFL+hFC+hFR+hLM+hRM+hBL+hBC+hBR)/9;
- raft.position.y=hAverage+.14;
+ // The player stands at the raft origin, so anchor the raft's vertical motion
+ // to the exact wave height at that point; edge samples are only for tilt.
+ raft.position.y=hC+.14;
  const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.88,-.28,.28);
  const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.88,-.28,.28);
  raft.rotation.x=THREE.MathUtils.damp(raft.rotation.x,targetRaftPitch,4.2,dt);
