@@ -1890,7 +1890,7 @@ function loop(){
    // survivor inside the deck footprint is still standing on solid raft.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
    const unsupported=deckSupportLostTime>=.18;
-   const airborne=jumpVelocity!==0||player.position.y>.36;
+   const airborne=jumpVelocity!==0||player.position.y>deckSupportY+.035;
    if(onDeck&&!airborne){
      if(player.parent!==raft)raft.attach(player);
      player.position.y=deckSupportY;
