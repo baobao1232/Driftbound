@@ -86,7 +86,41 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x22b0c9);scene.f
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,150);camera.position.set(0,19,22);
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
-const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}),geo=new THREE.BoxGeometry(1,1,1);
+const underwaterTintUniforms={uWaterTime:{value:0},uWaterCenter:{value:new THREE.Vector2()}};
+function applyUnderwaterTint(material){
+ if(!material||!material.isMeshStandardMaterial||material.userData.underwaterTintApplied)return;
+ material.userData.underwaterTintApplied=true;
+ const previousCompile=material.onBeforeCompile;
+ material.onBeforeCompile=shader=>{
+  if(previousCompile)previousCompile(shader);
+  shader.uniforms.uWaterTime=underwaterTintUniforms.uWaterTime;
+  shader.uniforms.uWaterCenter=underwaterTintUniforms.uWaterCenter;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vWaterWorldPosition;');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvWaterWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWaterWorldPosition;
+uniform float uWaterTime;
+uniform vec2 uWaterCenter;
+float waterSurfaceAt(vec2 p){
+ float h=0.0;
+ h+=.28*sin(dot(p,normalize(vec2(.88,.32)))*.349+uWaterTime*.82);
+ h+=.17*sin(dot(p,normalize(vec2(-.42,.91)))*.48-uWaterTime*1.02+1.7);
+ h+=.075*sin(dot(p,normalize(vec2(.25,.97)))*.82+uWaterTime*1.42+3.1);
+ h+=.032*sin(dot(p,normalize(vec2(-.91,.42)))*1.22-uWaterTime*1.86+.8);
+ h+=.014*sin(dot(p,normalize(vec2(.72,-.69)))*1.72+uWaterTime*2.35+4.2);
+ return -.4+h;
+}`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ float waterDepth=waterSurfaceAt(vWaterWorldPosition.xz-uWaterCenter)-vWaterWorldPosition.y;
+ float submerged=smoothstep(-.035,.10,waterDepth);
+ float depthShade=mix(.58,.34,clamp(waterDepth/2.8,0.0,1.0));
+ vec3 underwaterTint=vec3(.43,.68,.72);
+ diffuseColor.rgb*=mix(vec3(1.0),underwaterTint*depthShade,submerged);`);
+ };
+ material.customProgramCacheKey=()=> 'driftbound-underwater-tint-v1';
+ material.needsUpdate=true;
+}
+const mat=c=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});applyUnderwaterTint(m);return m;},geo=new THREE.BoxGeometry(1,1,1);
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
@@ -1132,7 +1166,7 @@ function addMarineAnimal(spec,model,schoolCenter){
  const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const maxDim=Math.max(size.x,size.y,size.z)||1;visual.scale.setScalar(spec.scale/maxDim);
  visual.position.sub(center.multiplyScalar(spec.scale/maxDim));
- visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiplyScalar(.82);}}});
+ visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiplyScalar(.82);applyUnderwaterTint(o.material);}}});
  root.add(visual);
  const p=marineSpawnPoint(spec,schoolCenter);root.position.set(p.x,waterHeightAt(p.x,p.z,time)+(spec.depth[0]+Math.random()*(spec.depth[1]-spec.depth[0])),p.z);
  scene.add(root);
@@ -1563,6 +1597,7 @@ function loop(){
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface and feed moving debris into the water shader.
  seaMat.uniforms.uTime.value=time;
+ underwaterTintUniforms.uWaterTime.value=time;underwaterTintUniforms.uWaterCenter.value.set(sea.position.x,sea.position.z);
  const lootUniforms=seaMat.uniforms.uLoot.value;
  let lootCount=0;
  for(const it of items){
