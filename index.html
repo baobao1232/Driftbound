@@ -105,7 +105,7 @@ const seaMat=new THREE.ShaderMaterial({
  void main(){
   vSeaPos=position.xy;float h;vec2 slope;oceanWave(position.xy,uTime,h,slope);vec3 p=position;float disturbance=0.0;
   for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=position.xy-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float behind=max(-dot(delta,direction),0.0);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float wake=exp(-behind*.48)*exp(-side*side*1.45)*smoothstep(.025,.22,speed);disturbance+=wake*sin(behind*7.0-uTime*2.0)*.012;disturbance+=exp(-dot(delta,delta)*2.2)*.012;}
-  p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(normalMatrix*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
+  p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform float uShallow;
@@ -123,7 +123,8 @@ const seaMat=new THREE.ShaderMaterial({
   water=mix(water,vec3(.66,.88,.87),clamp(lootWake,0.0,.20));
   float raftDistance=length(vWorldPosition.xz-uRaft),shallow=1.0-smoothstep(uShallow,uShallow+3.2,raftDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
   water=mix(water,vec3(.055,.54,.59),shallow*.34);water+=vec3(.045,.11,.09)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),72.0);water+=vec3(.62,.83,.82)*spec*(.20+ndl*.55);water=mix(water,vec3(.27,.66,.70),fresnel*.22);
-  float alpha=mix(.96,.84,shallow)+fineFoam*.025;gl_FragColor=vec4(water,clamp(alpha,.82,.98));#include <tonemapping_fragment>
+  float alpha=mix(.96,.84,shallow)+fineFoam*.025;gl_FragColor=vec4(water,clamp(alpha,.82,.98));
+   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`,
  side:THREE.DoubleSide,transparent:true,depthWrite:false
