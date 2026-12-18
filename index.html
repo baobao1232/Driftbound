@@ -302,7 +302,7 @@ const heldFishVisual=new THREE.Group();heldFishVisual.position.set(.48,1.02,.34)
 const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisualId=null;
 
 const ASSET_EDITOR_CONFIG_KEY='driftbound_asset_editor_v1';
-function readAssetEditorConfig(){try{return JSON.parse(localStorage.getItem(ASSET_EDITOR_CONFIG_KEY)||'{}').assets||{};}catch(e){return {};}}
+let cachedAssetEditorConfig=null;\nfunction readAssetEditorConfig(){if(cachedAssetEditorConfig)return cachedAssetEditorConfig;try{return cachedAssetEditorConfig=JSON.parse(localStorage.getItem(ASSET_EDITOR_CONFIG_KEY)||'{}').assets||{};}catch(e){return cachedAssetEditorConfig={};}}
 function itemEditorConfig(id,mode='held'){
  const all=readAssetEditorConfig(),def=itemDef(id),buildDef=def?.placeableBuild?BUILD_DEFS.find(x=>x.id===def.placeableBuild):null,path=def?.model||(buildDef?.model?'assets/'+(buildDef.assetFolder||'raft_structures')+'/'+buildDef.model:null),entry=(path&&all[path])||all[id]||{};
  const c=entry[mode]||{};
