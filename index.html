@@ -1157,7 +1157,7 @@ let fishingState='idle',fishingStart=null,fishingEnd=null,fishingElapsed=0,fishi
 function castFishingLine(power){
  if(swimming&&player.parent!==raft){toast('Hãy leo lên bè trước khi câu cá');return;}
  if(fishingState!=='idle')return;
- if(!equippedLureId){toast('Hãy kéo một Lure vào ô trên túi đồ trước khi câu');return;}
+ 
  const range=2.5+8*power,origin=fishingRodLineOrigin();
  const dir=aimDirection.clone();dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
  fishingStart=origin;
