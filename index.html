@@ -1530,7 +1530,7 @@ function prepareBuildModel(model,def){
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const wrapper=new THREE.Group();wrapper.add(model);
  model.position.x-=center.x;model.position.y-=bounds.min.y;model.position.z-=center.z;
- wrapper.userData.buildFootprint=def.kind==='floor'?getBegoFloorFootprint(model):{w:Math.max(1,Math.ceil(Math.max(.01,size.x)-.08)),d:Math.max(1,Math.ceil(Math.max(.01,size.z)-.08))};
+ wrapper.userData.buildFootprint=def.kind==='floor'?getBegoFloorFootprint(model):{w:Math.max(1,Math.ceil(Math.max(.01,size.x)-.001)),d:Math.max(1,Math.ceil(Math.max(.01,size.z)-.001))};
  wrapper.userData.buildSize={x:size.x,z:size.z,y:size.y};
  wrapper.userData.buildHeight=Math.max(.22,size.y);
  wrapper.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
@@ -1746,7 +1746,18 @@ function loadRaftBuild(){
   if(!hasCraftingTable){
    const def=BUILD_DEFS.find(d=>d.id==='crafting_table');
    if(def)buildModel(def,model=>{
-    model.position.set(-1,.325,0);
+    // Find a free, fully supported grid footprint on the starter raft.
+    const fp=getBuildFootprint(model,0),candidates=[];
+    for(let x=-1.5;x<=1.5;x+=.5)for(let z=-1.5;z<=1.5;z+=.5){
+     const sx=snapBuildAxis(x,fp.w),sz=snapBuildAxis(z,fp.d);
+     if(Math.abs(sx-x)>.001||Math.abs(sz-z)>.001)continue;
+     const check=validateBuildPlacement(sx,sz,fp,def,model,0);
+     if(check.valid)candidates.push({x:sx,z:sz,score:(sx+1)**2+sz**2});
+    }
+    candidates.sort((a,b)=>a.score-b.score);
+    const spot=candidates[0];
+    if(!spot){console.warn('No free starter-raft grid cells for crafting table');return;}
+    model.position.set(spot.x,.325,spot.z);
     model.userData.buildId=def.id;
     model.userData.structureId=newEntityId('structure');
     model.userData.ownerId=GAME_IDENTITY.player_id;
