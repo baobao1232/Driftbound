@@ -886,14 +886,16 @@ function blockedAt(x,z){
    const acrossMin=across==='x'?stairBounds.min.x:stairBounds.min.z;
    const acrossMax=across==='x'?stairBounds.max.x:stairBounds.max.z;
    const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.22;
+   // Only the narrow center lane is traversable. Test every mesh against the
+   // candidate player's position; never discard a wide mesh just because its
+   // geometric center happens to sit in the walkable lane.
+   const candidateLocal=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   if(Math.abs(candidateLocal[across]-acrossCenter)<=acrossHalf)continue;
    let sideBlocked=false;
    object.traverse(mesh=>{
     if(sideBlocked||!mesh.isMesh||!mesh.visible)return;
-    mesh.geometry.computeBoundingBox?.();if(!mesh.geometry.boundingBox)return;
-    const center=mesh.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
-    const meshLocal=object.worldToLocal(center.clone());
-    if(Math.abs(meshLocal[across]-acrossCenter)<=acrossHalf)return;
     const box=new THREE.Box3().setFromObject(mesh);
+    // Vertical collision follows this mesh's world-space bounds.
     if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
     if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)sideBlocked=true;
    });
@@ -1744,7 +1746,6 @@ function prepareBuildOcclusionMaterials(root){
 function updateBuildOcclusion(dt){
  if(!player||!camera)return;
  const playerWorld=playerWorldPosition();raft.updateMatrixWorld(true);
- const playerLocal=raft.worldToLocal(playerWorld.clone());
  const target=playerWorld.clone().add(new THREE.Vector3(0,1.05,0));
  const origin=camera.getWorldPosition(new THREE.Vector3());
  const ray=target.clone().sub(origin),distance=ray.length();
@@ -1752,8 +1753,10 @@ function updateBuildOcclusion(dt){
   buildOcclusionRaycaster.set(origin,ray.normalize());buildOcclusionRaycaster.near=0;buildOcclusionRaycaster.far=distance;
   const candidates=[];
   for(const root of buildPlaced){
-   if(!root.visible)continue;root.updateMatrixWorld(true);
-   if(root.position.y<=playerLocal.y+.48)continue;
+   if(!root.visible)continue;
+   // Ensure all nested meshes have independent fade materials.
+   prepareBuildOcclusionMaterials(root);
+   root.updateMatrixWorld(true);
    candidates.push(root);
   }
   const hits=buildOcclusionRaycaster.intersectObjects(candidates,true);
