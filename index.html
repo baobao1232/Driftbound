@@ -375,7 +375,7 @@ const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let has
 let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
-let hotbarSlots=['axe','driftwood','plastic','barrel','fish',null,null];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
+let hotbarSlots=['axe','rod','driftwood','plastic','barrel','fish',null];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
 function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Đã trang bị: '+tool.toUpperCase());}
 function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'&&id==='axe'){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
 function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
@@ -486,7 +486,7 @@ let zoom=1;addEventListener('wheel',e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*
 const inventoryItems=[
  {id:'hook',name:'Móc kéo',icon:'ui/inventory/assets/icons/hook.png',category:'tools',stackable:false,desc:'Móc ném dùng để kéo vật phẩm trôi trên biển về phía bè.'},
  {id:'axe',name:'Rìu',icon:'ui/inventory/assets/icons/axe.png',category:'tools',stackable:false,model:'assets/items/item_hammer.glb',desc:'Dùng để chặt cây và thu thập gỗ.'},
- {id:'rod',name:'Cần câu',icon:'ui/inventory/assets/icons/rod.png',category:'tools',stackable:false,desc:'Thả mồi, chờ cá cắn câu rồi kéo cá lên.'},
+ {id:'rod',name:'Cần câu',icon:'ui/inventory/assets/icons/rod.png',category:'tools',stackable:false,model:'assets/items/fishing_rod.glb',desc:'Thả mồi, chờ cá cắn câu rồi kéo cá lên.'},
  {id:'driftwood',name:'Gỗ trôi',icon:'ui/inventory/assets/icons/driftwood.png',category:'resources',stackable:true,model:'assets/items/item_planks.glb',desc:'Gỗ nhặt được từ các vật trôi trên biển, dùng để chế tạo.'},
  {id:'plastic',name:'Chai nhựa',icon:'ui/inventory/assets/icons/plastic.png',category:'resources',stackable:true,model:'assets/items/item_honey_jar.glb',desc:'Chai nhựa nhặt được từ biển.'},
  {id:'barrel',name:'Thùng tiếp tế',icon:'ui/inventory/assets/icons/barrel.png',category:'resources',stackable:true,model:'assets/items/item_barrel.glb',desc:'Thùng hàng trôi nổi trên biển.'},
@@ -589,7 +589,7 @@ function loadInventory(){
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
   }else{
-   for(const id of ['axe'])addItemToInventory(id,1);
+   for(const id of ['axe','rod'])addItemToInventory(id,1);
    for(const id of ['crafting_table_item','cooking_station_item'])addItemToInventory(id,1);
    for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addItemToInventory(id,n);}
   }
