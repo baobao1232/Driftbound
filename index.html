@@ -1067,20 +1067,15 @@ function updateRaftContactFoam(dt=0){
   mesh.material.opacity=.48+.24*(.5+.5*Math.sin(time*1.1+phase));
  }
 }
+function spawnObjectWaveImpact(x,z,nx,nz,length=.8,strength=.7){
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1,8,1),new THREE.MeshBasicMaterial({color:0xd9fbff,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide}));
+ mesh.rotation.x=-Math.PI/2;mesh.rotation.z=0;mesh.rotation.y=Math.atan2(-nx,-nz);
+ mesh.position.set(x,waterHeightAt(x,z,time)+.025,z);mesh.renderOrder=5;scene.add(mesh);
+ waterEffects.push({kind:'edgeWave',mesh,mat:mesh.material,x,z,nx,nz,length,strength,age:0,duration:.85+strength*.25});
+}
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
- if(!it.surfaceContactFoam)it.surfaceContactFoam=createSurfaceContactFoam(it.g,it.g,32,.07);
- // Soft contact ripple follows each floating pickup at the waterline.
- if(!it.waterContactRing){
-  it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
-  it.waterContactRing=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,4,20),it.waterContactMaterial);
-  it.waterContactRing.rotation.x=Math.PI/2;it.waterContactRing.renderOrder=2;scene.add(it.waterContactRing);
- }
- const ringPhase=time*1.65+(it.phase||0);
- it.waterContactRing.position.set(x,surface+.018,z);
- it.waterContactRing.scale.setScalar(.82+.24*Math.sin(ringPhase));
- it.waterContactMaterial.opacity=.13+.10*(.5+.5*Math.sin(ringPhase*1.7));
  const front=waterHeightAt(x,z-.38,time),back=waterHeightAt(x,z+.38,time);
  const left=waterHeightAt(x-.38,z,time),right=waterHeightAt(x+.38,z,time);
  const targetY=surface+it.floatOffset;
@@ -1097,7 +1092,17 @@ function updateFloatingItemPhysics(it,dt){
  it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.9,dt);
  it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll+Math.sin(time*1.3+it.phase)*.025,.9,dt);
  it.g.rotation.y+=it.spin*dt;
- updateSurfaceContactFoam(it.surfaceContactFoam,it.g,dt);
+ // A passing swell taps one exposed side, then the small crest rebounds and fades.
+ it.edgeWaveTimer=(it.edgeWaveTimer||(.35+Math.random()*.8))-dt;
+ if(it.edgeWaveTimer<=0){
+  it.g.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(it.g),sx=Math.max(.35,box.max.x-box.min.x),sz=Math.max(.35,box.max.z-box.min.z);
+  const side=Math.floor(Math.random()*4),half=side%2?sx*.5:sz*.5;
+  const nx=side===0?1:side===1?0:side===2?-1:0,nz=side===1?1:side===3?-1:0;
+  const px=x+nx*(sx*.5+.025),pz=z+nz*(sz*.5+.025);
+  spawnObjectWaveImpact(px,pz,nx,nz,Math.max(.45,half*1.35),.45+Math.random()*.35);
+  it.edgeWaveTimer=1.0+Math.random()*1.35;
+ }
 }
 function applyWaterImpulse(x,z,strength){
  for(const it of items){
@@ -1133,16 +1138,24 @@ function spawnWaterImpact(x,z,strength=1){
 }
 function updateWaterEffects(dt){
  for(let i=waterEffects.length-1;i>=0;i--){
-  const fx=waterEffects[i];fx.age+=dt;const p=Math.min(1,fx.age/fx.duration),h=waterHeightAt(fx.x,fx.z,time)+.035;
-  fx.ring.position.y=h;fx.ring.scale.setScalar(1+p*(2.8+fx.strength*1.8));fx.ringMat.opacity=.72*(1-p);
-  for(const d of fx.drops){
-   d.vy-=5.8*dt;d.mesh.position.x+=d.vx*dt;d.mesh.position.z+=d.vz*dt;d.mesh.position.y+=d.vy*dt;
-   if(d.mesh.position.y<h+.035)d.mesh.position.y=h+.035;
-   d.mat.opacity=Math.max(0,1-p);
+  const fx=waterEffects[i];fx.age+=dt;const p=Math.min(1,fx.age/fx.duration);
+  if(fx.kind==='edgeWave'){
+   const travel=(.12+p*.48)*fx.strength;
+   fx.mesh.position.set(fx.x+fx.nx*travel,waterHeightAt(fx.x+fx.nx*travel,fx.z+fx.nz*travel,time)+.025,fx.z+fx.nz*travel);
+   fx.mesh.scale.set(fx.length*(.72+p*.48),.12*(1-p*.45),1);
+   fx.mat.opacity=.48*(1-p);
+  }else{
+   const h=waterHeightAt(fx.x,fx.z,time)+.035;
+   fx.ring.position.y=h;fx.ring.scale.setScalar(1+p*(2.8+fx.strength*1.8));fx.ringMat.opacity=.72*(1-p);
+   for(const d of fx.drops){
+    d.vy-=5.8*dt;d.mesh.position.x+=d.vx*dt;d.mesh.position.z+=d.vz*dt;d.mesh.position.y+=d.vy*dt;
+    if(d.mesh.position.y<h+.035)d.mesh.position.y=h+.035;
+    d.mat.opacity=Math.max(0,1-p);
+   }
   }
   if(p>=1){
-   scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ringMat.dispose();
-   for(const d of fx.drops){scene.remove(d.mesh);d.mat.dispose();}
+   if(fx.kind==='edgeWave'){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mat.dispose();}
+   else{scene.remove(fx.ring);fx.ring.geometry.dispose();fx.ringMat.dispose();for(const d of fx.drops){scene.remove(d.mesh);d.mat.dispose();}}
    waterEffects.splice(i,1);
   }
  }
