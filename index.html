@@ -1675,7 +1675,10 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
    if(touchX||touchZ)adjacent=true;
   }
   if(!adjacent)return {valid:false,reason:'Sàn mới phải nối sát mép bè'};
-  for(const [cx,cz] of cells)if(buildStructureCells.has(buildCellKey(cx,cz)))return {valid:false,reason:'Ô này đang bị công trình chiếm'};
+  // Floor extensions are validated against real deck rectangles above.
+  // Do not test buildStructureCells here: that logical occupancy map includes
+  // starter stations on the original raft (notably cell 1|0), which falsely
+  // blocks the entire right/east floor extension even though it is adjacent.
   return {valid:true,cells};
  }
  for(const [cx,cz] of cells){
