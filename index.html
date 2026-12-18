@@ -1554,7 +1554,8 @@ const buildStructureCells=new Map();
 let buildPlaced=[];
 const buildMenu=document.querySelector('#raftBuildMenu'),buildGrid=document.querySelector('#buildGrid'),buildStatus=document.querySelector('#buildStatus');
 function buildCellKey(x,z){return Math.round(x)+'|'+Math.round(z)}
-buildStructureCells.set(buildCellKey(1,0),'cooking_station'); // Reserve the pre-installed cooking station footprint.
+function buildStructureCellKey(x,z,y=.325){return buildCellKey(x,z)+'|'+Math.round(y*2);}
+buildStructureCells.set(buildStructureCellKey(1,0,.325),'cooking_station'); // Reserve the pre-installed cooking station footprint.
 function showBuildStatus(msg){buildStatus.textContent=msg;buildStatus.classList.add('show')}
 function hideBuildStatus(){buildStatus.classList.remove('show')}
 function buildFootprintCells(x,z,w,d){
@@ -1702,7 +1703,7 @@ function buildModel(def,done){
 }
 function reserveBuildCells(model){
  const fp=getBuildFootprint(model,model.rotation.y);
- for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))buildStructureCells.set(buildCellKey(x,z),model.userData.buildId);
+ for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))buildStructureCells.set(buildStructureCellKey(x,z,model.position.y),model.userData.buildId);
 }
 // Camera occlusion for the upper deck: fade only elevated build meshes
 // that intersect the camera-to-player sight line. Physics/colliders stay intact.
@@ -1906,10 +1907,11 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
   // blocks the entire right/east floor extension even though it is adjacent.
   return {valid:true,cells};
  }
+ const supportY=getDeckSupportLocalY(x,z)??.325;
  for(const [cx,cz] of cells){
   const key=buildCellKey(cx,cz);
   if(!raftDeckCells.has(key))return {valid:false,reason:'Cần mở rộng sàn bè trước'};
-  if(buildStructureCells.has(key))return {valid:false,reason:'Không gian đã có công trình'};
+  if(buildStructureCells.has(buildStructureCellKey(cx,cz,supportY)))return {valid:false,reason:'Không gian đã có công trình ở tầng này'};
  }
  return {valid:true,cells};
 }
@@ -1924,7 +1926,8 @@ function updateBuildGhost(){
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
  const x=upperFloor?.x??(floorPlacement?floorPlacement.x:snapBuildAxis(targetX,fp.w)),z=upperFloor?.z??(floorPlacement?floorPlacement.z:snapBuildAxis(targetZ,fp.d));
  const baseRect=getRaftDeckRects()[0];
- buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):.325),z);
+ const supportY=buildSelection.kind==='floor'?null:getDeckSupportLocalY(x,z);
+ buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)),z);
  buildGhost.rotation.set(0,buildRotation,0);
  const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,buildRotation);
  buildGhostValid=result.valid&&!swimming;
@@ -2074,7 +2077,7 @@ function loop(){
    const wp=playerWorldPosition();player.position.y=waterHeightAt(wp.x,wp.z,time)+Math.sin(time*2.2)*.025;
    if(characterLoaded&&!moving&&!hookActive)playCharacterAction('Swim_Idle');
  }
- if(!swimming&&player.position.y>.36&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
+ if(!swimming&&jumpVelocity!==0&&player.position.y>.36&&characterLoaded)playCharacterAction(jumpVelocity>0?'Jump':'Fall');
  if(characterMixer){characterMixer.update(dt);if(characterModel)characterModel.position.y=characterBaseY;}
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface and feed moving debris into the water shader.
