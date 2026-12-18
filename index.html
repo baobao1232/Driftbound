@@ -1487,7 +1487,20 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
   const d=(p.x-targetX)**2+(p.z-targetZ)**2;
   if(d<bestD){best=p;bestD=d;}
  }
- return best||{x:snapX(targetX),z:snapZ(targetZ)};
+ if(best)return best;
+ // Never fall back to a free grid point: keep the preview attached to the nearest raft edge.
+ let fallback=null,fallbackD=Infinity;
+ for(const r of rects){
+  const crossX=snapX(targetX),crossZ=snapZ(targetZ);
+  const options=[
+   {x:r.minX-halfX+seamInsetX,z:crossZ},
+   {x:r.maxX+halfX-seamInsetX,z:crossZ},
+   {x:crossX,z:r.minZ-halfZ},
+   {x:crossX,z:r.maxZ+halfZ}
+  ];
+  for(const p of options){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<fallbackD){fallback=p;fallbackD=d;}}
+ }
+ return fallback||{x:snapX(targetX),z:snapZ(targetZ)};
 }
 function validateBuildPlacement(x,z,fp,def,model=buildGhost){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
@@ -1500,8 +1513,8 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost){
   for(const r of rects){
    const overlapX=Math.min(candidate.maxX,r.maxX)-Math.max(candidate.minX,r.minX);
    const overlapZ=Math.min(candidate.maxZ,r.maxZ)-Math.max(candidate.minZ,r.minZ);
-   if(overlapX>.52&&overlapZ>.025)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
-   const touchX=(Math.abs(candidate.maxX-r.minX)<=.52||Math.abs(candidate.minX-r.maxX)<=.52)&&overlapZ>=-.025;
+   if(overlapX>.68&&overlapZ>.025)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
+   const touchX=(Math.abs(candidate.maxX-r.minX)<=.68||Math.abs(candidate.minX-r.maxX)<=.68)&&overlapZ>=-.025;
    const touchZ=(Math.abs(candidate.maxZ-r.minZ)<.045||Math.abs(candidate.minZ-r.maxZ)<.045)&&overlapX>=-.025;
    if(touchX||touchZ)adjacent=true;
   }
