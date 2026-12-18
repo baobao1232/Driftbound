@@ -1476,7 +1476,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInsetX=.82; // Horizontal joins: ease the overlap back slightly.
+ const seamInsetX=.75; // Pull horizontal joins back slightly from the previous 0.82 setting.
  const seamInsetZ=.88; // Keep the vertical/depth joins at their current tight fit.
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
@@ -1629,24 +1629,31 @@ function loop(){
  if(strokeBoost>0)strokeBoost=Math.max(0,strokeBoost-dt);
  if(!swimming){
    const onDeck=isRaftDeckLocal(player.position.x,player.position.z);
-   // Require the player to remain outside the deck support area briefly
-   // before starting a fall. This filters one-frame false negatives at seams.
+   // A player standing on the raft must remain supported in raft-local space.
+   // The raft's wave-driven pitch/roll changes world Y at the deck edges; using
+   // world water height alone here can falsely trigger swimming on a tilted edge.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
    const unsupported=deckSupportLostTime>=.18;
-   // Leaving the deck starts a fall, not a swim transition. Keep the player
-   // attached to the raft until the feet actually reach the animated water.
-   if(jumpVelocity!==0||player.position.y>.326||unsupported){
-     jumpVelocity-=11.5*dt;player.position.y+=jumpVelocity*dt;
-     if(onDeck&&player.position.y<=.325){player.position.y=.325;jumpVelocity=0;}
+   const airborne=jumpVelocity!==0||player.position.y>.326;
+   if(onDeck&&!airborne){
+     player.position.y=.325;
+     jumpVelocity=0;
+   }else if(airborne||unsupported){
+     jumpVelocity-=11.5*dt;
+     player.position.y+=jumpVelocity*dt;
+     if(onDeck&&player.position.y<=.325){
+       player.position.y=.325;
+       jumpVelocity=0;
+     }
    }
    const wp=playerWorldPosition();
    const waterY=waterHeightAt(wp.x,wp.z,time);
-   if(wp.y<=waterY+.08){
+   if((unsupported||airborne)&&wp.y<=waterY+.08){
      const worldQ=player.getWorldQuaternion(new THREE.Quaternion());
      const worldForward=new THREE.Vector3(0,0,1).applyQuaternion(worldQ);
      const uprightYaw=Math.atan2(worldForward.x,worldForward.z);
      scene.attach(player);player.rotation.set(0,uprightYaw,0);
-     swimming=true;jumpVelocity=0;player.position.y=waterY;
+     swimming=true;jumpVelocity=0;deckSupportLostTime=0;player.position.y=waterY;
      spawnWaterImpact(wp.x,wp.z,1.35);swimRippleTimer=0;
      toast('Bạn đã rơi xuống nước — hãy bơi về bè');if(characterLoaded)playCharacterAction('Swim');
    }
