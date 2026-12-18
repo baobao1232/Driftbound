@@ -194,3 +194,13 @@
 @media(max-width:600px){
  .inv-slot{width:calc(100% - 8px);height:auto;aspect-ratio:1 / 1}
 }
+
+
+/* Keep horizontal and vertical spacing between backpack slots identical. */
+.inv-grid{
+ column-gap:4px;
+ row-gap:4px;
+}
+@media(max-width:600px){
+ .inv-grid{column-gap:4px;row-gap:4px}
+}
