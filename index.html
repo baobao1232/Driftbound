@@ -1616,7 +1616,7 @@ function getRaftDeckRects(){
  return rects;
 }
 function getDeckSupportLocalY(x,z){
- const supportMargin=.18;let best=null;
+ const supportMargin=.42;let best=null;
  // Always keep the lower raft as a valid support, but never snap a survivor
  // upward to an upper floor merely because it is directly underneath it.
  for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
@@ -2074,7 +2074,7 @@ function loop(){
    // Waves may move the water through the character visually, but a grounded
    // survivor inside the deck footprint is still standing on solid raft.
    deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
-   const unsupported=deckSupportLostTime>=.18;
+   const unsupported=deckSupportLostTime>=.42;
    const airborne=jumpVelocity!==0||player.position.y>deckSupportY+.035;
    if(onDeck&&!airborne){
      if(player.parent!==raft)raft.attach(player);
