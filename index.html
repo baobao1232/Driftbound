@@ -1261,7 +1261,7 @@ function openBuildMenu(){
 function closeBuildMenu(){buildMenuOpen=false;buildMenu.classList.remove('open');}
 BUILD_DEFS.filter(def=>def.structural).forEach(def=>{
  const b=document.createElement('button');b.className='build-card';
- b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối thêm một đoạn bè gỗ Bego':'Công trình bè')+'</small>';
+ b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối sát mép bè · mặt sàn đi lại được':'Công trình bè')+'</small>';
  b.addEventListener('click',()=>{closeBuildMenu();selectBuildItem(def.id);});buildGrid.appendChild(b);
 });
 document.querySelector('#buildClose').addEventListener('click',closeBuildMenu);
@@ -1296,6 +1296,21 @@ function consumeOneInventoryItem(id){
  for(let i=0;i<inventorySlots.length;i++){const stack=inventorySlots[i];if(stack&&stack.id===id&&stack.count>0){stack.count--;if(stack.count<=0){inventorySlots[i]=null;for(let h=0;h<hotbarSlots.length;h++)if(hotbarSlots[h]===id)hotbarSlots[h]=null;}syncInventoryTotals();saveInventory();renderInventory();renderHotbar();updateHeldBuildItem();return true;}}
  return false;
 }
+function findAdjacentFloorPlacement(targetX,targetZ,fp){
+ const candidates=[],crossZ=snapBuildAxis(targetZ,fp.d),crossX=snapBuildAxis(targetX,fp.w);
+ for(const key of raftDeckCells){
+  const [cx,cz]=key.split('|').map(Number);
+  candidates.push({x:cx-(fp.w+1)/2,z:crossZ},{x:cx+(fp.w+1)/2,z:crossZ});
+  candidates.push({x:crossX,z:cz-(fp.d+1)/2},{x:crossX,z:cz+(fp.d+1)/2});
+ }
+ let best=null,bestD=Infinity;
+ for(const p of candidates){
+  if(!validateBuildPlacement(p.x,p.z,fp,{kind:'floor'}).valid)continue;
+  const d=(p.x-targetX)**2+(p.z-targetZ)**2;
+  if(d<bestD){best=p;bestD=d;}
+ }
+ return best||{x:snapBuildAxis(targetX,fp.w),z:snapBuildAxis(targetZ,fp.d)};
+}
 function validateBuildPlacement(x,z,fp,def){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
  if(cells.length>36)return {valid:false,reason:'Công trình quá lớn'};
@@ -1321,7 +1336,8 @@ function updateBuildGhost(){
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
  const fp=getBuildFootprint(buildGhost,buildRotation);
- const x=snapBuildAxis(targetX,fp.w),z=snapBuildAxis(targetZ,fp.d);
+ const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp):null;
+ const x=floorPlacement?floorPlacement.x:snapBuildAxis(targetX,fp.w),z=floorPlacement?floorPlacement.z:snapBuildAxis(targetZ,fp.d);
  buildGhost.position.set(x,buildSelection.kind==='floor'?.105:.325,z);
  buildGhost.rotation.set(0,buildRotation,0);
  const result=validateBuildPlacement(x,z,fp,buildSelection);
@@ -1348,14 +1364,21 @@ function loadRaftBuild(){
   const rows=Array.isArray(raw)?raw:(Array.isArray(raw.placements)?raw.placements:[]);
   // Migrate legacy v1/v2 placement records to durable per-instance identities.
   for(const row of rows){row.type_id=row.type_id||row.id;row.structure_id=row.structure_id||newEntityId('structure');row.owner_id=row.owner_id||GAME_IDENTITY.player_id;row.raft_id=row.raft_id||GAME_IDENTITY.raft_id;}
-  // Restore all floor cells first so structures can be reconstructed regardless of save order.
-  for(const row of rows){const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(def?.kind==='floor'){const fp={w:row.w||3,d:row.d||3};for(const [x,z] of buildFootprintCells(row.x,row.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));}}
+  // Floor segments are reattached to the current deck as each record is restored.
   for(const row of rows){
    const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
    buildModel(def,model=>{
-    model.position.set(row.x,def.kind==='floor'?.105:.325,row.z);model.rotation.y=row.rotation||0;model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
+    model.rotation.y=row.rotation||0;
+    if(def.kind==='floor'){
+     const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp);
+     model.position.set(attached.x,.105,attached.z);
+    }else model.position.set(row.x,.325,row.z);
+    model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
     raftBuildRoot.add(model);
-    if(def.kind!=='floor')reserveBuildCells(model);
+    if(def.kind==='floor'){
+     const fp=getBuildFootprint(model,model.rotation.y);
+     for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
+    }else reserveBuildCells(model);
     if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
     buildPlaced.push(model);
    });
