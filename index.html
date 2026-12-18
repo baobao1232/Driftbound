@@ -1465,54 +1465,40 @@ function consumeOneInventoryItem(id){
  return false;
 }
 function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
- const size=getFloorWorldSize(model,buildRotation),halfX=size.x/2,halfZ=size.z/2;
- const rects=getRaftDeckRects(),base=rects[0]||{minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5};
- // All extension pieces share one grid anchored to the original raft center.
- // Never clamp the cross-axis to an arbitrary point on an edge: that caused
- // later raft pieces to attach at fractional offsets and form crooked rows.
- const originX=(base.minX+base.maxX)/2,originZ=(base.minZ+base.maxZ)/2;
- const snapX=v=>originX+Math.round((v-originX)/size.x)*size.x;
- const snapZ=v=>originZ+Math.round((v-originZ)/size.z)*size.z;
+ const rotation=model?.rotation?.y??buildRotation;
+ const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
+ const rects=getRaftDeckRects();
+ const seamInset=.60;
+ // Attach to the centerline of the actual neighboring deck piece, not a
+ // global grid derived from the original raft. This keeps every later tile
+ // in the same row/column even after the raft grows in several directions.
  const candidates=[];
  for(const r of rects){
-  const crossX=snapX(targetX),crossZ=snapZ(targetZ);
-  // Apply the same small inset on both world axes. The visible deck
-  // edge is inside the GLB bounds, so exact bounding-box adjacency leaves
-  // blue-water slits between neighboring floor pieces.
-  const seamInset=.60;
+  const centerX=(r.minX+r.maxX)/2,centerZ=(r.minZ+r.maxZ)/2;
   candidates.push(
-   {x:r.minX-halfX+seamInset,z:crossZ},
-   {x:r.maxX+halfX-seamInset,z:crossZ},
-   {x:crossX,z:r.minZ-halfZ+seamInset},
-   {x:crossX,z:r.maxZ+halfZ-seamInset}
+   {x:r.minX-halfX+seamInset,z:centerZ},
+   {x:r.maxX+halfX-seamInset,z:centerZ},
+   {x:centerX,z:r.minZ-halfZ+seamInset},
+   {x:centerX,z:r.maxZ+halfZ-seamInset}
   );
  }
  let best=null,bestD=Infinity;
  for(const p of candidates){
-  if(!validateBuildPlacement(p.x,p.z,fp,{kind:'floor'},model).valid)continue;
+  if(!validateBuildPlacement(p.x,p.z,fp,{kind:'floor'},model,rotation).valid)continue;
   const d=(p.x-targetX)**2+(p.z-targetZ)**2;
   if(d<bestD){best=p;bestD=d;}
  }
  if(best)return best;
- // Never fall back to a free grid point: keep the preview attached to the nearest raft edge.
- let fallback=null,fallbackD=Infinity;
- for(const r of rects){
-  const crossX=snapX(targetX),crossZ=snapZ(targetZ);
-  const options=[
-   {x:r.minX-halfX+seamInset,z:crossZ},
-   {x:r.maxX+halfX-seamInset,z:crossZ},
-   {x:crossX,z:r.minZ-halfZ+seamInset},
-   {x:crossX,z:r.maxZ+halfZ-seamInset}
-  ];
-  for(const p of options){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<fallbackD){fallback=p;fallbackD=d;}}
- }
- return fallback||{x:snapX(targetX),z:snapZ(targetZ)};
+ // Keep the preview attached to the nearest existing deck edge even when
+ // another structure blocks the preferred candidate.
+ for(const p of candidates){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
+ return best||{x:targetX,z:targetZ};
 }
-function validateBuildPlacement(x,z,fp,def,model=buildGhost){
+function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rotation?.y??buildRotation){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
  if(cells.length>36)return {valid:false,reason:'Công trình quá lớn'};
  if(def.kind==='floor'){
-  const size=getFloorWorldSize(model,buildRotation),halfX=size.x/2,halfZ=size.z/2;
+  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
   const candidate={minX:x-halfX,maxX:x+halfX,minZ:z-halfZ,maxZ:z+halfZ};
   const rects=getRaftDeckRects();
   let adjacent=false;
@@ -1547,7 +1533,7 @@ function updateBuildGhost(){
  const baseRect=getRaftDeckRects()[0];
  buildGhost.position.set(x,buildSelection.kind==='floor'?(baseRect?.minY??.105):.325,z);
  buildGhost.rotation.set(0,buildRotation,0);
- const result=validateBuildPlacement(x,z,fp,buildSelection);
+ const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,buildRotation);
  buildGhostValid=result.valid&&!swimming;
  buildGhost.traverse(o=>{if(o.isMesh){const color=buildGhostValid?0x49e58b:0xff4545;if(Array.isArray(o.material))o.material.forEach(m=>m.color?.set(color));else o.material.color?.set(color);}});
  if(!swimming)showBuildStatus((buildGhostValid?'✓ ':'✕ ')+buildSelection.name+' · '+fp.w+'×'+fp.d+' ô · '+(buildGhostValid?'Có thể đặt':result.reason));
@@ -1577,7 +1563,7 @@ function loadRaftBuild(){
    buildModel(def,model=>{
     model.rotation.y=row.rotation||0;
     if(def.kind==='floor'){
-     const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp);
+     const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp,model);
      const baseRect=getRaftDeckRects()[0];model.position.set(attached.x,baseRect?.minY??.105,attached.z);
     }else model.position.set(row.x,.325,row.z);
     model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
