@@ -38,10 +38,13 @@ function applyTransform(){if(!modelRoot)return;const c=getCfg();modelRoot.scale.
 function updateCollision(){if(collisionHelper){collisionHelper.removeFromParent();collisionHelper=null;}const c=getCfg();if(document.querySelector('#collisionEnabled').checked){c.collisionEnabled=true;c.collision??={w:1,h:1,d:1,cx:0,cy:.5,cz:0};const b=c.collision;collisionHelper=new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(b.cx-b.w/2,b.cy-b.h/2,b.cz-b.d/2),new THREE.Vector3(b.cx+b.w/2,b.cy+b.h/2,b.cz+b.d/2)),0xffb65e);if(modelRoot)modelRoot.add(collisionHelper);else stage.add(collisionHelper)}else c.collisionEnabled=false}
 
 function isFishingRod(){return selected==='assets/items/fishing_rod.glb'}
+function fishingNodePath(root,node){const path=[];for(let n=node;n&&n!==root;n=n.parent){if(!n.parent)return null;path.unshift(n.parent.children.indexOf(n));}return path;}
+function resolveFishingAnchorNode(root,path){if(!root||!Array.isArray(path))return root;let node=root;for(const i of path){node=node?.children?.[i];if(!node)return root;}return node;}
 function updateFishingAnchorMarker(){
   if(fishingAnchorMarker){fishingAnchorMarker.removeFromParent();fishingAnchorMarker=null;}
   if(!modelRoot||!isFishingRod()||!fishingAnchorVisible)return;
   const a=(config.assets[selected]||{}).fishingLineAnchor||{x:0,y:0,z:0};
+  const anchorNode=resolveFishingAnchorNode(modelRoot,a.nodePath)||modelRoot;
   const bounds=new THREE.Box3().setFromObject(modelRoot),size=bounds.getSize(new THREE.Vector3());
   const markerSize=Math.max(.07,Math.max(size.x,size.y,size.z)*.045);
   fishingAnchorMarker=new THREE.Group();fishingAnchorMarker.name='FishingLineAnchorMarker';
@@ -50,7 +53,7 @@ function updateFishingAnchorMarker(){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(markerSize*1.9,markerSize*.16,8,32),mat);ring.rotation.x=Math.PI/2;ring.renderOrder=9999;fishingAnchorMarker.add(ring);
   const stem=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,markerSize*.5,0),new THREE.Vector3(0,markerSize*4,0)]),new THREE.LineBasicMaterial({color:0xffd21f,depthTest:false,toneMapped:false}));stem.renderOrder=9999;fishingAnchorMarker.add(stem);
   const cross=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-markerSize*2.8,0,0),new THREE.Vector3(markerSize*2.8,0,0),new THREE.Vector3(0,0,-markerSize*2.8),new THREE.Vector3(0,0,markerSize*2.8)]),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false}));cross.renderOrder=10000;fishingAnchorMarker.add(cross);
-  fishingAnchorMarker.position.set(Number(a.x)||0,Number(a.y)||0,Number(a.z)||0);modelRoot.add(fishingAnchorMarker);
+  fishingAnchorMarker.position.set(Number(a.x)||0,Number(a.y)||0,Number(a.z)||0);anchorNode.add(fishingAnchorMarker);
  }
  function refreshFishingAnchorFields(){
  const section=document.querySelector('#fishingAnchorSection'),fields=document.querySelector('#fishingAnchorFields');
@@ -82,11 +85,14 @@ const previewCanvas=renderer.domElement;
   const ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);
   const meshes=[];modelRoot.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const hit=ray.intersectObjects(meshes,false)[0];if(!hit)return;
-  const local=modelRoot.worldToLocal(hit.point.clone()),assetConfig=config.assets[selected]||(config.assets[selected]={}),c=assetConfig.fishingLineAnchor||(assetConfig.fishingLineAnchor={x:0,y:0,z:0});
+  let anchorNode=hit.object;
+  if(anchorNode.isSkinnedMesh&&anchorNode.skeleton?.bones?.length){let nearest=null,nearestDistance=Infinity;for(const bone of anchorNode.skeleton.bones){const bp=bone.getWorldPosition(new THREE.Vector3()),d=bp.distanceToSquared(hit.point);if(d<nearestDistance){nearestDistance=d;nearest=bone;}}if(nearest)anchorNode=nearest;}
+  const local=anchorNode.worldToLocal(hit.point.clone()),assetConfig=config.assets[selected]||(config.assets[selected]={}),c=assetConfig.fishingLineAnchor||(assetConfig.fishingLineAnchor={x:0,y:0,z:0});
+  c.nodePath=fishingNodePath(modelRoot,anchorNode)||[];c.nodeName=anchorNode.name||'';
   c.x=Number(local.x.toFixed(4));c.y=Number(local.y.toFixed(4));c.z=Number(local.z.toFixed(4));
   refreshFishingAnchorFields();document.querySelector('#fishingAnchorStatus').textContent='Đã đặt điểm: X '+c.x+' · Y '+c.y+' · Z '+c.z;
  });
- document.querySelector('#fishingAnchorCenter').onclick=()=>{(config.assets[selected]||(config.assets[selected]={})).fishingLineAnchor={x:0,y:0,z:0};refreshFishingAnchorFields()};document.querySelector('#fishingAnchorToggle').onclick=()=>{fishingAnchorVisible=!fishingAnchorVisible;refreshFishingAnchorFields()};document.querySelector('#collisionEnabled').onchange=updateCollision;document.querySelector('#showCharacter').onchange=e=>characterStage.visible=e.target.checked;document.querySelector('#charHeight').onchange=e=>{if(charRoot){charRoot.scale.setScalar((Number(e.target.value)||1.7)/characterBaseHeight);const b=new THREE.Box3().setFromObject(charRoot);charRoot.position.y=-b.min.y}};
+ document.querySelector('#fishingAnchorCenter').onclick=()=>{(config.assets[selected]||(config.assets[selected]={})).fishingLineAnchor={x:0,y:0,z:0,nodePath:[]};refreshFishingAnchorFields()};document.querySelector('#fishingAnchorToggle').onclick=()=>{fishingAnchorVisible=!fishingAnchorVisible;refreshFishingAnchorFields()};document.querySelector('#collisionEnabled').onchange=updateCollision;document.querySelector('#showCharacter').onchange=e=>characterStage.visible=e.target.checked;document.querySelector('#charHeight').onchange=e=>{if(charRoot){charRoot.scale.setScalar((Number(e.target.value)||1.7)/characterBaseHeight);const b=new THREE.Box3().setFromObject(charRoot);charRoot.position.y=-b.min.y}};
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(config));document.querySelector('#status').textContent='Đã lưu '+Object.keys(config.assets).length+' cấu hình asset vào localStorage dùng chung với game.'}catch(e){document.querySelector('#status').textContent='Lưu thất bại: '+e.message}};
 document.querySelector('#reset').onclick=()=>{delete config.assets[selected];loadModel(selected);document.querySelector('#status').textContent='Đã reset cấu hình asset.'};
 document.querySelector('#export').onclick=()=>{const blob=new Blob([JSON.stringify(config,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='driftbound-asset-config.json';a.click();URL.revokeObjectURL(a.href)};
