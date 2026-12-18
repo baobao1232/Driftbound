@@ -1476,7 +1476,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInset=.82;
+ const seamInset=.88;
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
  // in the same row/column even after the raft grows in several directions.
@@ -1515,9 +1515,9 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
    const overlapZ=Math.min(candidate.maxZ,r.maxZ)-Math.max(candidate.minZ,r.minZ);
    // Allow the seam inset along either axis, but reject pieces that
    // overlap deeply in both axes (true area-on-area stacking).
-   if(overlapX>.92&&overlapZ>.92)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
-   const touchX=(Math.abs(candidate.maxX-r.minX)<=.92||Math.abs(candidate.minX-r.maxX)<=.92)&&overlapZ>=-.025;
-   const touchZ=(Math.abs(candidate.maxZ-r.minZ)<=.92||Math.abs(candidate.minZ-r.maxZ)<=.92)&&overlapX>=-.025;
+   if(overlapX>.98&&overlapZ>.98)return {valid:false,reason:'Sàn mới bị chồng lên bè hiện tại'};
+   const touchX=(Math.abs(candidate.maxX-r.minX)<=.98||Math.abs(candidate.minX-r.maxX)<=.98)&&overlapZ>=-.025;
+   const touchZ=(Math.abs(candidate.maxZ-r.minZ)<=.98||Math.abs(candidate.minZ-r.maxZ)<=.98)&&overlapX>=-.025;
    if(touchX||touchZ)adjacent=true;
   }
   if(!adjacent)return {valid:false,reason:'Sàn mới phải nối sát mép bè'};
