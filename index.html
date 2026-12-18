@@ -1060,11 +1060,11 @@ function updateRaftContactFoam(dt=0){
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z,surface=waterHeightAt(x,z,time);
  const front=waterHeightAt(x,z-.42,time),back=waterHeightAt(x,z+.42,time),left=waterHeightAt(x-.42,z,time),right=waterHeightAt(x+.42,z,time);
- const depthError=surface+it.floatOffset-it.g.position.y;it.vy+=(depthError*22-it.vy*6.4)*dt;it.g.position.y+=it.vy*dt;
+ const depthError=surface+it.floatOffset-it.g.position.y;it.vy+=(depthError*30-it.vy*8.0)*dt;it.g.position.y+=it.vy*dt;
  const slopeX=(right-left)/.84,slopeZ=(back-front)/.84,current=oceanCurrentAt(x,z,time);
  const targetVX=current.x-slopeX*.10+Math.sin(time*.72+it.phase)*.018,targetVZ=current.z-slopeZ*.10+Math.cos(time*.61+it.phase)*.018;
  it.vx+=(targetVX-it.vx)*.82*dt;it.vz+=(targetVZ-it.vz)*.82*dt;it.g.position.x+=it.vx*dt;it.g.position.z+=it.vz*dt;
- const targetPitch=THREE.MathUtils.clamp(slopeZ*.62,-.30,.30),targetRoll=THREE.MathUtils.clamp(-slopeX*.62,-.30,.30);
+ const targetPitch=THREE.MathUtils.clamp(slopeZ*.82,-.38,.38),targetRoll=THREE.MathUtils.clamp(-slopeX*.82,-.38,.38);
  it.g.rotation.x=THREE.MathUtils.damp(it.g.rotation.x,targetPitch,.95,dt);it.g.rotation.z=THREE.MathUtils.damp(it.g.rotation.z,targetRoll,.95,dt);it.g.rotation.y+=it.spin*dt;
 }
 function applyWaterImpulse(x,z,strength){
@@ -1626,12 +1626,18 @@ function loop(){
  // Float the Bego model on the same wave field as the ocean and tilt it to the
  // height difference between its four sides.
  const raftX=raft.position.x,raftZ=raft.position.z,halfX=1.25,halfZ=1.35;
- const hCenter=waterHeightAt(raftX,raftZ,time);
- const hFront=waterHeightAt(raftX,raftZ-halfZ,time),hBack=waterHeightAt(raftX,raftZ+halfZ,time);
- const hLeft=waterHeightAt(raftX-halfX,raftZ,time),hRight=waterHeightAt(raftX+halfX,raftZ,time);
- raft.position.y=hCenter+.14;
- raft.rotation.x=THREE.MathUtils.clamp((hBack-hFront)/(halfZ*2)*.55,-.16,.16);
- raft.rotation.z=THREE.MathUtils.clamp(-(hRight-hLeft)/(halfX*2)*.55,-.16,.16);
+ // Sample the wave at the center, four edges and four corners.
+ const hC=waterHeightAt(raftX,raftZ,time);
+ const hFL=waterHeightAt(raftX-halfX,raftZ-halfZ,time),hFC=waterHeightAt(raftX,raftZ-halfZ,time),hFR=waterHeightAt(raftX+halfX,raftZ-halfZ,time);
+ const hBL=waterHeightAt(raftX-halfX,raftZ+halfZ,time),hBC=waterHeightAt(raftX,raftZ+halfZ,time),hBR=waterHeightAt(raftX+halfX,raftZ+halfZ,time);
+ const hL=(hFL+waterHeightAt(raftX-halfX,raftZ,time)+hBL)/3,hR=(hFR+waterHeightAt(raftX+halfX,raftZ,time)+hBR)/3;
+ const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
+ const hAverage=(hC+hFL+hFC+hFR+hL+hR+hBL+hBC+hBR)/9;
+ raft.position.y=hAverage+.14;
+ const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.88,-.28,.28);
+ const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.88,-.28,.28);
+ raft.rotation.x=THREE.MathUtils.damp(raft.rotation.x,targetRaftPitch,4.2,dt);
+ raft.rotation.z=THREE.MathUtils.damp(raft.rotation.z,targetRaftRoll,4.2,dt);
  raft.rotation.y=Math.sin(time*.22)*.025;
  updateRaftContactFoam(dt);
  if(climbingRaft&&climbStartLocal&&climbEndLocal){
