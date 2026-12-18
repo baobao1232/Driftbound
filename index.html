@@ -201,7 +201,8 @@ const deepSeaMat=new THREE.ShaderMaterial({
 });
 const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
 const raft=new THREE.Group();raft.userData.entityId=GAME_IDENTITY.raft_id;raft.userData.ownerId=GAME_IDENTITY.player_id;raft.userData.worldId=GAME_IDENTITY.world_id;scene.add(raft);
-let raftMixer=null,raftModel=null;
+let raftMixer=null,raftModel=null,resolveRaftModelReady;
+const raftModelReady=new Promise(resolve=>{resolveRaftModelReady=resolve;});
 const cookingStation=new THREE.Group();cookingStation.position.set(1.05,.34,.15);raft.add(cookingStation);
 let cookingStationLoaded=false,cookingDishVisual=null,cookingDishSprite=null,cookingDishParent=cookingStation;
 const stationLoader=new GLTFLoader();
@@ -223,12 +224,14 @@ raftLoader.load('./assets/bego.glb',gltf=>{
  raftModel=gltf.scene;
  raftModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  raft.add(raftModel);
+ raftModel.updateMatrixWorld(true);
+ resolveRaftModelReady(raftModel);
  if(gltf.animations.length){
   raftMixer=new THREE.AnimationMixer(raftModel);
   const floatClip=gltf.animations.find(c=>c.name==='Float')||gltf.animations[0];
   raftMixer.clipAction(floatClip).play();
  }
-},undefined,error=>{console.error('Could not load ./assets/bego.glb',error);toast('Không thể tải mô hình chiếc bè');});
+},undefined,error=>{console.error('Could not load ./assets/bego.glb',error);resolveRaftModelReady(null);toast('Không thể tải mô hình chiếc bè');});
 // The survivor walks in deck-local space on the imported Bego raft.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
@@ -1183,7 +1186,7 @@ function nearestRaftDeckPoint(x,z){
 }
 function saveRaftBuild(){
  try{
-  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4))}));
+  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(o.userData.buildId==='raft_floor'?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3}:{})}));
   localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:3,world_id:GAME_IDENTITY.world_id,raft_id:GAME_IDENTITY.raft_id,owner_id:GAME_IDENTITY.player_id,placements}));
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
@@ -1194,34 +1197,22 @@ function disposeBuildGhost(){
  buildGhost=null;
 }
 function clearBuildGhost(){disposeBuildGhost();buildSelection=null;buildPlacementSource='catalog';buildPlacementItemId=null;hideBuildStatus();}
+function getBegoFloorFootprint(model=raftModel){
+ if(!model)return {w:3,d:3};
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ return {w:Math.max(1,Math.ceil(size.x-.08)),d:Math.max(1,Math.ceil(size.z-.08))};
+}
 function makeFloorModel(){
- // Large 2x2m raft extension: a continuous timber platform, not a small tile.
- const g=new THREE.Group();
- const plankColors=[0x9b7046,0xa77b4b,0x89613d,0xb18450,0x956b42,0xa17649,0x8c633f,0xb48652,0x956b42,0xa77b4b];
- for(let i=0;i<10;i++){
-  const mat=new THREE.MeshStandardMaterial({color:plankColors[i],roughness:1,flatShading:true});
-  const plank=new THREE.Mesh(new THREE.BoxGeometry(.188,.12,1.96),mat);
-  plank.position.set((i-4.5)*.198,.16,0);
-  plank.castShadow=true;plank.receiveShadow=true;g.add(plank);
- }
- const dark=new THREE.MeshStandardMaterial({color:0x553b2a,roughness:1});
- for(const z of [-.78,0,.78]){
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.96,.16,.14),dark);
-  beam.position.set(0,.06,z);beam.castShadow=true;beam.receiveShadow=true;g.add(beam);
- }
- // Short cross braces under the deck make the extension read as a raft module.
- for(const x of [-.78,.78]){
-  const brace=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,1.9),dark);
-  brace.position.set(x,.045,0);brace.castShadow=true;brace.receiveShadow=true;g.add(brace);
- }
- return g;
+ // Reuse the exact Bego raft asset so every extension matches the starting raft.
+ return raftModel?raftModel.clone(true):null;
 }
 function prepareBuildModel(model,def){
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const wrapper=new THREE.Group();wrapper.add(model);
  model.position.x-=center.x;model.position.y-=bounds.min.y;model.position.z-=center.z;
- wrapper.userData.buildFootprint=def.kind==='floor'?{w:2,d:2}:{w:Math.max(1,Math.ceil(Math.max(.01,size.x)-.08)),d:Math.max(1,Math.ceil(Math.max(.01,size.z)-.08))};
+ wrapper.userData.buildFootprint=def.kind==='floor'?getBegoFloorFootprint(model):{w:Math.max(1,Math.ceil(Math.max(.01,size.x)-.08)),d:Math.max(1,Math.ceil(Math.max(.01,size.z)-.08))};
  wrapper.userData.buildHeight=Math.max(.22,size.y);
  wrapper.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return wrapper;
@@ -1235,7 +1226,14 @@ function makeStructuralModel(kind){
 }
 function buildModel(def,done){
  if(buildLoaded.has(def.id)){done(buildLoaded.get(def.id).clone(true));return;}
- if(def.kind==='floor'||['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(def.kind==='floor'?makeFloorModel():makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
+ if(def.kind==='floor'){
+   raftModelReady.then(model=>{
+    if(!model){toast('Không thể mở rộng bè: thiếu assets/bego.glb');return;}
+    const wrapper=prepareBuildModel(makeFloorModel(),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
+   });
+   return;
+  }
+  if(['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
  new GLTFLoader().load('./assets/raft_structures/'+def.model,g=>{
   const wrapper=prepareBuildModel(g.scene,def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
  },undefined,()=>{toast('Không tải được mô hình '+def.name);});
@@ -1263,7 +1261,7 @@ function openBuildMenu(){
 function closeBuildMenu(){buildMenuOpen=false;buildMenu.classList.remove('open');}
 BUILD_DEFS.filter(def=>def.structural).forEach(def=>{
  const b=document.createElement('button');b.className='build-card';
- b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Mở rộng mặt bè · 1 ô':'Công trình bè')+'</small>';
+ b.innerHTML='<b>'+def.name+'</b><small>'+(def.kind==='floor'?'Nối thêm một đoạn bè gỗ Bego':'Công trình bè')+'</small>';
  b.addEventListener('click',()=>{closeBuildMenu();selectBuildItem(def.id);});buildGrid.appendChild(b);
 });
 document.querySelector('#buildClose').addEventListener('click',closeBuildMenu);
@@ -1351,7 +1349,7 @@ function loadRaftBuild(){
   // Migrate legacy v1/v2 placement records to durable per-instance identities.
   for(const row of rows){row.type_id=row.type_id||row.id;row.structure_id=row.structure_id||newEntityId('structure');row.owner_id=row.owner_id||GAME_IDENTITY.player_id;row.raft_id=row.raft_id||GAME_IDENTITY.raft_id;}
   // Restore all floor cells first so structures can be reconstructed regardless of save order.
-  for(const row of rows){const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(def?.kind==='floor'){const fp={w:2,d:2};for(const [x,z] of buildFootprintCells(row.x,row.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));}}
+  for(const row of rows){const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(def?.kind==='floor'){const fp={w:row.w||3,d:row.d||3};for(const [x,z] of buildFootprintCells(row.x,row.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));}}
   for(const row of rows){
    const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
    buildModel(def,model=>{
