@@ -826,6 +826,29 @@ function ensureInventoryTooltip(){if(inventoryTooltipEl)return inventoryTooltipE
 function showInventoryTooltip(def,stack,slot){if(!def||!stack)return;const tip=ensureInventoryTooltip();tip.innerHTML=itemVisualMarkup(def,'inv-tooltip-icon')+'<div class="inv-tooltip-main"><strong class="inv-tooltip-name"></strong><span class="inv-tooltip-type"></span><p class="inv-tooltip-desc"></p><div class="inv-tooltip-meta"></div></div>';tip.querySelector('.inv-tooltip-name').textContent=def.name||'Vật phẩm';tip.querySelector('.inv-tooltip-type').textContent=(def.category||'item').toUpperCase();tip.querySelector('.inv-tooltip-desc').textContent=def.desc||'Chưa có mô tả.';tip.querySelector('.inv-tooltip-meta').textContent=def.category==='tools'?(def.id===activeTool?'ĐANG TRANG BỊ':'CÔNG CỤ'):('SỐ LƯỢNG: '+stack.count+(def.stackable?' / '+MAX_STACK:''));tip.classList.add('visible');const r=slot.getBoundingClientRect();positionInventoryTooltip(Math.min(innerWidth-16,r.right+10),Math.max(12,r.top));bindItemModelThumbnails(tip);}
 function positionInventoryTooltip(x,y){if(!inventoryTooltipEl?.classList.contains('visible'))return;const w=inventoryTooltipEl.offsetWidth||230,h=inventoryTooltipEl.offsetHeight||120;inventoryTooltipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,x+12))+'px';inventoryTooltipEl.style.top=Math.max(8,Math.min(innerHeight-h-8,y+8))+'px';}
 function hideInventoryTooltip(){inventoryTooltipEl?.classList.remove('visible');}
+function renderFishingLureSlot(){
+ const slot=document.querySelector('#fishingLureSlot');if(!slot)return;
+ const def=itemDef(equippedLureId);
+ slot.innerHTML=def?itemVisualMarkup(def,'inv-lure-icon')+'<strong>'+def.name+'</strong><small>NHẤN ĐỂ THÁO</small>':'<span class="inv-lure-slot-icon">＋</span><strong>GẮN LURE</strong><small>KÉO MỒI VÀO ĐÂY</small>';
+ slot.classList.toggle('filled',!!def);
+ slot.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move';slot.classList.add('drop-target');};
+ slot.ondragleave=()=>slot.classList.remove('drop-target');
+ slot.ondrop=e=>{
+  e.preventDefault();slot.classList.remove('drop-target');
+  const raw=e.dataTransfer.getData('application/x-driftbound-slot');if(raw==='')return;
+  const from=Number(raw),stack=inventorySlots[from];
+  if(!Number.isInteger(from)||!stack||!stack.id.startsWith('lure_')){toast('Ô này chỉ nhận vật phẩm Lure');return;}
+  const previous=equippedLureId;
+  inventorySlots[from]=previous?{stack_id:newEntityId('stack'),id:previous,count:1}:null;
+  equippedLureId=stack.id;selectedInventorySlot=-1;saveInventory();renderInventory();toast('Đã gắn '+itemDef(equippedLureId).name+' vào cần câu');
+ };
+ slot.onclick=()=>{
+  if(!equippedLureId)return;
+  const old=equippedLureId,empty=inventorySlots.findIndex(x=>!x);
+  if(empty<0){toast('Túi đồ đầy — không thể tháo Lure');return;}
+  inventorySlots[empty]={stack_id:newEntityId('stack'),id:old,count:1};equippedLureId='';saveInventory();renderInventory();toast('Đã tháo Lure khỏi cần câu');
+ };
+}
 function renderInventory(){
  renderFishingLureSlot();const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';const occupied=inventorySlots.filter(Boolean).length;
  const pageCount=Math.ceil(INVENTORY_SIZE/INVENTORY_PAGE_SIZE);inventoryPage=Math.max(0,Math.min(inventoryPage,pageCount-1));
