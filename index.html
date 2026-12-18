@@ -377,7 +377,7 @@ function useEquippedTool(power=0){
  
  if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
-function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const onDeck=isRaftDeckLocal(player.position.x,player.position.z);if(onDeck&&Math.abs(player.position.y-.325)<.04&&jumpVelocity===0)jumpVelocity=4.3;}
+function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const onDeck=isRaftDeckLocal(local.x,local.z);const stairY=stairSurfaceYAtWorld(world.x,world.z);const supportY=stairY===null?.325:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;if(onDeck&&Math.abs(player.position.y-supportY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
  if(!climbingRaft)return;
  climbingRaft=false;
