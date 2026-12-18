@@ -230,21 +230,13 @@ let raftMixer=null,raftModel=null,resolveRaftModelReady;
 const raftModelReady=new Promise(resolve=>{resolveRaftModelReady=resolve;});
 const cookingStation=new THREE.Group();cookingStation.position.set(1.05,.34,.15);raft.add(cookingStation);
 let cookingStationLoaded=false,cookingDishVisual=null,cookingDishSprite=null,cookingDishParent=cookingStation;
-const stationLoader=new GLTFLoader();
-// Restore the starter raft's built-in campfire using the supplied campfire model.
-stationLoader.load('./assets/raft_structures/HS_Campfire_Cooking.glb',g=>{
- g.scene.scale.setScalar(.72);
- const campfire=prepareBuildModel(g.scene,{kind:'station'});
- campfire.userData.buildId='cooking_station';
- cookingStation.add(campfire);
- cookingStationLoaded=true;
-},undefined,error=>console.error('Could not load starter campfire model',error));
+const stationLoader=new GLTFLoader(); // Campfire is a starter inventory item; it is not spawned on the raft.
 function setCookingDishVisual(itemId){
- if(cookingDishVisual){cookingDishParent.remove(cookingDishVisual);cookingDishVisual=null;}
- if(cookingDishSprite){cookingDishParent.remove(cookingDishSprite);cookingDishSprite.material.map?.dispose();cookingDishSprite.material.dispose();cookingDishSprite=null;}
- cookingDishParent=getActiveCookingStation();if(!itemId)return;
- const def=itemDef(itemId),path=itemModelPath(def);if(!path)return;
- const loader=new GLTFLoader();loader.load(path,g=>{if(!stationCook||stationCook.id!==itemId)return;const model=g.scene.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(.62/(Math.max(size.x,size.y,size.z)||1));model.position.y+=1.35;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});cookingDishParent.add(model);cookingDishVisual=model;},undefined,e=>console.warn('Cooking item model unavailable:',path,e));
+ if(cookingDishVisual){cookingDishParent?.remove(cookingDishVisual);cookingDishVisual=null;}
+ if(cookingDishSprite){cookingDishParent?.remove(cookingDishSprite);cookingDishSprite.material.map?.dispose();cookingDishSprite.material.dispose();cookingDishSprite=null;}
+ cookingDishParent=getActiveCookingStation();if(!itemId||!cookingDishParent)return;
+ const targetParent=cookingDishParent,def=itemDef(itemId),path=itemModelPath(def);if(!path)return;
+ const loader=new GLTFLoader();loader.load(path,g=>{if(!stationCook||stationCook.id!==itemId||!targetParent.parent)return;const model=g.scene.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(.62/(Math.max(size.x,size.y,size.z)||1));model.position.y+=1.35;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});targetParent.add(model);cookingDishVisual=model;},undefined,e=>console.warn('Cooking item model unavailable:',path,e));
 }
 const raftLoader=new GLTFLoader();
 raftLoader.load('./assets/bego.glb',gltf=>{
@@ -562,11 +554,11 @@ if(stationCook&&stationCook.output==null)stationCook.output=1;
 function saveStationCook(){if(stationCook)localStorage.setItem(STATION_COOK_KEY,JSON.stringify(stationCook));else localStorage.removeItem(STATION_COOK_KEY);setCookingDishVisual(stationCook?.id||null);}
 if(stationCook)setTimeout(()=>setCookingDishVisual(stationCook?.id||null),0);
 function getActiveCookingStation(){
- const p=playerWorldPosition();let best=cookingStation,bestD=Infinity;
+ const p=playerWorldPosition();let best=null,bestD=2.45;
  for(const o of buildPlaced){if(o.userData.buildId!=='cooking_station')continue;const w=new THREE.Vector3();o.getWorldPosition(w);const d=Math.hypot(p.x-w.x,p.z-w.z);if(d<bestD){best=o;bestD=d;}}
- return bestD<2.45?best:cookingStation;
+ return best;
 }
-function nearCookingStation(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();cookingStation.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;for(const o of buildPlaced){if(o.userData.buildId!=='cooking_station')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
+function nearCookingStation(){return !swimming&&!!getActiveCookingStation();}
 function nearCraftingTable(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='crafting_table')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
 function nearWaterPurifier(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='water_purifier')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.6)return true;}return false;}
 const PURIFIER_KEY='driftbound_water_purifier_v1';
