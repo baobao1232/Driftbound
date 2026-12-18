@@ -303,6 +303,7 @@ let heldHandAnchor=null;
 function attachHeldVisualsToRightHand(){if(!characterModel)return false;const bone=characterModel.getObjectByName('forearm_R')||characterModel.getObjectByName('arm_R');if(!bone)return false;if(!heldHandAnchor){heldHandAnchor=new THREE.Group();heldHandAnchor.name='Driftbound_RightHand_ItemAnchor';}if(heldHandAnchor.parent!==bone){heldHandAnchor.removeFromParent();bone.add(heldHandAnchor);}heldFishVisual.removeFromParent();heldHandAnchor.add(heldFishVisual);heldFishVisual.position.set(0,0,0);if(heldBuildVisual){heldBuildVisual.removeFromParent();heldHandAnchor.add(heldBuildVisual);}return true;}
 const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisualId=null;
 
+let BUILD_DEFS=[];
 const ASSET_EDITOR_CONFIG_KEY='driftbound_asset_editor_v1';
 let cachedAssetEditorConfig=null;
 function readAssetEditorConfig(){if(cachedAssetEditorConfig)return cachedAssetEditorConfig;try{return cachedAssetEditorConfig=JSON.parse(localStorage.getItem(ASSET_EDITOR_CONFIG_KEY)||'{}').assets||{};}catch(e){return cachedAssetEditorConfig={};}}
@@ -1624,7 +1625,7 @@ const clock=new THREE.Clock();let time=0;
 
 // === RAFT BUILD SYSTEM: snapped local-grid placement ===
 const raftBuildRoot=new THREE.Group();raft.add(raftBuildRoot);
-const BUILD_DEFS=[
+BUILD_DEFS=[
  {id:'raft_floor',name:'Sàn bè gỗ',kind:'floor',structural:true},
  {id:'raft_wall',name:'Tường bè',kind:'asset_wall',model:'HS_Wall_Wood.glb',assetFolder:'builds',structural:true},
  {id:'raft_doorway',name:'Tường có cửa',kind:'asset_wall',model:'HS_Wall_Doorway.glb',assetFolder:'builds',structural:true},
