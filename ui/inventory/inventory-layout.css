@@ -338,3 +338,13 @@
  .inv-body{grid-template-columns:82px minmax(0,1fr)}
  .inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,auto)}
 }
+
+
+/* Replaceable PNG art map — visual assets only; all UI content stays dynamic. */
+.inv-gear{background:transparent url("./assets/character_frame.png") center/100% 100% no-repeat;border:0;box-shadow:none}
+.inv-equip-slot{background:transparent url("./assets/equipment_slot.png") center/100% 100% no-repeat;border:0;border-image:none}
+.inv-survival-strip{background:transparent url("./assets/survival_panel.png") center/100% 100% no-repeat;border:0;box-shadow:none}
+.inv-tooltip{background:transparent url("./assets/tooltip.png") center/100% 100% no-repeat;border:0;box-shadow:none}
+.inv-pagination{background:transparent url("./assets/pagination.png") center/100% 100% no-repeat}
+.inv-page-button{background:transparent url("./assets/pagination.png") center/100% 100% no-repeat;border:0;color:#ffe4a5}
+.inv-page-button:disabled{opacity:.35}
