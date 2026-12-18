@@ -2101,6 +2101,24 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
  }
  return {valid:true,cells};
 }
+function findAdjacentWallPlacement(targetX,targetZ,fp,model=buildGhost){
+ const wallIds=new Set(['raft_wall','raft_doorway']);
+ const rotation=model?.rotation?.y??buildRotation,candidates=[];let best=null,bestD=Infinity;
+ for(const placed of buildPlaced){
+  if(!wallIds.has(placed.userData.buildId))continue;
+  const placedRotation=placed.rotation.y??0;
+  if(Math.abs(Math.sin(rotation-placedRotation))>.01)continue;
+  const other=getBuildFootprint(placed,placedRotation);
+  const alongX=fp.w>=fp.d;
+  const gap=alongX?(fp.w+other.w)/2:(fp.d+other.d)/2;
+  for(const sign of [-1,1])candidates.push(alongX?{x:placed.position.x+sign*gap,z:placed.position.z}:{x:placed.position.x,z:placed.position.z+sign*gap});
+ }
+ for(const p of candidates){
+  if(!validateBuildPlacement(p.x,p.z,fp,buildSelection,model,rotation).valid)continue;
+  const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best={...p};bestD=d;}
+ }
+ return best;
+}
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
   // Apply rotation before measuring the preview or selecting its deck edge.
@@ -2110,7 +2128,8 @@ function updateBuildGhost(){
  const fp=getBuildFootprint(buildGhost,buildRotation);
  const upperFloor=buildSelection.id==='raft_floor_wood'?findUpperFloorPlacement(targetX,targetZ,buildGhost):null;
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
- const x=upperFloor?.x??(floorPlacement?floorPlacement.x:snapBuildAxis(targetX,fp.w)),z=upperFloor?.z??(floorPlacement?floorPlacement.z:snapBuildAxis(targetZ,fp.d));
+ const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
+ const x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w))),z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d)));
  const baseRect=getRaftDeckRects()[0];
  const supportY=buildSelection.kind==='floor'?null:getDeckSupportLocalY(x,z);
  buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)),z);
