@@ -41,7 +41,7 @@ function isFishingRod(){return selected==='assets/items/fishing_rod.glb'}
 function updateFishingAnchorMarker(){
  if(fishingAnchorMarker){fishingAnchorMarker.removeFromParent();fishingAnchorMarker=null;}
  if(!modelRoot||!isFishingRod()||!fishingAnchorVisible)return;
- const a=getCfg().lineAnchor||{x:0,y:0,z:0};
+ const a=(config.assets[selected]||{}).fishingLineAnchor||{x:0,y:0,z:0};
  fishingAnchorMarker=new THREE.Group();
  const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),new THREE.MeshBasicMaterial({color:0xffd45c,depthTest:false}));
  dot.renderOrder=999;fishingAnchorMarker.add(dot);
@@ -54,11 +54,11 @@ function updateFishingAnchorMarker(){
 function refreshFishingAnchorFields(){
  const section=document.querySelector('#fishingAnchorSection'),fields=document.querySelector('#fishingAnchorFields');
  section.hidden=!isFishingRod();if(!isFishingRod())return;
- const c=getCfg();c.lineAnchor??={x:0,y:0,z:0};fields.innerHTML='';
+ const assetConfig=config.assets[selected]||(config.assets[selected]={});assetConfig.fishingLineAnchor??={x:0,y:0,z:0};const c=assetConfig.fishingLineAnchor;fields.innerHTML='';
  for(const [k,t] of [['x','Điểm nối dây · X'],['y','Điểm nối dây · Y'],['z','Điểm nối dây · Z']]){
   const row=document.createElement('div');row.className='row';const l=document.createElement('label');l.textContent=t;
   const input=document.createElement('input');input.type='number';input.step='.005';input.value=c.lineAnchor[k]??0;
-  input.addEventListener('input',()=>{c.lineAnchor[k]=Number(input.value)||0;updateFishingAnchorMarker()});
+  input.addEventListener('input',()=>{c[k]=Number(input.value)||0;updateFishingAnchorMarker()});
   row.append(l,input);fields.append(row);
  }
  document.querySelector('#fishingAnchorToggle').textContent=fishingAnchorVisible?'Ẩn điểm đánh dấu':'Hiện điểm đánh dấu';
@@ -74,7 +74,7 @@ function renderList(){const q=document.querySelector('#search').value.toLowerCas
 for(const [name,id] of cats){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{filter=id;document.querySelectorAll('#filters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderList()};if(id==='all')b.classList.add('active');document.querySelector('#filters').append(b)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));loadModel(selected)});
 document.querySelector('#search').oninput=renderList;
-document.querySelector('#fishingAnchorCenter').onclick=()=>{getCfg().lineAnchor={x:0,y:0,z:0};refreshFishingAnchorFields()};document.querySelector('#fishingAnchorToggle').onclick=()=>{fishingAnchorVisible=!fishingAnchorVisible;refreshFishingAnchorFields()};document.querySelector('#collisionEnabled').onchange=updateCollision;document.querySelector('#showCharacter').onchange=e=>characterStage.visible=e.target.checked;document.querySelector('#charHeight').onchange=e=>{if(charRoot){charRoot.scale.setScalar((Number(e.target.value)||1.7)/characterBaseHeight);const b=new THREE.Box3().setFromObject(charRoot);charRoot.position.y=-b.min.y}};
+document.querySelector('#fishingAnchorCenter').onclick=()=>{(config.assets[selected]||(config.assets[selected]={})).fishingLineAnchor={x:0,y:0,z:0};refreshFishingAnchorFields()};document.querySelector('#fishingAnchorToggle').onclick=()=>{fishingAnchorVisible=!fishingAnchorVisible;refreshFishingAnchorFields()};document.querySelector('#collisionEnabled').onchange=updateCollision;document.querySelector('#showCharacter').onchange=e=>characterStage.visible=e.target.checked;document.querySelector('#charHeight').onchange=e=>{if(charRoot){charRoot.scale.setScalar((Number(e.target.value)||1.7)/characterBaseHeight);const b=new THREE.Box3().setFromObject(charRoot);charRoot.position.y=-b.min.y}};
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(config));document.querySelector('#status').textContent='Đã lưu '+Object.keys(config.assets).length+' cấu hình asset vào localStorage dùng chung với game.'}catch(e){document.querySelector('#status').textContent='Lưu thất bại: '+e.message}};
 document.querySelector('#reset').onclick=()=>{delete config.assets[selected];loadModel(selected);document.querySelector('#status').textContent='Đã reset cấu hình asset.'};
 document.querySelector('#export').onclick=()=>{const blob=new Blob([JSON.stringify(config,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='driftbound-asset-config.json';a.click();URL.revokeObjectURL(a.href)};
