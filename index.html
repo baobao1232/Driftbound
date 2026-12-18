@@ -943,30 +943,51 @@ function updateFishing(dt){
  fishingLine.geometry.setFromPoints([hand,mid,bobber.position]);
 }
 const raftFoam=[];
-const raftFoamGeo=new THREE.BoxGeometry(.30,.018,.052);
-for(let i=0;i<32;i++){
- const material=new THREE.MeshBasicMaterial({color:0xd9fbff,transparent:true,opacity:.5,depthWrite:false});
- const strip=new THREE.Mesh(raftFoamGeo,material);
- strip.renderOrder=3;scene.add(strip);raftFoam.push({mesh:strip,phase:i*2.399});
+const raftFoamGeo=new THREE.SphereGeometry(1,8,6);
+const raftFoamPoints=[];
+for(let i=0;i<64;i++){
+ const p=i/64*8,side=Math.floor(p),f=p-side;
+ let x=0,z=0;
+ if(side===0){x=-2.38+f*4.76;z=-1.88;}
+ else if(side===1){x=2.38;z=-1.88+f*3.76;}
+ else if(side===2){x=2.38-f*4.76;z=1.88;}
+ else{x=-2.38;z=1.88-f*3.76;}
+ const material=new THREE.MeshBasicMaterial({color:0xf4fdff,transparent:true,opacity:.82,depthWrite:false});
+ const puff=new THREE.Mesh(raftFoamGeo,material);
+ puff.renderOrder=8;scene.add(puff);
+ raftFoam.push({mesh:puff,phase:i*2.399,x,z});
 }
 function updateRaftContactFoam(dt=0){
- updateMarineBubbles(raftBubbleEntity,dt);
- const rx=raft.position.x,rz=raft.position.z;
+ raft.updateMatrixWorld(true);
  for(let i=0;i<raftFoam.length;i++){
-  const f=raftFoam[i],a=i/raftFoam.length*Math.PI*2+time*.10;
-  const wobble=Math.sin(time*1.8+f.phase)*.055;
-  const x=rx+Math.cos(a)*(1.52+wobble),z=rz+Math.sin(a)*(1.62+wobble);
-  f.mesh.position.set(x,waterHeightAt(x,z,time)+.025,z);
-  f.mesh.rotation.y=-a+Math.PI*.5;
-  f.mesh.material.opacity=.25+.42*(.5+.5*Math.sin(time*2.7+f.phase));
-  f.mesh.scale.set(.65+.55*(.5+.5*Math.sin(time*2.1+f.phase)),1,1);
+  const f=raftFoam[i],w=raft.localToWorld(new THREE.Vector3(f.x,0,f.z));
+  const pulse=.72+.28*(.5+.5*Math.sin(time*4.2+f.phase));
+  const drift=Math.sin(time*2.4+f.phase)*.055;
+  const x=w.x+Math.cos(f.phase)*drift,z=w.z+Math.sin(f.phase)*drift;
+  f.mesh.position.set(x,waterHeightAt(x,z,time)+.055,z);
+  f.mesh.scale.set(.11+.10*pulse,.025,.07+.055*pulse);
+  f.mesh.rotation.y=-f.phase;
+  f.mesh.material.opacity=.48+.42*(.5+.5*Math.sin(time*3.4+f.phase));
  }
 }
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
- if(!it.waterBubbles)it.waterBubbles=createMarineBubbles(it.g,5);
- updateMarineBubbles({bubbles:it.waterBubbles},dt);
  const surface=waterHeightAt(x,z,time);
+ if(!it.contactFoam){
+  it.contactFoam=[];
+  for(let i=0;i<10;i++){
+   const puff=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshBasicMaterial({color:0xf4fdff,transparent:true,opacity:.8,depthWrite:false}));
+   puff.renderOrder=8;scene.add(puff);it.contactFoam.push({mesh:puff,phase:i/10*Math.PI*2});
+  }
+ }
+ for(const f of it.contactFoam){
+  const a=f.phase+time*.65,r=.34+Math.sin(time*3+f.phase)*.045;
+  const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+  f.mesh.position.set(px,waterHeightAt(px,pz,time)+.045,pz);
+  const pulse=.7+.3*Math.sin(time*4+f.phase);
+  f.mesh.scale.set(.075+.045*pulse,.018,.055+.035*pulse);
+  f.mesh.material.opacity=.45+.4*pulse;
+ }
  // Soft contact ripple follows each floating pickup at the waterline.
  if(!it.waterContactRing){
   it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
@@ -1135,8 +1156,6 @@ for(const spec of marineSpecies){
   console.info('Marine species loaded:',spec.id,spec.count);
  },undefined,error=>console.warn('Marine model unavailable:',spec.file,error));
 }
-const raftBubbles=createMarineBubbles(raft,14);
-const raftBubbleEntity={bubbles:raftBubbles};
 function updateMarineEcosystem(dt){
  for(const e of marineEntities){
   const {root,spec}=e;if(e.mixer)e.mixer.update(dt);updateMarineBubbles(e,dt);
