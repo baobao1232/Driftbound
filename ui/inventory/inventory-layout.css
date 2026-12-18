@@ -42,3 +42,36 @@
 .inv-avatar-wrap{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#28525b 0%,#102f3b 72%,#09232e 100%)}
 .inv-avatar-wrap .inv-preview-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;pointer-events:none}
 .inv-avatar-caption{z-index:2;pointer-events:none}
+
+
+/* Inventory fit pass: give the 6x4 backpack grid and equipment panel enough room. */
+.inv-window{width:min(700px,96vw);height:min(560px,90vh)}
+.inv-body{grid-template-columns:176px minmax(0,1fr);gap:12px;padding:12px}
+.inv-gear{padding:8px;gap:8px}
+.inv-equipment{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.inv-equip-slot{box-sizing:border-box;width:100%;min-width:0;min-height:52px;padding:5px 3px;border-width:5px;gap:4px}
+.inv-equip-slot strong{font-size:8px;line-height:1.2;overflow-wrap:anywhere}
+.inv-equip-slot span{font-size:18px;line-height:1}
+.inv-equip-slot:last-child{grid-column:1/-1}
+.inv-grid{grid-template-columns:repeat(6,56px);grid-template-rows:repeat(4,56px);gap:6px;padding:8px}
+.inv-slot{width:56px;height:56px;box-sizing:border-box}
+@media(max-width:850px){
+ .inv-window{width:min(700px,97vw);height:min(560px,90vh)}
+ .inv-body{grid-template-columns:156px minmax(0,1fr);gap:8px;padding:8px}
+ .inv-gear{padding:6px;gap:6px}
+ .inv-equip-slot{min-height:48px}
+}
+@media(max-width:600px){
+ .inv-window{width:96vw;height:auto;max-height:90vh}
+ .inv-body{grid-template-columns:104px minmax(0,1fr);gap:5px;padding:5px}
+ .inv-gear{padding:3px;gap:4px}
+ .inv-gear-title{font-size:7px;letter-spacing:.4px}
+ .inv-avatar-wrap{min-height:82px}
+ .inv-equipment{grid-template-columns:1fr;gap:3px}
+ .inv-equip-slot,.inv-equip-slot:last-child{grid-column:auto;min-height:34px;padding:2px;border-width:4px;flex-direction:row;gap:4px}
+ .inv-equip-slot span{font-size:13px}
+ .inv-equip-slot strong{font-size:6px}
+ .inv-grid-wrap{overflow:auto}
+ .inv-grid{grid-template-columns:repeat(4,44px);grid-template-rows:none;grid-auto-rows:44px;gap:4px;padding:5px;overflow:auto}
+ .inv-slot{width:44px;height:44px;border-width:4px;padding:2px}
+}
