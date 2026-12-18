@@ -240,6 +240,14 @@ raftLoader.load('./assets/bego.glb',gltf=>{
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
 const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,80);inventoryPreviewCamera.layers.set(1);
+const inventoryPreviewRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+inventoryPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+inventoryPreviewRenderer.setClearColor(0x000000,0);
+inventoryPreviewRenderer.outputColorSpace=THREE.SRGBColorSpace;
+inventoryPreviewRenderer.domElement.className='inv-preview-canvas';
+inventoryPreviewRenderer.domElement.setAttribute('aria-label','Xem trước nhân vật');
+inventoryPreviewRenderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+
 function setInventoryPreviewLayer(root){root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)o.layers.enable(1);});}
 const heldFishVisual=new THREE.Group();block(heldFishVisual,0,0,0,.42,.20,.16,0xf0a64f);block(heldFishVisual,.25,0,0,.18,.30,.055,0xe98243);block(heldFishVisual,-.12,.055,.085,.045,.045,.018,0x172c35);block(heldFishVisual,-.12,.055,-.085,.045,.045,.018,0x172c35);block(heldFishVisual,.02,.105,.015,.18,.035,.035,0xffd58a);heldFishVisual.position.set(.62,1.08,.22);heldFishVisual.rotation.y=Math.PI/2;heldFishVisual.visible=false;player.add(heldFishVisual);
 function updateHeldFish(){const id=hotbarSlots[activeHotbarIndex],def=itemDef(id);heldFishVisual.visible=!!def&&def.fishSpecies&&inventoryCount(id)>0&&!inventoryOpen&&!climbingRaft;}const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);setInventoryPreviewLayer(fallbackCharacter);
@@ -1836,13 +1844,20 @@ function loop(){
  if(inventoryOpen){
   const preview=document.querySelector('.inv-avatar-wrap');
   if(preview){
-   const rect=preview.getBoundingClientRect(),canvasRect=renderer.domElement.getBoundingClientRect();
-   const x=rect.left-canvasRect.left,y=canvasRect.bottom-rect.bottom,w=rect.width,h=rect.height;
-   if(w>2&&h>2){
-    const p=playerWorldPosition();inventoryPreviewCamera.aspect=w/h;inventoryPreviewCamera.updateProjectionMatrix();
-    inventoryPreviewCamera.position.set(p.x+2.65,p.y+1.85,p.z+3.7);inventoryPreviewCamera.lookAt(p.x,p.y+.92,p.z);
-    renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.clearDepth();renderer.render(scene,inventoryPreviewCamera);renderer.setScissorTest(false);
-    renderer.setViewport(0,0,innerWidth,innerHeight);
+   if(inventoryPreviewRenderer.domElement.parentElement!==preview)preview.prepend(inventoryPreviewRenderer.domElement);
+   const w=Math.max(1,Math.floor(preview.clientWidth)),h=Math.max(1,Math.floor(preview.clientHeight));
+   inventoryPreviewRenderer.setSize(w,h,false);
+   inventoryPreviewCamera.aspect=w/h;inventoryPreviewCamera.updateProjectionMatrix();
+   player.updateWorldMatrix(true,true);
+   const bounds=new THREE.Box3().setFromObject(player);
+   if(!bounds.isEmpty()){
+    const center=bounds.getCenter(new THREE.Vector3());
+    const size=bounds.getSize(new THREE.Vector3());
+    const targetY=bounds.min.y+size.y*.53;
+    const distance=Math.max(2.4,size.y*1.65);
+    inventoryPreviewCamera.position.set(center.x+distance*.12,targetY+size.y*.10,center.z+distance);
+    inventoryPreviewCamera.lookAt(center.x,targetY,center.z);
+    inventoryPreviewRenderer.render(scene,inventoryPreviewCamera);
    }
   }
  }
