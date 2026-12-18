@@ -148,7 +148,7 @@ const seaMat=new THREE.ShaderMaterial({
  }
  void main(){
   vSeaPos=position.xy;float h;vec2 slope;oceanWave(position.xy,uTime,h,slope);vec3 p=position;float disturbance=0.0;
-  for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=position.xy-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float behind=max(-dot(delta,direction),0.0);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float wake=exp(-behind*.48)*exp(-side*side*1.45)*smoothstep(.025,.22,speed);disturbance+=wake*sin(behind*7.0-uTime*2.0)*.012;disturbance+=exp(-dot(delta,delta)*2.2)*.012;}
+  for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=position.xy-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float behind=max(-dot(delta,direction),0.0);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float wake=exp(-behind*.52)*exp(-side*side*1.8)*smoothstep(.012,.16,speed);disturbance+=wake*sin(behind*8.5-uTime*2.6)*.024;disturbance+=exp(-dot(delta,delta)*2.2)*.018;}
   p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
@@ -162,9 +162,26 @@ const seaMat=new THREE.ShaderMaterial({
   vec3 deep=vec3(.055,.43,.55),mid=vec3(.075,.62,.70),sunlit=vec3(.20,.84,.88);float depthTone=clamp(.48+.28*n1+.22*vHeight,0.0,1.0);
   vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.88+ndl*.22;
   float crest=smoothstep(.17,.30,vSlope)*smoothstep(-.02,.20,vHeight);float fineFoam=smoothstep(.78,.94,noise(vSeaPos*2.2+vec2(uTime*.12,-uTime*.08)))*crest;water=mix(water,vec3(.72,.91,.90),fineFoam*.42);
-  float lootWake=0.0;
-  for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=vSeaPos-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float along=dot(delta,direction);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float curve=.30+.54*exp(-max(along,0.0)*.72);float stream=exp(-abs(side-curve)*34.0)*exp(-max(along-1.0,0.0)*.65);float trailing=exp(-abs(side)*2.0)*exp(-max(-along,0.0)*.52);float wakeStrength=smoothstep(.025,.20,speed);lootWake=max(lootWake,(stream*.16+trailing*.055)*wakeStrength);}
-  water=mix(water,vec3(.66,.88,.87),clamp(lootWake,0.0,.20));
+  float lootWake=0.0,lootRipple=0.0;
+  for(int i=0;i<16;i++){
+   if(i>=uLootCount)break;
+   vec4 loot=uLoot[i];vec2 delta=vSeaPos-loot.xy;
+   float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);
+   float along=dot(delta,direction),side=abs(delta.x*(-direction.y)+delta.y*direction.x);
+   float wakeStrength=smoothstep(.012,.16,speed);
+   float wakeWidth=.22+.34*max(along,0.0);
+   float wakeCurve=.16+.34*exp(-max(along,0.0)*.42);
+   float leftWake=exp(-abs(side-wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
+   float rightWake=exp(-abs(side+wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
+   float turbulentTrail=exp(-side*side/(wakeWidth*wakeWidth+.025))*exp(-max(-along,0.0)*.8);
+   float radial=length(delta);
+   float ringRadius=.18+mod(uTime*.72,1.05);
+   float rings=exp(-abs(radial-ringRadius)*24.0)*exp(-radial*1.45);
+   lootWake=max(lootWake,(leftWake+rightWake)*.24*wakeStrength+turbulentTrail*.12*wakeStrength);
+   lootRipple=max(lootRipple,rings*.22*wakeStrength);
+  }
+  water=mix(water,vec3(.78,.96,.96),clamp(lootWake,0.0,.42));
+  water=mix(water,vec3(.70,.94,.96),clamp(lootRipple,0.0,.22));
   float raftDistance=length(vWorldPosition.xz-uRaft),shallow=1.0-smoothstep(uShallow,uShallow+3.2,raftDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
   water=mix(water,vec3(.10,.66,.68),shallow*.38);water+=vec3(.045,.11,.09)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),72.0);water+=vec3(.62,.83,.82)*spec*(.20+ndl*.55);water=mix(water,vec3(.27,.66,.70),fresnel*.22);
   float alpha=mix(.90,.86,shallow)+fineFoam*.012;gl_FragColor=vec4(water,clamp(alpha,.84,.92));
