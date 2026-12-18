@@ -964,34 +964,6 @@ function createSurfaceContactFoam(root,source,count=32,margin=.07){
  }
  return foam;
 }
-const surfaceContactRegistry=new Map();
-function updateAllSurfaceContacts(){
- const active=new Set();
- for(const root of scene.children){
-  if(!root||root===raft||root===player||root===sea||root===deepSea||root===camera||root.userData?.isSurfaceContactFoam||root.userData?.isBuildGhost)continue;
-  if(root.isLight||root.isCamera)continue;
-  root.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(root);
-  if(bounds.isEmpty())continue;
-  const cx=(bounds.min.x+bounds.max.x)*.5,cz=(bounds.min.z+bounds.max.z)*.5;
-  const waterY=waterHeightAt(cx,cz,time),height=bounds.max.y-bounds.min.y;
-  if(bounds.min.y>waterY+.24||bounds.max.y<waterY-.24||height>5)continue;
-  const footprint=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
-  if(footprint<.12||footprint>18)continue;
-  active.add(root);
-  let entry=surfaceContactRegistry.get(root);
-  if(!entry){
-   entry={foam:createSurfaceContactFoam(root,root,Math.max(20,Math.min(64,Math.ceil(footprint*5))),.07)};
-   surfaceContactRegistry.set(root,entry);
-  }
-  updateSurfaceContactFoam(entry.foam,root);
- }
- for(const [root,entry] of surfaceContactRegistry){
-  if(active.has(root))continue;
-  for(const f of entry.foam){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();}
-  surfaceContactRegistry.delete(root);
- }
-}
 function updateSurfaceContactFoam(foam,root,dt=0){
  if(!foam||!foam.length)return;
  root.updateMatrixWorld(true);
@@ -1098,7 +1070,7 @@ function updateRaftContactFoam(dt=0){
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
  const surface=waterHeightAt(x,z,time);
- // Sea contact foam is handled by the global surface-object pass.
+ if(!it.surfaceContactFoam)it.surfaceContactFoam=createSurfaceContactFoam(it.g,it.g,32,.07);
  // Soft contact ripple follows each floating pickup at the waterline.
  if(!it.waterContactRing){
   it.waterContactMaterial=new THREE.MeshBasicMaterial({color:0xc8f7ff,transparent:true,opacity:.24,depthWrite:false});
@@ -1598,7 +1570,7 @@ function updateShallowRadius(){
  seaMat.uniforms.uShallow.value=r;
 }
 function loop(){
- requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);updateAllSurfaceContacts();
+ requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
