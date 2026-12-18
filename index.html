@@ -1464,7 +1464,7 @@ function getRaftDeckRects(){
   if(!raftBaseDeckRectCache){
    const localRoot=new THREE.Group(),localModel=raftModel.clone(true);localRoot.add(localModel);localRoot.updateMatrixWorld(true);
    const box=new THREE.Box3().setFromObject(localRoot);
-   raftBaseDeckRectCache={minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y};
+   raftBaseDeckRectCache={minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,centerX:(box.min.x+box.max.x)/2,centerZ:(box.min.z+box.max.z)/2,sizeX:box.max.x-box.min.x,sizeZ:box.max.z-box.min.z,minY:box.min.y};
   }
   rects.push(raftBaseDeckRectCache);
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
@@ -1623,21 +1623,26 @@ function consumeOneInventoryItem(id){
 function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
+ const base=getRaftDeckRects()[0];
+ const originX=base?.centerX??0,originZ=base?.centerZ??0;
+ // Every floor tile is positioned on one lattice measured from the ORIGINAL raft center.
+ // Never derive a new row/column from a neighboring tile's center: that caused drift
+ // and uneven spacing as the raft expanded in different directions.
+ const seamInsetX=.82,seamInsetZ=.88;
+ const pitchX=(base?.sizeX??size.x)-seamInsetX;
+ const pitchZ=(base?.sizeZ??size.z)-seamInsetZ;
  const rects=getRaftDeckRects();
- const seamInsetX=.82; // Restore the tighter horizontal raft-floor join to remove the visible seam.
- const seamInsetZ=.88; // Keep the vertical/depth joins at their current tight fit.
- // Attach to the centerline of the actual neighboring deck piece, not a
- // global grid derived from the original raft. This keeps every later tile
- // in the same row/column even after the raft grows in several directions.
- const candidates=[];
+ const candidates=[],seen=new Set();
+ const addGridCandidate=(gx,gz)=>{
+  const x=originX+gx*pitchX,z=originZ+gz*pitchZ;
+  const key=gx+'|'+gz;if(seen.has(key))return;seen.add(key);
+  candidates.push({x,z});
+ };
  for(const r of rects){
   const centerX=(r.minX+r.maxX)/2,centerZ=(r.minZ+r.maxZ)/2;
-  candidates.push(
-   {x:r.minX-halfX+seamInsetX,z:centerZ},
-   {x:r.maxX+halfX-seamInsetX,z:centerZ},
-   {x:centerX,z:r.minZ-halfZ+seamInsetZ},
-   {x:centerX,z:r.maxZ+halfZ-seamInsetZ}
-  );
+  const gx=Math.round((centerX-originX)/pitchX),gz=Math.round((centerZ-originZ)/pitchZ);
+  addGridCandidate(gx-1,gz);addGridCandidate(gx+1,gz);
+  addGridCandidate(gx,gz-1);addGridCandidate(gx,gz+1);
  }
  let best=null,bestD=Infinity;
  for(const p of candidates){
@@ -1646,8 +1651,6 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
   if(d<bestD){best=p;bestD=d;}
  }
  if(best)return best;
- // Keep the preview attached to the nearest existing deck edge even when
- // another structure blocks the preferred candidate.
  for(const p of candidates){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
  return best||{x:targetX,z:targetZ};
 }
