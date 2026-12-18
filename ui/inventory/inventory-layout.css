@@ -150,3 +150,24 @@
  }
  .inv-slot{width:100%;height:auto;aspect-ratio:1 / 1}
 }
+
+
+/* Slightly smaller square inventory slots with more breathing room. */
+.inv-grid{
+ width:100%;
+ grid-template-columns:repeat(6,minmax(0,1fr));
+ column-gap:10px;
+ row-gap:10px;
+ padding:10px 14px;
+}
+.inv-slot{
+ width:calc(100% - 4px);
+ justify-self:center;
+ aspect-ratio:1 / 1;
+ padding:2px;
+}
+.inv-slot .inv-icon{width:72%;height:72%}
+@media(max-width:600px){
+ .inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:7px;row-gap:7px;padding:7px 9px}
+ .inv-slot{width:calc(100% - 3px);padding:2px}
+}
