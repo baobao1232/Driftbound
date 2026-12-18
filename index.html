@@ -674,14 +674,14 @@ function consumeFood(id){
 }
 
 function renderInventory(){
- const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';let occupied=0;
+ const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';const occupied=inventorySlots.filter(Boolean).length;
  const pageCount=Math.ceil(INVENTORY_SIZE/INVENTORY_PAGE_SIZE);inventoryPage=Math.max(0,Math.min(inventoryPage,pageCount-1));
  const pageStart=inventoryPage*INVENTORY_PAGE_SIZE,pageEnd=Math.min(INVENTORY_SIZE,pageStart+INVENTORY_PAGE_SIZE);
  for(let index=pageStart;index<pageEnd;index++){const stack=inventorySlots[index];
   const def=stack&&itemDef(stack.id),visible=!!def&&(inventoryFilter==='all'||def.category===inventoryFilter),b=document.createElement('button');
   b.type='button';b.className='inv-slot'+(visible?(selectedInventorySlot===index?' selected':'')+(stack.id===activeTool?' equipped':''):' empty');b.dataset.slotIndex=index;
   if(visible){
-   occupied++;b.dataset.itemId=stack.id;b.draggable=true;b.title=def.name+' × '+stack.count;
+   b.dataset.itemId=stack.id;b.draggable=true;b.title=def.name+' × '+stack.count;
    b.innerHTML=itemVisualMarkup(def,'inv-icon')+(def.category!=='tools'?'<span class="inv-count">'+stack.count+'</span>':'')+(stack.id===activeTool?'<span class="inv-equipped-mark">E</span>':'');
    b.addEventListener('click',e=>{selectedInventorySlot=index;selectedInventoryItem=stack.id;if(e.shiftKey){splitInventoryStack(index);return;}renderInventory();});
    b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-driftbound-slot',String(index));e.dataTransfer.setData('text/plain',stack.id);e.dataTransfer.effectAllowed='copyMove';b.classList.add('dragging')});
