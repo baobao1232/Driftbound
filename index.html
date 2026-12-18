@@ -878,7 +878,26 @@ function blockedAt(x,z){
   const buildId=object.userData.buildId;
   object.updateMatrixWorld(true);
   if(buildId==='raft_stairs'){
-   // The stair body is walkable; its height is handled by stairSurfaceYAtWorld().
+   // Keep the central tread lane walkable, but collide against the actual
+   // side meshes so the player cannot pass through the staircase cheeks.
+   const stairBounds=object.userData.stairLocalBounds||(object.userData.stairLocalBounds=objectLocalBounds(object));
+   const stairWidth=stairBounds.max.x-stairBounds.min.x,stairDepth=stairBounds.max.z-stairBounds.min.z;
+   const axis=stairDepth>=stairWidth?'z':'x',across=axis==='z'?'x':'z';
+   const acrossMin=across==='x'?stairBounds.min.x:stairBounds.min.z;
+   const acrossMax=across==='x'?stairBounds.max.x:stairBounds.max.z;
+   const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.22;
+   let sideBlocked=false;
+   object.traverse(mesh=>{
+    if(sideBlocked||!mesh.isMesh||!mesh.visible)return;
+    mesh.geometry.computeBoundingBox?.();if(!mesh.geometry.boundingBox)return;
+    const center=mesh.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
+    const meshLocal=object.worldToLocal(center.clone());
+    if(Math.abs(meshLocal[across]-acrossCenter)<=acrossHalf)return;
+    const box=new THREE.Box3().setFromObject(mesh);
+    if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
+    if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)sideBlocked=true;
+   });
+   if(sideBlocked)return true;
    continue;
   }
   if(buildId==='raft_doorway'){
@@ -1711,7 +1730,7 @@ function reserveBuildCells(model){
 // Camera occlusion for the upper deck: fade only elevated build meshes
 // that intersect the camera-to-player sight line. Physics/colliders stay intact.
 const buildOcclusionRaycaster=new THREE.Raycaster();
-const BUILD_OCCLUSION_FADE=.16;
+const BUILD_OCCLUSION_FADE=0;
 function prepareBuildOcclusionMaterials(root){
  root.traverse(mesh=>{
   if(!mesh.isMesh||mesh.userData.occlusionMaterialsReady)return;
@@ -1738,7 +1757,10 @@ function updateBuildOcclusion(dt){
    candidates.push(root);
   }
   const hits=buildOcclusionRaycaster.intersectObjects(candidates,true);
-  for(const hit of hits){let root=hit.object;while(root&&root.parent!==raftBuildRoot)root=root.parent;if(!root||!candidates.includes(root))continue;if(hit.object.isMesh)hit.object.userData.occlusionTarget=BUILD_OCCLUSION_FADE;}
+  // Fade every mesh in the obstructing structure to avoid opaque slivers.
+  const occludedRoots=new Set();
+  for(const hit of hits){let root=hit.object;while(root&&root.parent!==raftBuildRoot)root=root.parent;if(root&&candidates.includes(root))occludedRoots.add(root);}
+  for(const root of occludedRoots)root.traverse(mesh=>{if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)mesh.userData.occlusionTarget=BUILD_OCCLUSION_FADE;});
  }
  for(const root of buildPlaced)root.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
