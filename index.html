@@ -578,7 +578,9 @@ function cookFood(id){
  saveInventory();saveStationCook();renderCooking();renderHotbar();toggleInventory(false);toast('Đã bắt đầu nấu '+def.name+' · món ăn đang ở trên bếp!');
 }
 function canCraftRecipe(recipe){
- if(!recipe||!recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count))return {ok:false,reason:'Thiếu nguyên liệu'};
+ if(!recipe)return {ok:false,reason:'Công thức không hợp lệ'};
+ if(recipe.category!=='basic'&&!nearCraftingTable())return {ok:false,reason:'Cần đứng gần bàn chế tạo'};
+ if(!recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count))return {ok:false,reason:'Thiếu nguyên liệu'};
  const simulated=inventorySlots.map(x=>x?{id:x.id,count:x.count}:null);
  for(const ingredient of recipe.ingredients){
   let left=ingredient.count;
@@ -599,7 +601,10 @@ function canCraftRecipe(recipe){
 }
 function renderCrafting(){
  const list=document.querySelector('#craftRecipeList'),detail=document.querySelector('#craftDetail');if(!list||!detail)return;
- const visible=CRAFT_RECIPES.filter(r=>craftCategoryFilter==='all'||r.category===craftCategoryFilter);
+ const atCraftingTable=nearCraftingTable();
+ // Basic recipes are always available; every other recipe requires an actual nearby table.
+ const availableRecipes=CRAFT_RECIPES.filter(r=>r.category==='basic'||atCraftingTable);
+ const visible=availableRecipes.filter(r=>craftCategoryFilter==='all'||r.category===craftCategoryFilter);
  if(!visible.some(r=>r.id===selectedRecipeId)&&visible.length)selectedRecipeId=visible[0].id;
  list.innerHTML='';
  for(const r of visible){
@@ -608,7 +613,7 @@ function renderCrafting(){
   b.innerHTML='<span class="craft-recipe-glyph">'+(def?.glyph||'📦')+'</span><span><div class="craft-recipe-name">'+r.name+'</div><div class="craft-recipe-meta">'+(status.ok?'SẴN SÀNG CHẾ TẠO':status.reason.toUpperCase())+' · ×'+r.output+'</div></span>';
   b.addEventListener('click',()=>{selectedRecipeId=r.id;renderCrafting()});list.appendChild(b);
  }
- const count=document.querySelector('#craftRecipeCount');if(count)count.textContent=visible.length+' / '+CRAFT_RECIPES.length;
+ const count=document.querySelector('#craftRecipeCount');if(count)count.textContent=visible.length+' / '+availableRecipes.length;
  document.querySelectorAll('[data-craft-category]').forEach(b=>b.classList.toggle('active',b.dataset.craftCategory===craftCategoryFilter));
  const r=CRAFT_RECIPES.find(x=>x.id===selectedRecipeId&& (craftCategoryFilter==='all'||x.category===craftCategoryFilter)),def=r&&itemDef(r.id);
  if(!r||!def){detail.textContent='Không có công thức trong nhóm này.';return;}
