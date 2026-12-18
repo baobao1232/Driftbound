@@ -91,12 +91,13 @@ function applyUnderwaterTint(material){
  if(!material||!material.isMeshStandardMaterial||material.userData.underwaterTintApplied)return;
  material.userData.underwaterTintApplied=true;
  const previousCompile=material.onBeforeCompile;
+ const previousCacheKey=material.customProgramCacheKey;
  material.onBeforeCompile=shader=>{
   if(previousCompile)previousCompile(shader);
   shader.uniforms.uWaterTime=underwaterTintUniforms.uWaterTime;
   shader.uniforms.uWaterCenter=underwaterTintUniforms.uWaterCenter;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterWorldPosition;');
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWaterWorldPosition=worldPosition.xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vWaterWorldPosition;
 uniform float uWaterTime;
@@ -112,12 +113,11 @@ float waterSurfaceAt(vec2 p){
 }`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  float waterDepth=waterSurfaceAt(vWaterWorldPosition.xz-uWaterCenter)-vWaterWorldPosition.y;
- float submerged=smoothstep(-.035,.10,waterDepth);
- float depthShade=mix(.58,.34,clamp(waterDepth/2.8,0.0,1.0));
- vec3 underwaterTint=vec3(.43,.68,.72);
- diffuseColor.rgb*=mix(vec3(1.0),underwaterTint*depthShade,submerged);`);
+ float submerged=smoothstep(-.025,.025,waterDepth);
+ float depthShade=mix(.48,.26,clamp(waterDepth/2.8,0.0,1.0));
+ diffuseColor.rgb*=mix(1.0,depthShade,submerged);`);
  };
- material.customProgramCacheKey=()=> 'driftbound-underwater-tint-v1';
+ material.customProgramCacheKey=()=> (previousCacheKey?previousCacheKey():'')+'|driftbound-waterline-darken-v2';
  material.needsUpdate=true;
 }
 const mat=c=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});applyUnderwaterTint(m);return m;},geo=new THREE.BoxGeometry(1,1,1);
