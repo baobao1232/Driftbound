@@ -949,7 +949,8 @@ for(let i=0;i<32;i++){
  const strip=new THREE.Mesh(raftFoamGeo,material);
  strip.renderOrder=3;scene.add(strip);raftFoam.push({mesh:strip,phase:i*2.399});
 }
-function updateRaftContactFoam(){
+function updateRaftContactFoam(dt=0){
+ updateMarineBubbles(raftBubbleEntity,dt);
  const rx=raft.position.x,rz=raft.position.z;
  for(let i=0;i<raftFoam.length;i++){
   const f=raftFoam[i],a=i/raftFoam.length*Math.PI*2+time*.10;
@@ -963,6 +964,8 @@ function updateRaftContactFoam(){
 }
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z;
+ if(!it.waterBubbles)it.waterBubbles=createMarineBubbles(it.g,5);
+ updateMarineBubbles({bubbles:it.waterBubbles},dt);
  const surface=waterHeightAt(x,z,time);
  // Soft contact ripple follows each floating pickup at the waterline.
  if(!it.waterContactRing){
@@ -1132,6 +1135,8 @@ for(const spec of marineSpecies){
   console.info('Marine species loaded:',spec.id,spec.count);
  },undefined,error=>console.warn('Marine model unavailable:',spec.file,error));
 }
+const raftBubbles=createMarineBubbles(raft,14);
+const raftBubbleEntity={bubbles:raftBubbles};
 function updateMarineEcosystem(dt){
  for(const e of marineEntities){
   const {root,spec}=e;if(e.mixer)e.mixer.update(dt);updateMarineBubbles(e,dt);
@@ -1552,7 +1557,7 @@ function loop(){
  raft.rotation.x=THREE.MathUtils.clamp((hBack-hFront)/(halfZ*2)*.55,-.16,.16);
  raft.rotation.z=THREE.MathUtils.clamp(-(hRight-hLeft)/(halfX*2)*.55,-.16,.16);
  raft.rotation.y=Math.sin(time*.22)*.025;
- updateRaftContactFoam();
+ updateRaftContactFoam(dt);
  if(climbingRaft&&climbStartLocal&&climbEndLocal){
   climbElapsed=Math.min(climbDuration,climbElapsed+dt);
   const a=THREE.MathUtils.smoothstep(climbElapsed/climbDuration,0,1);
