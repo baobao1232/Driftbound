@@ -115,15 +115,15 @@ const seaMat=new THREE.ShaderMaterial({
  void main(){
   vec3 N=normalize(vWorldNormal),V=normalize(cameraPosition-vWorldPosition),L=normalize(vec3(-.38,.84,.39));float ndl=max(dot(N,L),0.0),fresnel=pow(1.0-max(dot(N,V),0.0),4.0);
   float n1=noise(vSeaPos*.19+vec2(uTime*.018,-uTime*.012)),n2=noise(vSeaPos*.72+vec2(-uTime*.035,uTime*.027));
-  vec3 deep=vec3(.008,.22,.34),mid=vec3(.012,.39,.52),sunlit=vec3(.055,.61,.68);float depthTone=clamp(.48+.28*n1+.22*vHeight,0.0,1.0);
-  vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.78+ndl*.30;
+  vec3 deep=vec3(.025,.32,.43),mid=vec3(.035,.49,.59),sunlit=vec3(.095,.70,.74);float depthTone=clamp(.48+.28*n1+.22*vHeight,0.0,1.0);
+  vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.88+ndl*.22;
   float crest=smoothstep(.17,.30,vSlope)*smoothstep(-.02,.20,vHeight);float fineFoam=smoothstep(.78,.94,noise(vSeaPos*2.2+vec2(uTime*.12,-uTime*.08)))*crest;water=mix(water,vec3(.72,.91,.90),fineFoam*.42);
   float lootWake=0.0;
   for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=vSeaPos-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float along=dot(delta,direction);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float curve=.30+.54*exp(-max(along,0.0)*.72);float stream=exp(-abs(side-curve)*34.0)*exp(-max(along-1.0,0.0)*.65);float trailing=exp(-abs(side)*2.0)*exp(-max(-along,0.0)*.52);float active=smoothstep(.025,.20,speed);lootWake=max(lootWake,(stream*.16+trailing*.055)*active);}
   water=mix(water,vec3(.66,.88,.87),clamp(lootWake,0.0,.20));
   float raftDistance=length(vWorldPosition.xz-uRaft),shallow=1.0-smoothstep(uShallow,uShallow+3.2,raftDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
-  water=mix(water,vec3(.055,.54,.59),shallow*.34);water+=vec3(.045,.11,.09)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),72.0);water+=vec3(.62,.83,.82)*spec*(.20+ndl*.55);water=mix(water,vec3(.27,.66,.70),fresnel*.22);
-  float alpha=mix(.96,.84,shallow)+fineFoam*.025;gl_FragColor=vec4(water,clamp(alpha,.82,.98));
+  water=mix(water,vec3(.10,.66,.68),shallow*.38);water+=vec3(.045,.11,.09)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),72.0);water+=vec3(.62,.83,.82)*spec*(.20+ndl*.55);water=mix(water,vec3(.27,.66,.70),fresnel*.22);
+  float alpha=mix(.992,.972,shallow)+fineFoam*.008;gl_FragColor=vec4(water,clamp(alpha,.965,.998));
    #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`,
@@ -134,7 +134,7 @@ const deepSeaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
  fragmentShader:`uniform float uTime;varying vec2 vUv;float caustic(vec2 p){float a=sin(p.x*2.1+p.y*1.4+uTime*.72);float b=sin(p.x*-1.3+p.y*2.4-uTime*.58);float c=sin((p.x+p.y)*1.7+uTime*.42);return pow(clamp(1.0-abs(a+b+c)/3.0,0.0,1.0),7.0);}
- void main(){vec2 p=vUv*vec2(72.0,72.0);float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;vec3 color=mix(vec3(.012,.25,.36),vec3(.045,.48,.56),clamp(light*.72,0.0,.38));gl_FragColor=vec4(color,1.0);}`,
+ void main(){vec2 p=vUv*vec2(72.0,72.0);float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;vec3 color=mix(vec3(.035,.36,.46),vec3(.085,.59,.64),clamp(light*.78,0.0,.48));gl_FragColor=vec4(color,1.0);}`,
  depthWrite:true
 });
 const deepSea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),deepSeaMat);deepSea.rotation.x=-Math.PI/2;deepSea.position.y=-3.0;scene.add(deepSea);
