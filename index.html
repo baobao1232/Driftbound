@@ -1325,13 +1325,18 @@ function getFloorWorldSize(model,rotation=model?.rotation?.y||0){
  const quarter=Math.round(rotation/(Math.PI/2));
  return Math.abs(quarter)%2?{x:size.z,z:size.x}:{x:size.x,z:size.z};
 }
+let raftBaseDeckRectCache=null;
 function getRaftDeckRects(){
  const rects=[];
  if(raftModel){
-  // Measure the original GLB in raft-local space, independent of wave tilt/world rotation.
-  const localRoot=new THREE.Group(),localModel=raftModel.clone(true);localRoot.add(localModel);localRoot.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(localRoot);
-  rects.push({minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y});
+  // The source raft's local bounds never change. Measure once instead of
+  // cloning the full GLB and building a Box3 every frame during movement.
+  if(!raftBaseDeckRectCache){
+   const localRoot=new THREE.Group(),localModel=raftModel.clone(true);localRoot.add(localModel);localRoot.updateMatrixWorld(true);
+   const box=new THREE.Box3().setFromObject(localRoot);
+   raftBaseDeckRectCache={minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,minY:box.min.y};
+  }
+  rects.push(raftBaseDeckRectCache);
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
  for(const o of buildPlaced){
   if(o.userData.buildId!=='raft_floor')continue;
@@ -1341,7 +1346,10 @@ function getRaftDeckRects(){
  return rects;
 }
 function isRaftDeckLocal(x,z){
- return getRaftDeckRects().some(r=>x>=r.minX-.04&&x<=r.maxX+.04&&z>=r.minZ-.04&&z<=r.maxZ+.04);
+ // A character has a footprint, not a mathematical point. Keep support for
+ // its center while its feet are still over the outer edge of a deck tile.
+ const supportMargin=.22;
+ return getRaftDeckRects().some(r=>x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin);
 }
 function nearestRaftDeckPoint(x,z){
  let best=null,bestD=Infinity;
@@ -1468,7 +1476,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInset=.60;
+ const seamInset=.68;
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
  // in the same row/column even after the raft grows in several directions.
