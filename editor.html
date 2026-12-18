@@ -19,7 +19,8 @@ const ASSETS=["assets/animals/land_buffalo.glb","assets/animals/land_chicken.glb
 const cats=[['Tất cả','all'],['Item','items'],['Building','builds'],['Station','raft_structures'],['Animal','animals'],['Bird','birds'],['Character','character'],['Fish','fish'],['Crop','crops'],['Tree','tree'],['Environment','environment'],['Other','other']];
 const category=p=>{const s=p.toLowerCase();if(s.includes('/items/'))return'items';if(s.includes('/builds/'))return'builds';if(s.includes('/raft_structures/'))return'raft_structures';if(s.includes('/animals/')||s.includes('/raptors/')||s.includes('/reptiles/'))return'animals';if(s.includes('/birds/'))return'birds';if(s.includes('character.glb'))return'character';if(s.includes('/fish/'))return'fish';if(s.includes('/crops/'))return'crops';if(s.includes('/tree/'))return'tree';if(s.includes('/flower/')||s.includes('/grass/'))return'environment';return'other'};
 const label=p=>p.split('/').pop().replace(/\.(glb|gltf)$/i,'').replace(/[_-]+/g,' ');
-let config={version:1,assets:{}};try{config=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"assets":{}}');if(!config.assets)config.assets={}}catch{}\nlet characterBaseHeight=1;
+let config={version:1,assets:{}};try{config=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"assets":{}}');if(!config.assets)config.assets={}}catch{}
+let characterBaseHeight=1;
 let selected=ASSETS[0],filter='all',mode='held',modelRoot=null,collisionHelper=null,charRoot=null,drag=null,theta=.6,phi=1.1,zoom=5,targetY=.8;
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.shadowMap.enabled=true;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.01,100);camera.position.set(3,2.5,4);
