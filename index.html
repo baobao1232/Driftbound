@@ -1712,6 +1712,17 @@ function updateBuildGhost(){
  if(!swimming)showBuildStatus((buildGhostValid?'✓ ':'✕ ')+buildSelection.name+' · '+fp.w+'×'+fp.d+' ô · '+(buildGhostValid?'Có thể đặt':result.reason));
  else showBuildStatus('✕ Không thể xây dựng khi đang bơi');
 }
+function continueBuildPlacement(def,source,itemId){
+ if(source==='inventory'&&(!itemId||inventoryCount(itemId)<1)){clearBuildGhost();return;}
+ buildSelection=def;buildPlacementSource=source;buildPlacementItemId=itemId;
+ buildModel(def,model=>{
+  if(buildSelection!==def||buildPlacementSource!==source||buildPlacementItemId!==itemId)return;
+  buildGhost=model;buildGhost.userData.isBuildGhost=true;
+  buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});
+  raftBuildRoot.add(buildGhost);
+  showBuildStatus('ĐANG ĐẶT: '+def.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT TIẾP · CHUỘT PHẢI HỦY');
+ });
+}
 function placeBuildGhost(){
  if(!buildGhost||!buildSelection)return;
  updateBuildGhost();if(!buildGhostValid){toast('Vị trí không hợp lệ: '+buildStatus.textContent.replace(/^[✓✕] /,''));return;}
@@ -1719,10 +1730,12 @@ function placeBuildGhost(){
  if(source==='inventory'&&(!itemId||inventoryCount(itemId)<1)){toast('Không còn vật phẩm trong túi');clearBuildGhost();return;}
  placed.userData.buildId=def.id;placed.userData.structureId=newEntityId('structure');placed.userData.ownerId=GAME_IDENTITY.player_id;placed.userData.raftId=GAME_IDENTITY.raft_id;placed.userData.isBuildGhost=false;
  placed.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material.forEach(m=>{m.transparent=false;m.opacity=1;m.depthWrite=true;if(m.color&&m.userData.buildOriginalColor!==undefined)m.color.setHex(m.userData.buildOriginalColor);});else{o.material.transparent=false;o.material.opacity=1;o.material.depthWrite=true;if(o.material.color&&o.material.userData.buildOriginalColor!==undefined)o.material.color.setHex(o.material.userData.buildOriginalColor);}}});
- buildGhost=null;buildSelection=null;registerPlacedBuild(placed,true);
+ buildGhost=null;registerPlacedBuild(placed,true);
  if(source==='inventory')consumeOneInventoryItem(itemId);
- buildPlacementSource='catalog';buildPlacementItemId=null;
- toast(def.kind==='floor'?'Đã mở rộng sàn bè':(source==='inventory'?'Đã đặt '+def.name:'Đã xây '+def.name));hideBuildStatus();
+ toast(def.kind==='floor'?'Đã mở rộng sàn bè':(source==='inventory'?'Đã đặt '+def.name:'Đã xây '+def.name));
+ // Keep the selected building active so the next left click places another one.
+ if(source==='inventory'&&inventoryCount(itemId)<1){clearBuildGhost();return;}
+ continueBuildPlacement(def,source,itemId);
 }
 function loadRaftBuild(){
  try{
