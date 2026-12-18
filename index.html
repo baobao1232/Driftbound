@@ -1017,29 +1017,37 @@ function buildRaftUnionFoam(){
    }
   }
  }
- const mat=new THREE.MeshBasicMaterial({color:0xf5fdff,transparent:true,opacity:.42,depthWrite:false});
+ // Build overlapping foam ribbons in short sections so the edge reads as
+ // rolling water, not one rigid white outline.
  for(const e of edges){
-  const len=e.hi-e.lo;
-  const geo=new THREE.BoxGeometry(e.axis==='x'?len+.025:.026,.012,e.axis==='x'?.026:len+.025);
-  const mesh=new THREE.Mesh(geo,mat.clone());mesh.renderOrder=8;scene.add(mesh);
-  raftFoam.push({mesh,e,phase:Math.random()*Math.PI*2});
+  const len=e.hi-e.lo,segments=Math.max(2,Math.ceil(len/.38));
+  for(let i=0;i<segments;i++){
+   const segLen=len/segments,mid=e.lo+(i+.5)*segLen;
+   const geo=new THREE.BoxGeometry(e.axis==='x'?segLen+.055:.19,.026,e.axis==='x'?.19:segLen+.055);
+   const mat=new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.52,depthWrite:false});
+   const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=8;scene.add(mesh);
+   raftFoam.push({mesh,e,mid,segLen,phase:Math.random()*Math.PI*2,seed:Math.random()*10});
+  }
  }
 }
 function updateRaftContactFoam(dt=0){
  if(!raftFoam.length)buildRaftUnionFoam();
  raft.updateMatrixWorld(true);
  for(const f of raftFoam){
-  const e=f.e,mid=(e.lo+e.hi)*.5;
-  const c=((time*.32+f.phase/6.2832)%1+1)%1;
-  const push=.04+c*.26;
-  const lx=e.axis==='x'?mid:e.fixed+e.nx*push;
-  const lz=e.axis==='x'?e.fixed+e.nz*push:mid;
+  const e=f.e,phase=time*1.65+f.phase;
+  const swell=.5+.5*Math.sin(phase);
+  const ripple=Math.sin(phase*1.7+f.seed)*.045;
+  const outward=.10+.16*swell+ripple;
+  const along=Math.sin(phase*.72+f.seed)*.035;
+  const lx=e.axis==='x'?f.mid+along:e.fixed+e.nx*outward;
+  const lz=e.axis==='x'?e.fixed+e.nz*outward:f.mid+along;
   const p=raft.localToWorld(new THREE.Vector3(lx,0,lz));
-  f.mesh.position.set(p.x,waterHeightAt(p.x,p.z,time)+.035,p.z);
+  const bob=.018*Math.sin(phase*1.35+f.seed);
+  f.mesh.position.set(p.x,waterHeightAt(p.x,p.z,time)+.035+bob,p.z);
   f.mesh.rotation.y=raft.rotation.y;
-  const thick=1+c*1.8;
-  if(e.axis==='x')f.mesh.scale.set(1,1,thick);else f.mesh.scale.set(thick,1,1);
-  f.mesh.material.opacity=.15+.6*Math.sin(Math.PI*c)*(1-c*.5);
+  const width=.72+.55*swell+.18*Math.sin(phase*2.1+f.seed);
+  if(e.axis==='x')f.mesh.scale.set(1,width,1);else f.mesh.scale.set(width,1,1);
+  f.mesh.material.opacity=.22+.42*swell;
  }
 }
 function updateFloatingItemPhysics(it,dt){
