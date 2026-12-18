@@ -1617,14 +1617,18 @@ function getRaftDeckRects(){
 }
 function getDeckSupportLocalY(x,z){
  const supportMargin=.42;let best=null;
- // Always keep the lower raft as a valid support, but never snap a survivor
- // upward to an upper floor merely because it is directly underneath it.
+ // The lower raft remains a support surface, but cannot pull a player up
+ // through the upper deck.
  for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
  if(raft&&buildPlaced.length&&player){
   raft.updateMatrixWorld(true);
   const playerLocal=raft.worldToLocal(playerWorldPosition());
-  const world=raft.localToWorld(new THREE.Vector3(x,0,z));
-  const raycaster=new THREE.Raycaster(new THREE.Vector3(world.x,world.y+12,world.z),new THREE.Vector3(0,-1,0),0,24);
+  // Cast along the raft's own up/down axis, not world vertical. This keeps
+  // upper-deck support stable while waves tilt and roll the raft.
+  const raftQ=raft.getWorldQuaternion(new THREE.Quaternion());
+  const down=new THREE.Vector3(0,-1,0).applyQuaternion(raftQ).normalize();
+  const origin=raft.localToWorld(new THREE.Vector3(x,playerLocal.y+12,z));
+  const raycaster=new THREE.Raycaster(origin,down,0,24);
   for(const floor of buildPlaced){
    if(!floor.visible||floor.userData.buildId!=='raft_floor_wood')continue;
    floor.updateMatrixWorld(true);
@@ -1632,9 +1636,6 @@ function getDeckSupportLocalY(x,z){
    for(const hit of hits){
     if(!hit.object.isMesh||!hit.object.visible)continue;
     const localHit=raft.worldToLocal(hit.point.clone());
-    // A floor is support only when it is at/below the player's feet and
-    // close enough to land on. This prevents level 1 walking from selecting
-    // the level 2 planks overhead as the active ground plane.
     const drop=playerLocal.y-localHit.y;
     if(drop>=-.18&&drop<=.65&&(best===null||localHit.y>best))best=localHit.y;
     break;
@@ -2075,20 +2076,22 @@ function loop(){
    const stairSupport=stairSurfaceYAtWorld(playerWorld.x,playerWorld.z);
    const stairLocalY=stairSupport===null?null:raft.worldToLocal(new THREE.Vector3(playerWorld.x,stairSupport,playerWorld.z)).y;
    const onDeck=deckY!==null;
+   const hasSupport=onDeck||stairLocalY!==null;
    const deckSupportY=Math.max(deckY??-Infinity,stairLocalY??-Infinity);
-   // Waves may move the water through the character visually, but a grounded
-   // survivor inside the deck footprint is still standing on solid raft.
-   deckSupportLostTime=onDeck?0:Math.min(.25,deckSupportLostTime+dt);
-   const unsupported=deckSupportLostTime>=.42;
-   const airborne=jumpVelocity!==0||player.position.y>deckSupportY+.035;
-   if(onDeck&&!airborne){
+   // Brief raycast misses during strong raft tilt must not turn into a fall.
+   // A real jump remains airborne; otherwise retain grounded state through
+   // the short support grace window.
+   deckSupportLostTime=hasSupport?0:Math.min(.6,deckSupportLostTime+dt);
+   const unsupported=deckSupportLostTime>=.45;
+   const airborne=jumpVelocity!==0||(hasSupport&&player.position.y>deckSupportY+.035);
+   if(hasSupport&&!airborne){
      if(player.parent!==raft)raft.attach(player);
      player.position.y=deckSupportY;
      jumpVelocity=0;
    }else if(airborne||unsupported){
      jumpVelocity-=11.5*dt;
      player.position.y+=jumpVelocity*dt;
-     if(onDeck&&player.position.y<=deckSupportY){
+     if(hasSupport&&player.position.y<=deckSupportY){
        player.position.y=deckSupportY;
        jumpVelocity=0;
      }
@@ -2097,7 +2100,7 @@ function loop(){
    const waterY=waterHeightAt(wp.x,wp.z,time);
    // Never enter swim state while the player's footprint is still supported
    // by any raft deck piece. Swimming starts only after leaving the deck.
-   if(!onDeck&&(unsupported||airborne)&&wp.y<=waterY+.08){
+   if(!hasSupport&&(unsupported||airborne)&&wp.y<=waterY+.08){
      const worldQ=player.getWorldQuaternion(new THREE.Quaternion());
      const worldForward=new THREE.Vector3(0,0,1).applyQuaternion(worldQ);
      const uprightYaw=Math.atan2(worldForward.x,worldForward.z);
