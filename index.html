@@ -82,7 +82,7 @@ function loadOrCreateIdentity(){
 }
 const GAME_IDENTITY=loadOrCreateIdentity();
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x08718a);scene.fog=new THREE.Fog(0x08718a,30,85);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x22b0c9);scene.fog=new THREE.Fog(0x22b0c9,35,110);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,150);camera.position.set(0,19,22);
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
@@ -90,7 +90,7 @@ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:tr
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0}},
+ uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uShallow:{value:2.6}},
  vertexShader:`
  uniform float uTime;
  varying vec2 vSeaPos;
@@ -115,6 +115,8 @@ const seaMat=new THREE.ShaderMaterial({
  }`,
  fragmentShader:`
  uniform float uTime;
+ uniform vec2 uRaft;
+ uniform float uShallow;
  varying vec2 vSeaPos;
  varying float vHeight;
  varying vec3 vWorldPosition;
@@ -127,61 +129,40 @@ const seaMat=new THREE.ShaderMaterial({
  void main(){
    vec2 p=vSeaPos;
    float t=uTime;
-   float swell=sin(dot(p,vec2(.11,.045))+t*.48)
-              +.7*sin(dot(p,vec2(-.075,.15))-t*.36);
-   vec2 d1=vec2(.11,.045),d2=vec2(-.075,.15);
-   float slope=cos(dot(p,d1)+t*.48)*.105*d1.x
-              +cos(dot(p,d2)-t*.36)*.075*d2.x;
+   float swell=sin(dot(p,vec2(.11,.045))+t*.48)+.7*sin(dot(p,vec2(-.075,.15))-t*.36);
    float crossWave=sin(dot(p,vec2(.31,.23))+t*.82);
-   float detail=sin(dot(p,vec2(.72,.43))+t*1.25)*.5
-               +sin(dot(p,vec2(-.54,.81))-t*1.08)*.5;
-   float n=noise(p*.42+vec2(t*.035,-t*.022));
-   vec3 deep=vec3(.035,.39,.59);
-   vec3 blue=vec3(.035,.66,.88);
-   vec3 cyan=vec3(.20,.82,.96);
-   vec3 water=mix(deep,blue,clamp(.60+.22*swell+.14*n,0.0,1.0));
-   water=mix(water,cyan,clamp(.10+.10*crossWave+.05*n,0.0,.24));
-   // Do not use the repeating sine detail to brighten the water:
-   // it creates the small white dots arranged in moving rows.
-   // Keep only the broad, irregular foam patches.
-   float foamPatch=noise(p*.34+vec2(t*.025,-t*.018));
-   float foamBreak=noise(p*1.15+vec2(t*.10,-t*.07));
-   float foam=smoothstep(.66,.82,foamPatch)
-             *(1.0-smoothstep(.42,.66,foamBreak));
-   water=mix(water,vec3(.78,.96,1.0),foam);
-   // Broken diagonal surface reflections, matching the long streaks on the reference sea.
-   // The bands drift slowly and are interrupted into irregular dashes by animated noise.
-   vec2 streakDir=normalize(vec2(.78,-.62));
-   vec2 streakSide=vec2(-streakDir.y,streakDir.x);
-   float streakAlong=dot(p,streakDir);
-   float streakAcross=dot(p,streakSide);
-   float streakBands=pow(max(0.0,sin(streakAcross*2.15+t*.22)),15.0);
-   float fineBands=pow(max(0.0,sin(streakAcross*3.85+t*.31+1.1)),22.0)*.24;
-   float streakMask=smoothstep(.28,.62,noise(vec2(streakAlong*.34,streakAcross*.52)+vec2(-t*.035,t*.018)));
-   float waterStreaks=clamp((streakBands+fineBands)*streakMask,0.0,1.0);
-   water=mix(water,vec3(.58,.88,.96),waterStreaks*.40);
-   // White/cyan reflection ribbons ride the moving wave crests.
-   // Their phase follows the same swell directions as the vertex waves.
-   float longCrest=smoothstep(.72,1.18,swell);
-   float crossCrest=smoothstep(.76,.98,crossWave);
-   float brokenByFoam=1.0-smoothstep(.48,.78,foamBreak);
-   float crestTexture=mix(.62,1.0,noise(p*.78+vec2(t*.045,-t*.032)));
-   float crestLight=clamp((longCrest*.78+crossCrest*.22)*brokenByFoam*crestTexture,0.0,1.0);
-   float glints=crestLight*.22;
-   water=mix(water,vec3(.66,.96,1.0),crestLight*.34);
-   water+=vec3(.12,.19,.22)*crestLight*.12;
+   vec3 deep =vec3(.010,.32,.52);
+   vec3 mid  =vec3(.030,.50,.70);
+   vec3 light=vec3(.120,.75,.85);
+   float n =noise(p*.28+vec2(t*.030,-t*.020));
+   float n2=noise(p*.85+vec2(-t*.050,t*.040));
+   vec3 water=mix(deep,mid,clamp(.55+.20*swell+.25*n,0.0,1.0));
+   water=mix(water,light,smoothstep(.50,.90,n)*.35+smoothstep(.2,1.0,swell)*.10);
+   float d=length(vWorldPosition.xz-uRaft);
+   float shallow=1.0-smoothstep(uShallow*.6,uShallow+3.5,d);
+   float caustic=pow(max(0.0,sin(p.x*2.3+p.y*1.7+t*.9)*sin(p.x*-1.6+p.y*2.4-t*.7)),3.0);
+   water=mix(water,vec3(.25,.88,.85),shallow*.70);
+   water+=vec3(.10,.16,.12)*caustic*shallow*.5;
+   vec2 dir=normalize(vec2(.78,-.62)),side=vec2(-dir.y,dir.x);
+   vec2 q=vec2(dot(p,dir),dot(p,side));
+   float dash=noise(vec2(q.x*.75-t*.10,q.y*3.0));
+   float crest=smoothstep(.15,1.0,swell*.6+crossWave*.4);
+   float foam=smoothstep(.78,.88,dash)*crest;
+   foam*=1.0-smoothstep(.55,.85,n2)*.4;
+   water=mix(water,vec3(.92,1.0,1.0),clamp(foam,0.0,1.0)*.85);
+   float sp=smoothstep(.94,.99,noise(p*3.3+vec2(t*.45,t*.22)));
+   water+=vec3(.5,.55,.5)*sp*smoothstep(-.2,.8,swell)*.55;
    vec3 viewDir=normalize(cameraPosition-vWorldPosition);
-   float facing=max(dot(viewDir,vec3(0.0,1.0,0.0)),0.0);
-   float fresnel=pow(1.0-facing,3.0);
-   float alpha=.27+fresnel*.34+foam*.16+glints*.12;
-   water=mix(water,vec3(.12,.58,.72),fresnel*.22);
-   gl_FragColor=vec4(water,clamp(alpha,.22,.78));
+   float fresnel=pow(1.0-max(dot(viewDir,vec3(0.,1.,0.)),0.0),3.0);
+   water=mix(water,vec3(.30,.80,.90),fresnel*.18);
+   float alpha=mix(.92,.74,shallow)+foam*.08;
+   gl_FragColor=vec4(water,clamp(alpha,.70,.98));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
  }`,
  side:THREE.DoubleSide,
-  transparent:true,
-  depthWrite:false
+ transparent:true,
+ depthWrite:false
 });
 const sea=new THREE.Mesh(seaGeo,seaMat);
 sea.rotation.x=-Math.PI/2;
@@ -203,8 +184,8 @@ const deepSeaMat=new THREE.ShaderMaterial({
  void main(){
    vec2 p=vUv*vec2(72.0,72.0);
    float light=caustic(p)+caustic(p*1.37+vec2(8.2,-4.7))*.42;
-   vec3 base=vec3(.018,.16,.23);
-   vec3 lit=vec3(.055,.43,.52);
+   vec3 base=vec3(.06,.42,.56);
+   vec3 lit=vec3(.16,.68,.78);
    vec3 color=mix(base,lit,clamp(light*.78,0.0,.42));
    gl_FragColor=vec4(color,1.0);
  }`,
@@ -1049,13 +1030,16 @@ function updateRaftContactFoam(dt=0){
  raft.updateMatrixWorld(true);
  for(const f of raftFoam){
   const e=f.e,mid=(e.lo+e.hi)*.5;
-  const lx=e.axis==='x'?mid:e.fixed+e.nx*.045;
-  const lz=e.axis==='x'?e.fixed+e.nz*.045:mid;
+  const c=((time*.32+f.phase/6.2832)%1+1)%1;
+  const push=.04+c*.26;
+  const lx=e.axis==='x'?mid:e.fixed+e.nx*push;
+  const lz=e.axis==='x'?e.fixed+e.nz*push:mid;
   const p=raft.localToWorld(new THREE.Vector3(lx,0,lz));
   f.mesh.position.set(p.x,waterHeightAt(p.x,p.z,time)+.035,p.z);
   f.mesh.rotation.y=raft.rotation.y;
-  const pulse=.5+.5*Math.sin(time*2.2+f.phase);
-  f.mesh.material.opacity=.28+.18*pulse;
+  const thick=1+c*1.8;
+  if(e.axis==='x')f.mesh.scale.set(1,1,thick);else f.mesh.scale.set(thick,1,1);
+  f.mesh.material.opacity=.15+.6*Math.sin(Math.PI*c)*(1-c*.5);
  }
 }
 function updateFloatingItemPhysics(it,dt){
@@ -1407,6 +1391,7 @@ function registerPlacedBuild(model,save=true){
   reserveBuildCells(model);
   if(!solidObjects.includes(model))solidObjects.push(model);
  }
+ updateShallowRadius();
  buildPlaced.push(model);
  if(save)saveRaftBuild();
 }
@@ -1545,6 +1530,7 @@ function loadRaftBuild(){
      const fp=getBuildFootprint(model,model.rotation.y);
      model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
      for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
+     updateShallowRadius();
     }else reserveBuildCells(model);
     if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
     buildPlaced.push(model);
@@ -1553,6 +1539,11 @@ function loadRaftBuild(){
  }catch(e){console.warn('Build restore failed',e);toast('Dữ liệu xây dựng bị lỗi — không thể khôi phục một phần công trình');}
 }
 loadRaftBuild();
+function updateShallowRadius(){
+ let r=2.2;
+ for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);r=Math.max(r,Math.hypot(x,z)+1.4);}
+ seaMat.uniforms.uShallow.value=r;
+}
 function loop(){
  requestAnimationFrame(loop);updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
@@ -1611,6 +1602,7 @@ function loop(){
  if(raftMixer)raftMixer.update(dt);
  // Animate the ocean surface.
  seaMat.uniforms.uTime.value=time;
+ seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);
  deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
  updateFishing(dt);
