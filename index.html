@@ -1630,9 +1630,10 @@ function loop(){
  const hC=waterHeightAt(raftX,raftZ,time);
  const hFL=waterHeightAt(raftX-halfX,raftZ-halfZ,time),hFC=waterHeightAt(raftX,raftZ-halfZ,time),hFR=waterHeightAt(raftX+halfX,raftZ-halfZ,time);
  const hBL=waterHeightAt(raftX-halfX,raftZ+halfZ,time),hBC=waterHeightAt(raftX,raftZ+halfZ,time),hBR=waterHeightAt(raftX+halfX,raftZ+halfZ,time);
- const hL=(hFL+waterHeightAt(raftX-halfX,raftZ,time)+hBL)/3,hR=(hFR+waterHeightAt(raftX+halfX,raftZ,time)+hBR)/3;
+ const hLM=waterHeightAt(raftX-halfX,raftZ,time),hRM=waterHeightAt(raftX+halfX,raftZ,time);
+ const hL=(hFL+hLM+hBL)/3,hR=(hFR+hRM+hBR)/3;
  const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
- const hAverage=(hC+hFL+hFC+hFR+hL+hR+hBL+hBC+hBR)/9;
+ const hAverage=(hC+hFL+hFC+hFR+hLM+hRM+hBL+hBC+hBR)/9;
  raft.position.y=hAverage+.14;
  const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.88,-.28,.28);
  const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.88,-.28,.28);
