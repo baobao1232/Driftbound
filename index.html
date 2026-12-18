@@ -1011,9 +1011,9 @@ function buildRaftUnionFoam(){
    for(let ci=0;ci<cuts.length-1;ci++){
     const lo=cuts[ci],hi=cuts[ci+1],mid=(lo+hi)*.5;
     const mx=side.axis==='x'?mid:side.fixed,mz=side.axis==='x'?side.fixed:mid;
-    const covered=rects.some((o,oi)=>oi!==ri&&mx>o.minX-.025&&mx<o.maxX+.025&&mz>o.minZ-.025&&mz<o.maxZ+.025);
+    const covered=rects.some((o,oi)=>oi!==ri&&mx>o.minX-.035&&mx<o.maxX+.035&&mz>o.minZ-.035&&mz<o.maxZ+.035);
     if(covered||hi-lo<.08)continue;
-    edges.push({axis:side.axis,fixed:side.fixed,lo:lo-.16,hi:hi+.16,nx:side.nx,nz:side.nz});
+    edges.push({axis:side.axis,fixed:side.fixed,lo,hi,nx:side.nx,nz:side.nz});
    }
   }
  }
@@ -1044,7 +1044,8 @@ function updateRaftContactFoam(dt=0){
    const swell=.5+.5*Math.sin(wave);
    const curl=Math.sin(wave*1.65+seed)*.045+Math.sin(wave*.57-seed)*.035;
    const drift=Math.sin(wave*.72+seed)*.055;
-   const width=.24+.16*swell+.045*Math.sin(wave*1.9+seed);
+   const thicknessWave=.5+.5*Math.sin(wave*.83+seed*1.7)*Math.sin(wave*1.31-seed*.6);
+   const width=.105+.105*thicknessWave+.018*Math.sin(wave*2.4+seed);
    const edgeShift=drift;
    const inner=e.axis==='x'
     ?new THREE.Vector3(along+edgeShift,0,e.fixed)
