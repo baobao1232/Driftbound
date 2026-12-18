@@ -1868,7 +1868,7 @@ function updateHeldBuildItem(){
  if(heldBuildItemId===id&&heldBuildVisual)return;
  if(heldBuildVisual)player.remove(heldBuildVisual);heldBuildVisual=null;heldBuildItemId=id;
  const def=BUILD_DEFS.find(x=>x.id===item.placeableBuild);if(!def)return;
- buildModel(def,model=>{if(heldBuildItemId!==id)return;heldBuildVisual=new THREE.Group();model.scale.setScalar(.22);heldBuildVisual.add(model);heldBuildVisual.position.set(.43,1.03,.22);heldBuildVisual.rotation.set(.15,-.35,.1);player.add(heldBuildVisual);});
+ buildModel(def,model=>{if(heldBuildItemId!==id)return;heldBuildVisual=new THREE.Group();const cfg=itemEditorConfig(id,'held');model.scale.setScalar(.22*cfg.scale);heldBuildVisual.add(model);heldBuildVisual.position.set(cfg.x,cfg.y,cfg.z);heldBuildVisual.rotation.set(.15,cfg.rot-.35,.1);player.add(heldBuildVisual);});
 }
 function consumeOneInventoryItem(id){
  for(let i=0;i<inventorySlots.length;i++){const stack=inventorySlots[i];if(stack&&stack.id===id&&stack.count>0){stack.count--;if(stack.count<=0){inventorySlots[i]=null;for(let h=0;h<hotbarSlots.length;h++)if(hotbarSlots[h]===id)hotbarSlots[h]=null;}syncInventoryTotals();saveInventory();renderInventory();renderHotbar();updateHeldBuildItem();return true;}}
