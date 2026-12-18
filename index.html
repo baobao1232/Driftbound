@@ -231,7 +231,7 @@ const raftModelReady=new Promise(resolve=>{resolveRaftModelReady=resolve;});
 const cookingStation=new THREE.Group();cookingStation.position.set(1.05,.34,.15);raft.add(cookingStation);
 let cookingStationLoaded=false,cookingDishVisual=null,cookingDishSprite=null,cookingDishParent=cookingStation;
 const stationLoader=new GLTFLoader();
-stationLoader.load('./assets/raft_structures/station_cooking_station.glb',g=>{const model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.scale.setScalar(.72);cookingStation.add(model);cookingStationLoaded=true;},undefined,e=>console.warn('Cooking station model unavailable',e));
+stationLoader.load('./assets/raft_structures/HS_Campfire_Cooking.glb',g=>{const model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.scale.setScalar(.72);cookingStation.add(model);cookingStationLoaded=true;},undefined,e=>console.warn('Campfire model unavailable',e));
 function setCookingDishVisual(itemId){
  if(cookingDishVisual){cookingDishParent.remove(cookingDishVisual);cookingDishVisual=null;}
  if(cookingDishSprite){cookingDishParent.remove(cookingDishSprite);cookingDishSprite.material.map?.dispose();cookingDishSprite.material.dispose();cookingDishSprite=null;}
@@ -1738,6 +1738,22 @@ function loadRaftBuild(){
     }else reserveBuildCells(model);
     if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
     buildPlaced.push(model);
+   });
+  }
+  // Every raft starts with one crafting table. Keep an existing saved table,
+  // and do not add a duplicate when restoring a previously built raft.
+  const hasCraftingTable=rows.some(row=>(row.type_id||row.id)==='crafting_table');
+  if(!hasCraftingTable){
+   const def=BUILD_DEFS.find(d=>d.id==='crafting_table');
+   if(def)buildModel(def,model=>{
+    model.position.set(-1,.325,0);
+    model.userData.buildId=def.id;
+    model.userData.structureId=newEntityId('structure');
+    model.userData.ownerId=GAME_IDENTITY.player_id;
+    model.userData.raftId=GAME_IDENTITY.raft_id;
+    model.userData.isBuildGhost=false;
+    raftBuildRoot.add(model);
+    registerPlacedBuild(model,true);
    });
   }
  }catch(e){console.warn('Build restore failed',e);toast('Dữ liệu xây dựng bị lỗi — không thể khôi phục một phần công trình');}
