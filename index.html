@@ -239,7 +239,7 @@ raftLoader.load('./assets/bego.glb',gltf=>{
 // The survivor walks in deck-local space on the imported Bego raft.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
-const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,80);inventoryPreviewCamera.layers.set(1);player.add(inventoryPreviewCamera);
+const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,180);inventoryPreviewCamera.layers.set(1);inventoryPreviewCamera.layers.enable(0);player.add(inventoryPreviewCamera);
 const inventoryPreviewRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
 inventoryPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 inventoryPreviewRenderer.setClearColor(0x000000,0);
@@ -1860,7 +1860,7 @@ function loop(){
     const localCenter=player.worldToLocal(worldCenter.clone());
     const localSize=worldSize;
     const targetLocal=new THREE.Vector3(localCenter.x,localCenter.y,localCenter.z);
-    const distance=Math.max(2.4,localSize.y*1.65);
+    const distance=Math.max(3.2,localSize.y*2.15);
     inventoryPreviewCamera.position.set(localCenter.x+distance*.12,localCenter.y+localSize.y*.10,localCenter.z+distance);
     player.updateWorldMatrix(true,true);
     inventoryPreviewCamera.lookAt(player.localToWorld(targetLocal));
