@@ -1476,7 +1476,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
  const rotation=model?.rotation?.y??buildRotation;
  const size=getFloorWorldSize(model,rotation),halfX=size.x/2,halfZ=size.z/2;
  const rects=getRaftDeckRects();
- const seamInsetX=.75; // Pull horizontal joins back slightly from the previous 0.82 setting.
+ const seamInsetX=.65; // Pull horizontal joins back slightly from the previous 0.82 setting.
  const seamInsetZ=.88; // Keep the vertical/depth joins at their current tight fit.
  // Attach to the centerline of the actual neighboring deck piece, not a
  // global grid derived from the original raft. This keeps every later tile
