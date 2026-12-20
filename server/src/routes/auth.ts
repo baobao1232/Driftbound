@@ -16,6 +16,7 @@ const audience = "driftbound-client";
 const refreshCookieName = "driftbound_refresh";
 const refreshCookiePath = "/api/auth";
 const refreshTtlMs = config.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000;
+const dummyPasswordHash = argon2.hash("driftbound-invalid-login-sentinel", { type: argon2.argon2id });
 
 interface AccountRow extends RowDataPacket {
   account_id: string;
@@ -196,9 +197,8 @@ router.post("/login", authLimiter, async (request, response) => {
     [identifier, identifier]
   );
   const account = rows[0];
-  const validPassword = account
-    ? await argon2.verify(account.password_hash, parsed.data.password).catch(() => false)
-    : await argon2.verify("$argon2id$v=19$m=65536,t=3,p=4$MDEyMzQ1Njc4OWFiY2RlZg$invalid", parsed.data.password).catch(() => false);
+  const passwordHashToVerify = account?.password_hash ?? await dummyPasswordHash;
+  const validPassword = await argon2.verify(passwordHashToVerify, parsed.data.password).catch(() => false);
 
   if (!account || !validPassword || account.status !== "active") {
     response.status(401).json({ error: "invalid_credentials", message: "Thông tin đăng nhập không chính xác." });
