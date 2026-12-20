@@ -844,7 +844,7 @@ function attachLureToRod(fromIndex){
  return true;
 }
 function renderInventory(){
- renderFishingLureSlot();const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';const occupied=inventorySlots.filter(Boolean).length;
+ const grid=document.querySelector('#inventoryGrid');if(!grid)return;grid.innerHTML='';const occupied=inventorySlots.filter(Boolean).length;
  const pageCount=Math.ceil(INVENTORY_SIZE/INVENTORY_PAGE_SIZE);inventoryPage=Math.max(0,Math.min(inventoryPage,pageCount-1));
  const pageStart=inventoryPage*INVENTORY_PAGE_SIZE,pageEnd=Math.min(INVENTORY_SIZE,pageStart+INVENTORY_PAGE_SIZE);
 
