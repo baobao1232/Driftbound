@@ -248,7 +248,7 @@ router.post("/refresh", async (request, response) => {
       [hashRefreshToken(oldToken)]
     );
     const session = rows[0];
-    if (!session || session.revoked_at || new Date(session.expires_at).getTime() <= Date.now() || session.status !== "active") {
+    if (!session || session.revoked_at || session.expires_at.getTime() <= Date.now() || session.status !== "active") {
       await connection.rollback();
       clearRefreshCookie(response);
       response.status(401).json({ error: "invalid_refresh_token" });
