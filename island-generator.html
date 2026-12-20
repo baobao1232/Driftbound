@@ -19,7 +19,7 @@
 <div class="actions"><button id="generate" class="primary wide">GENERATE ISLAND</button></div>
 <div class="actions"><button id="randomSeed">Random Seed</button><button id="clear">Clear</button></div>
 <div class="section"><h3>TERRAIN PAINT</h3><div class="muted">Chọn loại terrain rồi nhấp vào ô đảo để thay bề mặt. Nhấp chuột phải để hạ/xóa ô.</div><div class="palette" id="terrainPalette"></div></div>
-<div class="section"><h3>BIOME & VEGETATION</h3><div class="muted">Dùng trực tiếp model GLB trong assets/tree, assets/grass, assets/flower và assets/terrians.</div><label><input id="tufts" type="checkbox" checked> Cỏ terrain / bụi cỏ</label><br><label><input id="shrubs" type="checkbox" checked> Bụi cây</label><br><label><input id="rocks" type="checkbox" checked> Đá / sỏi</label><br><label><input id="driftwood" type="checkbox" checked> Gỗ trôi bờ biển</label><br><label><input id="trees" type="checkbox" checked> Cây lớn (15 loại)</label><br><label><input id="grassModels" type="checkbox" checked> Cỏ tự nhiên (9 loại)</label><br><label><input id="flowers" type="checkbox" checked> Hoa dại (7 loại)</label></div>
+<div class="section"><h3>BIOME & VEGETATION</h3><div class="muted">Tự chia vùng theo độ cao, bờ biển và seed. Cây sẽ mọc theo cụm đặc trưng của từng biome.</div><div class="muted" style="line-height:1.9">🏝 Bãi biển · 🌴 Rừng nhiệt đới · 🌿 Đầm lầy · ⛰ Vùng cao</div><label><input id="tufts" type="checkbox" checked> Cỏ terrain / bụi cỏ</label><br><label><input id="shrubs" type="checkbox" checked> Bụi cây</label><br><label><input id="rocks" type="checkbox" checked> Đá / sỏi</label><br><label><input id="driftwood" type="checkbox" checked> Gỗ trôi bờ biển</label><br><label><input id="trees" type="checkbox" checked> Cây lớn (15 loại)</label><br><label><input id="grassModels" type="checkbox" checked> Cỏ tự nhiên (9 loại)</label><br><label><input id="flowers" type="checkbox" checked> Hoa dại (7 loại)</label></div>
 <div class="status" id="status">Sẵn sàng.</div>
 </aside>
 <main class="center"><canvas id="view"></canvas><div class="viewbar"><span id="islandInfo">Chưa tạo đảo</span><span>3D PREVIEW</span></div><div class="help">Kéo chuột trái: xoay · Lăn: zoom · Click ô: paint · Chuột phải: hạ ô</div></main>
@@ -147,39 +147,45 @@ async function decorate(){
  const rand=rng(Number(island.seed)+991),density=clamp($('density').value,0,100)/100,treeScale=clamp($('treeScale').value,50,300)/100;
  const flags={tuft:$('tufts').checked,shrub:$('shrubs').checked,rocks:$('rocks').checked,driftwood:$('driftwood').checked,trees:$('trees').checked,grass:$('grassModels').checked,flowers:$('flowers').checked};
  const grassCells=cells.filter(c=>c.type==='grass'),sandCells=cells.filter(c=>c.type==='sand');
- // Density là mật độ tương đối theo diện tích: 100% = khoảng 1 vật thể / 180 ô đất.
- // Giới hạn số lượng tuyệt đối để preview không bị hàng nghìn GLB làm nghẽn.
  const budget=Math.min(900,Math.round((island.width*island.depth/180)*density));
- const candidates=grassCells.slice();
- for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
- const occupied=new Set(),spacing=2;
- let attempted=0,loaded=0,failed=0,treeCount=0,grassCount=0,flowerCount=0,otherCount=0;
- const place=async(c,file,scale)=>{attempted++;try{
-  const src=await getModel(file),wrap=new THREE.Group(),o=cloneFit(src);
-  wrap.position.set(c.x-island.width/2,c.h+1.025,c.z-island.depth/2);wrap.rotation.y=rand()*Math.PI*2;wrap.scale.multiplyScalar(scale);
-  o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;}});wrap.add(o);islandRoot.add(wrap);decorations.push(wrap);loaded++;return true;
- }catch(e){failed++;console.warn('Vegetation asset failed:',file,e);return false;}};
- const choose=(roll)=>{
-  if(flags.trees&&roll<.16)return{file:TREE_MODELS[Math.floor(rand()*TREE_MODELS.length)],scale:treeScale*(1.5+rand()*.45),kind:'tree'};
-  if(flags.grass&&roll<.60)return{file:GRASS_MODELS[Math.floor(rand()*GRASS_MODELS.length)],scale:.85+rand()*.45,kind:'grass'};
-  if(flags.flowers&&roll<.78)return{file:FLOWER_MODELS[Math.floor(rand()*FLOWER_MODELS.length)],scale:.7+rand()*.4,kind:'flower'};
-  if(flags.tuft&&roll<.88)return{file:DECOR.tuft,scale:.7+rand()*.3,kind:'grass'};
-  if(flags.shrub&&roll<.95)return{file:DECOR.shrub,scale:.75+rand()*.35,kind:'other'};
-  if(flags.rocks&&roll<1)return{file:rand()<.55?DECOR.pebbles:DECOR.boulder,scale:.45+rand()*.4,kind:'other'};
-  return null;
+ // Tính khoảng cách tới bờ cát theo lưới, để phân biệt bãi biển và lõi đảo.
+ const sandMap=new Set(sandCells.map(c=>c.x+','+c.z));
+ const beachDistance=(c)=>{for(let r=1;r<=9;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++)if(Math.abs(dx)+Math.abs(dz)===r&&sandMap.has((c.x+dx)+','+(c.z+dz)))return r;return 10;};
+ const noise=(x,z,k=0)=>{const v=Math.sin((x+k*31.7)*.173+(z-k*13.1)*.219+Number(island.seed)*.001)*43758.5453;return v-Math.floor(v);};
+ const biomeOf=(c)=>{
+  const shore=beachDistance(c),n=noise(c.x,c.z,2),e=c.h/(island.height||3);
+  if(shore<=2)return'beach';
+  if((e<.24&&n>.34)||(e<.38&&n>.83))return'swamp';
+  if(e>.72&&n>.42)return'highland';
+  return'jungle';
  };
+ const pools={
+  beach:{trees:['tree_coconut_palm','tree_beach_almond','tree_casuarina','tree_dead_palm'],grass:['HS_Grass_Cross_Short','HS_Grass_Low_Lawn','HS_Grass_Cross_Pampas'],flowers:['HS_Flower_Cross_Dandelion','HS_Flower_Cross_Cosmos']},
+  jungle:{trees:['tree_banyan','tree_banana','tree_jackfruit','tree_mango','tree_guava','tree_papaya','tree_areca','tree_bamboo'],grass:['HS_Grass_Cross_Lush','HS_Grass_Low_Sprout','HS_Grass_Cluster_Wheat'],flowers:['HS_Flower_Cluster_Meadow','HS_Flower_Cross_Mixed','HS_Flower_Cross_Glow','HS_Flower_Cross_Foxglove']},
+  swamp:{trees:['tree_mangrove','tree_banyan','tree_bamboo'],grass:['HS_Grass_Cross_Reed','HS_Grass_Cross_Lush','HS_Grass_Cross_Pampas'],flowers:['HS_Flower_Cluster_Meadow','HS_Flower_Cross_Dandelion']},
+  highland:{trees:['tree_casuarina','tree_pineapple','tree_areca','tree_fan_palm'],grass:['HS_Grass_Cross_Pampas','HS_Grass_Cross_Short','HS_Grass_Cross_Burnt'],flowers:['HS_Flower_Cross_Cornflower','HS_Flower_Cross_Cosmos','HS_Flower_Cluster_Meadow']}
+ };
+ const pick=(arr)=>arr[Math.floor(rand()*arr.length)];
+ // Cluster field: cùng một vùng nhỏ ưu tiên cùng loài cây để tạo mảng sinh thái.
+ const speciesByPatch=new Map(),patchSpecies=(c,biome)=>{const key=biome+':'+Math.floor(c.x/9)+':'+Math.floor(c.z/9);if(!speciesByPatch.has(key))speciesByPatch.set(key,pick(pools[biome].trees));return speciesByPatch.get(key);};
+ const candidates=grassCells.slice();for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+ const occupied=new Set();let attempted=0,loaded=0,failed=0,treeCount=0,grassCount=0,flowerCount=0,otherCount=0;const biomeCounts={beach:0,jungle:0,swamp:0,highland:0};
+ const place=async(c,file,scale)=>{attempted++;try{const src=await getModel(file),wrap=new THREE.Group(),o=cloneFit(src);wrap.position.set(c.x-island.width/2,c.h+1.025,c.z-island.depth/2);wrap.rotation.y=rand()*Math.PI*2;wrap.scale.multiplyScalar(scale);o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;}});wrap.add(o);islandRoot.add(wrap);decorations.push(wrap);loaded++;return true;}catch(e){failed++;console.warn('Biome asset failed:',file,e);return false;}};
  for(const c of candidates){
-  if(loaded+attempted-loaded>=budget)break;
-  const minX=Math.floor(c.x/spacing),minZ=Math.floor(c.z/spacing),key=minX+','+minZ;
-  if(occupied.has(key)||rand()>.92)continue;
-  const item=choose(rand());if(!item)continue;
-  occupied.add(key);
-  if(await place(c,item.file,item.scale)){if(item.kind==='tree')treeCount++;else if(item.kind==='grass')grassCount++;else if(item.kind==='flower')flowerCount++;else otherCount++;}
-  if(attempted%12===0){$('assetStatus').textContent='Đang rải cây cỏ '+loaded+'/'+budget;await new Promise(r=>requestAnimationFrame(r));}
   if(attempted>=budget)break;
+  const biome=biomeOf(c),patch=Math.floor(c.x/3)+':'+Math.floor(c.z/3);if(occupied.has(patch)||rand()>.16)continue;
+  const roll=rand(),pool=pools[biome];let file=null,scale=.8,kind='other';
+  if(flags.trees&&roll<(biome==='beach'?.24:biome==='jungle'?.48:biome==='swamp'?.36:.30)){file=speciesByPatch(c,biome);scale=treeScale*(1.35+rand()*.5);kind='tree';}
+  else if(flags.grass&&roll<.78){const name=pick(pool.grass);file='assets/grass/'+name+'.glb';scale=.8+rand()*.45;kind='grass';}
+  else if(flags.flowers&&roll<.91){const name=pick(pool.flowers);file='assets/flower/'+name+'.glb';scale=.7+rand()*.4;kind='flower';}
+  else if(flags.shrub&&roll<.96){file=DECOR.shrub;scale=.75+rand()*.35;}
+  else if(flags.rocks&&roll<1){file=rand()<.55?DECOR.pebbles:DECOR.boulder;scale=.45+rand()*.4;}
+  if(!file)continue;occupied.add(patch);
+  if(await place(c,file,scale)){biomeCounts[biome]++;if(kind==='tree')treeCount++;else if(kind==='grass')grassCount++;else if(kind==='flower')flowerCount++;else otherCount++;}
+  if(attempted%12===0){$('assetStatus').textContent='Đang tạo biome '+loaded+'/'+budget;await new Promise(r=>requestAnimationFrame(r));}
  }
- if(flags.driftwood&&budget>0){let n=0;for(const c of sandCells){if(n>=Math.max(2,Math.round(budget*.025)))break;if(rand()<.025){if(await place(c,DECOR.driftwood,.8))n++;}}}
- $('assetStatus').textContent='Cây '+treeCount+' · Cỏ '+grassCount+' · Hoa '+flowerCount+' · Khác '+otherCount+' · Tổng '+loaded+'/'+budget+(failed?' · Lỗi '+failed:'');
+ if(flags.driftwood)for(const c of sandCells)if(rand()<.012&&attempted<budget+20)await place(c,DECOR.driftwood,.8);
+ $('assetStatus').textContent='Bãi biển '+biomeCounts.beach+' · Rừng '+biomeCounts.jungle+' · Đầm lầy '+biomeCounts.swamp+' · Cao '+biomeCounts.highland+' | Cây '+treeCount+' · Cỏ '+grassCount+' · Hoa '+flowerCount+' · Tổng '+loaded+(failed?' · Lỗi '+failed:'');
 }
 async function generate(){status('Đang tạo địa hình…');await clearWorld();const data=buildGridData();island={version:1,seed:Number($('seed').value)||1,width:data.w,depth:data.d,height:data.maxH,beach:data.beach,rough:data.rough,density:clamp($('density').value,0,100),subIslands:clamp($('subIslands').value,0,12),cells:data.out.map(({x,z,type,h,variation})=>({x,z,type,h,variation}))};for(let i=0;i<island.cells.length;i++){const c=island.cells[i];cells.push(c);await renderCell(c);if(i%40===0){$('assetStatus').textContent='Đang dựng terrain '+i+'/'+island.cells.length;await new Promise(r=>requestAnimationFrame(r));}}await decorate();$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · '+$('subIslands').value+' đảo con · seed '+island.seed;status('Đã generate '+cells.length+' ô terrain.');frameIsland()}
 async function redraw(){await clearWorld();cells=island.cells.map(c=>({...c}));for(let i=0;i<cells.length;i++){await renderCell(cells[i]);if(i%50===0)await new Promise(r=>requestAnimationFrame(r))}await decorate();$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · seed '+island.seed}
