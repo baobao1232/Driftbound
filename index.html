@@ -2087,16 +2087,30 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
   // blocks the entire right/east floor extension even though it is adjacent.
   return {valid:true,cells};
  }
- // Walls use their measured GLB bounds, not rounded grid footprints. This
- // keeps adjacent wall panels flush while retaining the raft-cell boundary.
+ // A wall is supported by the physical deck surface, not by logical
+ // occupancy cells: its footprint is expected to overlap the floor below.
  if(def.kind==='asset_wall'){
-  for(const [cx,cz] of cells)if(!raftDeckCells.has(buildCellKey(cx,cz)))return {valid:false,reason:'Cần mở rộng sàn bè trước'};
-  const size=getWallWorldSize(model,rotation),candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
+  const size=getWallWorldSize(model,rotation);
+  const candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
+  const deckRects=getRaftDeckRects();
+  const supportPoints=[
+   [x,z],
+   [candidate.minX,candidate.minZ],[candidate.minX,candidate.maxZ],
+   [candidate.maxX,candidate.minZ],[candidate.maxX,candidate.maxZ]
+  ];
+  const fullySupported=supportPoints.every(([px,pz])=>deckRects.some(r=>
+   px>=r.minX-.025&&px<=r.maxX+.025&&pz>=r.minZ-.025&&pz<=r.maxZ+.025
+  ));
+  if(!fullySupported)return {valid:false,reason:'Tường phải nằm trên sàn bè'};
+  // Only wall panels collide with this wall-placement check. Floors are
+  // intentionally underneath walls and must never count as an obstruction.
+  const wallIds=new Set(['raft_wall','raft_doorway']);
   for(const placed of buildPlaced){
+   if(!wallIds.has(placed.userData.buildId))continue;
    const other=getWallWorldSize(placed,placed.rotation.y||0);
    const overlapX=Math.min(candidate.maxX,placed.position.x+other.x/2)-Math.max(candidate.minX,placed.position.x-other.x/2);
    const overlapZ=Math.min(candidate.maxZ,placed.position.z+other.z/2)-Math.max(candidate.minZ,placed.position.z-other.z/2);
-   if(overlapX>.025&&overlapZ>.025)return {valid:false,reason:'Tường đang chồng lên công trình khác'};
+   if(overlapX>.025&&overlapZ>.025)return {valid:false,reason:'Tường đang chồng lên tường khác'};
   }
   return {valid:true,cells};
  }
