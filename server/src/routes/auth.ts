@@ -297,14 +297,15 @@ router.post("/logout", async (request, response) => {
 
 router.get("/me", async (request, response) => {
   const authorization = request.header("authorization");
-  const match = authorization?.match(/^Bearer\s+(.+)$/i);
-  if (!match) {
+  const match = authorization?.match(/^Bearer\\s+(.+)$/i);
+  const accessToken = match?.[1];
+  if (!accessToken) {
     response.status(401).json({ error: "missing_access_token" });
     return;
   }
 
   try {
-    const { payload } = await jwtVerify(match[1], secret, { issuer, audience, algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(accessToken, secret, { issuer, audience, algorithms: ["HS256"] });
     if (!payload.sub || typeof payload.sid !== "string") throw new Error("Invalid token claims");
     const [rows] = await db.execute<AccountRow[]>(
       `SELECT a.account_id, a.email, a.username, a.password_hash, a.status,
