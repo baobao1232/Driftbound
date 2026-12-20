@@ -54,7 +54,7 @@ const loginSchema = z.object({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-8",
+  standardHeaders: true,
   legacyHeaders: false,
   message: { error: "too_many_attempts", message: "Thử lại sau ít phút." }
 });
