@@ -84,21 +84,44 @@ return Array.from({length:depth},(_,z)=>Array.from({length:width},(_,x)=>sample(
 }
 function buildGridData(){
 const w=clamp($('width').value,12,64),d=clamp($('depth').value,12,64),maxH=clamp($('height').value,1,8),beach=clamp($('beach').value,1,5),rough=clamp($('rough').value,0,100),rand=rng($('seed').value),out=[];
-const heights=midpointDisplacement(w,d,rand,rough),SEA=0.50,land=Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>heights[z][x]>SEA));
+const heights=midpointDisplacement(w,d,rand,rough),SEA=.50;
+let land=Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>heights[z][x]>SEA));
+// Morphological closing: nối các khe nước 1 ô, tránh mặt đảo bị chia vụn.
+const dilated=land.map(row=>row.slice());
+for(let z=0;z<d;z++)for(let x=0;x<w;x++)if(land[z][x])for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,nz=z+dz;if(nx>=0&&nz>=0&&nx<w&&nz<d)dilated[nz][nx]=true;}
+const closed=dilated.map(row=>row.slice());
+for(let z=1;z<d-1;z++)for(let x=1;x<w-1;x++){let full=true;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)if(!dilated[z+dz][x+dx])full=false;closed[z][x]=full;}
+land=closed;
+// Flood-fill nước thông ra mép bản đồ; phần nước bị bao kín bên trong được lấp lại.
+const ocean=Array.from({length:d},()=>Array(w).fill(false)),queue=[];
+const pushOcean=(x,z)=>{if(x>=0&&z>=0&&x<w&&z<d&&!land[z][x]&&!ocean[z][x]){ocean[z][x]=true;queue.push([x,z]);}};
+for(let x=0;x<w;x++){pushOcean(x,0);pushOcean(x,d-1);}for(let z=0;z<d;z++){pushOcean(0,z);pushOcean(w-1,z);}
+for(let i=0;i<queue.length;i++){const [x,z]=queue[i];pushOcean(x-1,z);pushOcean(x+1,z);pushOcean(x,z-1);pushOcean(x,z+1);}
+for(let z=1;z<d-1;z++)for(let x=1;x<w-1;x++)if(!land[z][x]&&!ocean[z][x])land[z][x]=true;
+// Chỉ giữ khối đất lớn nhất, loại bỏ các mảnh đất nhỏ bị tách khỏi đảo chính.
+const seen=Array.from({length:d},()=>Array(w).fill(false));let largest=[];
+for(let z=0;z<d;z++)for(let x=0;x<w;x++)if(land[z][x]&&!seen[z][x]){
+const component=[],todo=[[x,z]];seen[z][x]=true;
+for(let i=0;i<todo.length;i++){const [cx,cz]=todo[i];component.push([cx,cz]);for(const [nx,nz] of [[cx-1,cz],[cx+1,cz],[cx,cz-1],[cx,cz+1]])if(nx>=0&&nz>=0&&nx<w&&nz<d&&land[nz][nx]&&!seen[nz][nx]){seen[nz][nx]=true;todo.push([nx,nz]);}}
+if(component.length>largest.length)largest=component;
+}
+const mainMask=Array.from({length:d},()=>Array(w).fill(false));for(const [x,z] of largest)mainMask[z][x]=true;land=mainMask;
+// Làm dịu độ cao theo lân cận để tránh các đỉnh đơn ô và bậc cao đột ngột.
+const smoothHeights=heights.map((row,z)=>row.map((v,x)=>{let sum=0,weight=0;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=w||nz>=d)continue;const wt=(dx===0&&dz===0)?4:(dx===0||dz===0)?2:1;sum+=heights[nz][nx]*wt;weight+=wt;}return sum/weight;}));
 const distanceToWater=(x,z)=>{for(let r=1;r<=beach+1;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)+Math.abs(dz)>r)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=w||nz>=d||!land[nz][nx])return r;}return beach+2;};
 for(let z=0;z<d;z++)for(let x=0;x<w;x++){
 if(!land[z][x])continue;
-const value=heights[z][x],normalized=Math.max(0,Math.min(1,(value-SEA)/(1-SEA)));
-const shoreDistance=distanceToWater(x,z),nearBeach=shoreDistance<=beach||normalized<.22;
-const level=Math.max(0,Math.min(maxH,Math.round(Math.pow(normalized,.82)*maxH)));
-const type=nearBeach?'sand':(rand()<.075?'stone':'grass');
+const value=Math.max(smoothHeights[z][x],SEA+.025),normalized=Math.max(0,Math.min(1,(value-SEA)/(1-SEA)));
+const shoreDistance=distanceToWater(x,z),nearBeach=shoreDistance<=beach;
+const level=Math.max(0,Math.min(maxH,Math.round(Math.pow(normalized,.9)*maxH)));
+const type=nearBeach?'sand':(rand()<.045?'stone':'grass');
 out.push(makeCell(x,z,type,level,rand()));
 }
 return{w,d,out,beach,rough,maxH};
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,Math.round(Number(v)||0)))}
 async function renderCell(c){const group=new THREE.Group();group.position.set(c.x-island.width/2,0,c.z-island.depth/2);group.userData.cell=c;islandRoot.add(group);c.group=group;
-const topY=c.h;const p=PATHS[c.type]||PATHS.grass;const topFile=c.variation<.12&&p.corner?p.corner:(c.variation<.25&&p.ramp?p.ramp:(c.variation<.38&&p.slab?p.slab:p.block));await addAsset(group,topFile,0,topY,0,Math.floor(c.variation*4)*Math.PI/2,1);
+const topY=c.h;const p=PATHS[c.type]||PATHS.grass;const topFile=p.block;await addAsset(group,topFile,0,topY,0,0,1);
 if(c.h>0){for(let i=1;i<=c.h;i++){const lower=(c.type==='sand'?'sand':'dirt');await addAsset(group,PATHS[lower].block,0,topY-i,0,0,1)}}
 }
 async function clearWorld(){for(const c of cells){if(c.group){islandRoot.remove(c.group);c.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();}})}}for(const d of decorations){islandRoot.remove(d)}cells=[];decorations=[];selectedCell=null}
