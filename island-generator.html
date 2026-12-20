@@ -56,10 +56,45 @@ async function addAsset(parent,file,x,y,z,rot=0,scale=1){try{const src=await get
 function makeCell(x,z,type,h,variation=0){return{x,z,type,h,variation}}
 function getCell(x,z){return cells.find(c=>c.x===x&&c.z===z)}
 function cellModel(c){const p=PATHS[c.type]||PATHS.grass;return p.block}
-function isLand(x,z,w,d,noise,rough,beach){const nx=(x-(w-1)/2)/(w*.49),nz=(z-(d-1)/2)/(d*.49),r=Math.sqrt(nx*nx+nz*nz);const n=(noise()-.5)*rough/100*.24;return r<.86+n}
-function buildGridData(){const w=clamp($('width').value,12,64),d=clamp($('depth').value,12,64),maxH=clamp($('height').value,1,8),beach=clamp($('beach').value,1,5),rough=clamp($('rough').value,0,100),rand=rng($('seed').value),out=[];
-for(let z=0;z<d;z++)for(let x=0;x<w;x++){const nx=(x-(w-1)/2)/(w*.49),nz=(z-(d-1)/2)/(d*.49),r=Math.sqrt(nx*nx+nz*nz),edgeNoise=(rand()-.5)*rough/100*.24;if(r<.86+edgeNoise){const edge=1-r,level=Math.max(0,Math.min(maxH,Math.floor(edge*maxH*2.8+(rand()-.5)*rough/100*2)));const nearBeach=r>.86-beach/Math.max(w,d)*2.2;const type=nearBeach?'sand':(rand()<.09?'stone':'grass');out.push(makeCell(x,z,type,Math.max(0,level),rand()));}}
-return{w,d,out,beach,rough,maxH}}
+// Midpoint Displacement: lưới được mở rộng theo cấp 2N-1 giống thuật toán tham khảo.
+function midpointDisplacement(width,depth,rand,rough){
+let size=9,grid=Array.from({length:size},(_,z)=>Array.from({length:size},(_,x)=>(x===0||z===0||x===size-1||z===size-1)?0.035:0.34+rand()*.58));
+let amplitude=.24*(rough/42);
+while(size<Math.max(width,depth)){
+const nextSize=size*2-1,next=Array.from({length:nextSize},()=>Array(nextSize).fill(0));
+for(let z=0;z<size;z++)for(let x=0;x<size;x++)next[z*2][x*2]=grid[z][x];
+const perturb=()=>((rand()*2)-1)*amplitude;
+for(let z=0;z<nextSize;z+=2)for(let x=1;x<nextSize-1;x+=2){
+const a=next[z][x-1],b=next[z][x+1];
+next[z][x]=Math.max(0,Math.min(1,(a+b)*.5+perturb()));
+}
+for(let z=1;z<nextSize-1;z+=2)for(let x=0;x<nextSize;x+=2){
+const a=next[z-1][x],b=next[z+1][x];
+next[z][x]=Math.max(0,Math.min(1,(a+b)*.5+perturb()));
+}
+for(let z=1;z<nextSize-1;z+=2)for(let x=1;x<nextSize-1;x+=2){
+const avg=(next[z-1][x-1]+next[z-1][x+1]+next[z+1][x-1]+next[z+1][x+1])*.25;
+next[z][x]=Math.max(0,Math.min(1,avg+perturb()));
+}
+grid=next;size=nextSize;amplitude*=.56;
+}
+const sample=(x,z)=>{const gx=x/(width-1)*(size-1),gz=z/(depth-1)*(size-1),x0=Math.floor(gx),z0=Math.floor(gz),x1=Math.min(size-1,x0+1),z1=Math.min(size-1,z0+1),tx=gx-x0,tz=gz-z0;return (grid[z0][x0]*(1-tx)+grid[z0][x1]*tx)*(1-tz)+(grid[z1][x0]*(1-tx)+grid[z1][x1]*tx)*tz};
+return Array.from({length:depth},(_,z)=>Array.from({length:width},(_,x)=>sample(x,z)));
+}
+function buildGridData(){
+const w=clamp($('width').value,12,64),d=clamp($('depth').value,12,64),maxH=clamp($('height').value,1,8),beach=clamp($('beach').value,1,5),rough=clamp($('rough').value,0,100),rand=rng($('seed').value),out=[];
+const heights=midpointDisplacement(w,d,rand,rough),SEA=0.17,land=Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>heights[z][x]>SEA));
+const distanceToWater=(x,z)=>{for(let r=1;r<=beach+1;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)+Math.abs(dz)>r)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=w||nz>=d||!land[nz][nx])return r;}return beach+2;};
+for(let z=0;z<d;z++)for(let x=0;x<w;x++){
+if(!land[z][x])continue;
+const value=heights[z][x],normalized=Math.max(0,Math.min(1,(value-SEA)/(1-SEA)));
+const shoreDistance=distanceToWater(x,z),nearBeach=shoreDistance<=beach||normalized<.22;
+const level=Math.max(0,Math.min(maxH,Math.round(Math.pow(normalized,.82)*maxH)));
+const type=nearBeach?'sand':(rand()<.075?'stone':'grass');
+out.push(makeCell(x,z,type,level,rand()));
+}
+return{w,d,out,beach,rough,maxH};
+}
 function clamp(v,a,b){return Math.max(a,Math.min(b,Math.round(Number(v)||0)))}
 async function renderCell(c){const group=new THREE.Group();group.position.set(c.x-island.width/2,0,c.z-island.depth/2);group.userData.cell=c;islandRoot.add(group);c.group=group;
 const topY=c.h;const p=PATHS[c.type]||PATHS.grass;const topFile=c.variation<.12&&p.corner?p.corner:(c.variation<.25&&p.ramp?p.ramp:(c.variation<.38&&p.slab?p.slab:p.block));await addAsset(group,topFile,0,topY,0,Math.floor(c.variation*4)*Math.PI/2,1);
