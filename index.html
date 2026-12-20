@@ -1700,6 +1700,11 @@ function getFloorWorldSize(model,rotation=model?.rotation?.y||0){
  const quarter=Math.round(rotation/(Math.PI/2));
  return Math.abs(quarter)%2?{x:size.z,z:size.x}:{x:size.x,z:size.z};
 }
+function getWallWorldSize(model,rotation=model?.rotation?.y||0){
+ const size=model?.userData?.buildSize||{x:1,z:.15};
+ const quarter=Math.round(rotation/(Math.PI/2));
+ return Math.abs(quarter)%2?{x:size.z,z:size.x}:{x:size.x,z:size.z};
+}
 let raftBaseDeckRectCache=null;
 function getRaftDeckRects(){
  const rects=[];
@@ -2082,6 +2087,19 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
   // blocks the entire right/east floor extension even though it is adjacent.
   return {valid:true,cells};
  }
+ // Walls use their measured GLB bounds, not rounded grid footprints. This
+ // keeps adjacent wall panels flush while retaining the raft-cell boundary.
+ if(def.kind==='asset_wall'){
+  for(const [cx,cz] of cells)if(!raftDeckCells.has(buildCellKey(cx,cz)))return {valid:false,reason:'Cần mở rộng sàn bè trước'};
+  const size=getWallWorldSize(model,rotation),candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
+  for(const placed of buildPlaced){
+   const other=getWallWorldSize(placed,placed.rotation.y||0);
+   const overlapX=Math.min(candidate.maxX,placed.position.x+other.x/2)-Math.max(candidate.minX,placed.position.x-other.x/2);
+   const overlapZ=Math.min(candidate.maxZ,placed.position.z+other.z/2)-Math.max(candidate.minZ,placed.position.z-other.z/2);
+   if(overlapX>.025&&overlapZ>.025)return {valid:false,reason:'Tường đang chồng lên công trình khác'};
+  }
+  return {valid:true,cells};
+ }
  const supportY=getDeckSupportLocalY(x,z)??.325;
  for(const [cx,cz] of cells){
   const key=buildCellKey(cx,cz);
@@ -2093,13 +2111,13 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
 function findAdjacentWallPlacement(targetX,targetZ,fp,model=buildGhost){
  const wallIds=new Set(['raft_wall','raft_doorway']);
  const rotation=model?.rotation?.y??buildRotation,candidates=[];let best=null,bestD=Infinity;
+ const newSize=getWallWorldSize(model,rotation),alongX=newSize.x>=newSize.z;
  for(const placed of buildPlaced){
   if(!wallIds.has(placed.userData.buildId))continue;
   const placedRotation=placed.rotation.y??0;
   if(Math.abs(Math.sin(rotation-placedRotation))>.01)continue;
-  const other=getBuildFootprint(placed,placedRotation);
-  const alongX=fp.w>=fp.d;
-  const gap=alongX?(fp.w+other.w)/2:(fp.d+other.d)/2;
+  const other=getWallWorldSize(placed,placedRotation);
+  const gap=(alongX?newSize.x+other.x:newSize.z+other.z)/2-.012;
   for(const sign of [-1,1])candidates.push(alongX?{x:placed.position.x+sign*gap,z:placed.position.z}:{x:placed.position.x,z:placed.position.z+sign*gap});
  }
  for(const p of candidates){
