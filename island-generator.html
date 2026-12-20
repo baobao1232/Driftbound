@@ -51,13 +51,13 @@ const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({c
 const camera=new THREE.PerspectiveCamera(42,1,.1,3000);let yaw=.72,pitch=.78,distance=38,target=new THREE.Vector3(0,0,0),drag=null;
 const water=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x247f9b,roughness:.34,metalness:.08,transparent:true,opacity:.82}));water.rotation.x=-Math.PI/2;water.position.y=-.12;scene.add(water);
 const islandRoot=new THREE.Group();scene.add(islandRoot);const grid=new THREE.GridHelper(600,600,0x6b9cab,0x31566a);grid.position.y=-.105;scene.add(grid);
-let cells=[],decorations=[],selectedCell=null,paintType='grass',island={version:1,seed:24801,width:32,depth:32,height:3,beach:2,rough:42,density:45,cells:[]};
+let cells=[],decorations=[],selectedCell=null,paintType='grass',buildVersion=0,island={version:1,seed:24801,width:32,depth:32,height:3,beach:2,rough:42,density:45,cells:[]};
 const $=id=>document.getElementById(id);
 function status(s){$('status').textContent=s}
 function rng(seed){let a=(Number(seed)||1)>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 async function getModel(file){if(cache.has(file))return cache.get(file);const p=new Promise((resolve,reject)=>loader.load((file.includes('/')?'./'+file:BASE+file),g=>resolve(g.scene),undefined,reject));cache.set(file,p);return p}
 function cloneFit(model){const o=model.clone(true);o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());const fit=.98/Math.max(.001,s.x,s.z);o.position.set(-c.x*fit,-b.min.y*fit,-c.z*fit);o.scale.multiplyScalar(fit);o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});return o}
-async function addAsset(parent,file,x,y,z,rot=0,scale=1){try{const src=await getModel(file),wrap=new THREE.Group(),o=cloneFit(src);wrap.position.set(x,y,z);wrap.rotation.y=rot;wrap.scale.multiplyScalar(scale);wrap.add(o);parent.add(wrap);return wrap}catch(e){console.warn('Terrain asset failed',file,e);return null}}
+async function addAsset(parent,file,x,y,z,rot=0,scale=1,version=buildVersion){try{const src=await getModel(file);if(version!==buildVersion)return null;const wrap=new THREE.Group(),o=cloneFit(src);wrap.position.set(x,y,z);wrap.rotation.y=rot;wrap.scale.multiplyScalar(scale);wrap.add(o);parent.add(wrap);return wrap}catch(e){console.warn('Terrain asset failed',file,e);return null}}
 function makeCell(x,z,type,h,variation=0){return{x,z,type,h,variation}}
 function getCell(x,z){return cells.find(c=>c.x===x&&c.z===z)}
 function cellModel(c){const p=PATHS[c.type]||PATHS.grass;return p.block}
@@ -138,12 +138,12 @@ for(let si=0;si<subCount;si++){
 return{w,d,out,beach,rough,maxH};
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,Math.round(Number(v)||0)))}
-async function renderCell(c){const group=new THREE.Group();group.position.set(c.x-island.width/2,0,c.z-island.depth/2);group.userData.cell=c;islandRoot.add(group);c.group=group;
-const topY=c.h;const p=PATHS[c.type]||PATHS.grass;const topFile=p.block;await addAsset(group,topFile,0,topY,0,0,1);
-if(c.h>0){for(let i=1;i<=c.h;i++){const lower=(c.type==='sand'?'sand':'dirt');await addAsset(group,PATHS[lower].block,0,topY-i,0,0,1)}}
+async function renderCell(c,version=buildVersion){if(version!==buildVersion)return;const group=new THREE.Group();group.position.set(c.x-island.width/2,0,c.z-island.depth/2);group.userData.cell=c;islandRoot.add(group);c.group=group;
+const topY=c.h;const p=PATHS[c.type]||PATHS.grass;await addAsset(group,p.block,0,topY,0,0,1,version);if(version!==buildVersion){islandRoot.remove(group);return;}
+if(c.h>0){for(let i=1;i<=c.h;i++){const lower=(c.type==='sand'?'sand':'dirt');await addAsset(group,PATHS[lower].block,0,topY-i,0,0,1,version);if(version!==buildVersion){islandRoot.remove(group);return;}}}
 }
-async function clearWorld(){for(const c of cells){if(c.group){islandRoot.remove(c.group);c.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();}})}}for(const d of decorations){islandRoot.remove(d)}cells=[];decorations=[];selectedCell=null}
-async function decorate(){
+async function clearWorld(invalidate=true){if(invalidate)buildVersion++;for(const c of cells){if(c.group){islandRoot.remove(c.group);c.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();}})}}for(const d of decorations)islandRoot.remove(d);cells=[];decorations=[];selectedCell=null}
+async function decorate(version=buildVersion){
  const rand=rng(Number(island.seed)+991),density=clamp($('density').value,0,100)/100,treeScale=clamp($('treeScale').value,50,300)/100;
  const flags={tuft:$('tufts').checked,shrub:$('shrubs').checked,rocks:$('rocks').checked,driftwood:$('driftwood').checked,trees:$('trees').checked,grass:$('grassModels').checked,flowers:$('flowers').checked};
  const byKey=new Map(cells.map(c=>[c.x+','+c.z,c]));
@@ -155,12 +155,12 @@ async function decorate(){
    const key=(c.x+dx)+','+(c.z+dz);if(byKey.has(key)&&!shoreDist.has(key)){shoreDist.set(key,dist+1);queue.push(byKey.get(key));}
   }
  }
- const noise=(x,z,k=0)=>{const v=Math.sin((x+k*31.7)*.173+(z-k*13.1)*.219+Number(island.seed)*.001)*43758.5453;return v-Math.floor(v);};
+ const noise=(x,z,k=0)=>{const v=Math.sin((x+k*31.7)*.038+(z-k*13.1)*.043+Number(island.seed)*.001)*43758.5453;return v-Math.floor(v);};
  const biomeOf=c=>{
   const shore=shoreDist.get(c.x+','+c.z)??99,n=noise(c.x,c.z,2),e=c.h/(island.height||3);
   if(c.type==='sand'||shore<=2)return'beach';
-  if((e<.30&&n>.24)||(e<.43&&n>.78))return'swamp';
-  if(e>.70&&n>.30)return'highland';
+  if(e<.38&&n>.57)return'swamp';
+  if(e>.68)return'highland';
   return'jungle';
  };
  const pools={
@@ -203,8 +203,8 @@ async function decorate(){
  const place=async(c,file,scale,kind)=>{
   attempted++;
   try{
-   const src=await getModel(file),wrap=new THREE.Group(),o=cloneFit(src);
-   wrap.position.set(c.x-island.width/2+(rand()-.5)*.42,c.h+1.025,c.z-island.depth/2+(rand()-.5)*.42);
+   const src=await getModel(file);if(version!==buildVersion)return false;const wrap=new THREE.Group(),o=cloneFit(src);
+   wrap.position.set(c.x-island.width/2+(rand()-.5)*.18,c.h+.985,c.z-island.depth/2+(rand()-.5)*.18);
    wrap.rotation.y=rand()*Math.PI*2;wrap.scale.multiplyScalar(scale);
    o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;}});
    wrap.add(o);islandRoot.add(wrap);decorations.push(wrap);loaded++;
@@ -229,11 +229,13 @@ async function decorate(){
   const eligible=allowedBiomes.flatMap(b=>biomeCells[b]);
   const wanted=Math.min(Math.round(eligible.length*per1000*scale),Math.max(0,4800-loaded));
   let done=0;
-  for(const c of shuffled(eligible)){
-   if(done>=wanted||loaded>=4800)break;
+  let candidates=shuffled(eligible);
+  if(kind==='tree'&&candidates.length){const centers=shuffled(candidates).slice(0,Math.max(1,Math.ceil(candidates.length/140)));const distToGrove=c=>Math.min(...centers.map(o=>(o.x-c.x)**2+(o.z-c.z)**2));candidates.sort((a,b)=>distToGrove(a)-distToGrove(b));}
+  for(const c of candidates){
+   if(version!==buildVersion||done>=wanted||loaded>=4800)break;
    if(!canPlace(c,kind,spacing))continue;
    const file=makeFile(c,biomeOf(c));if(!file)continue;
-   await place(c,file,makeScale(c),kind);done++;
+   await place(c,file,makeScale(c),kind);if(version!==buildVersion)return;done++;
    if(loaded-nextYield>=24){nextYield=loaded;$('assetStatus').textContent='Đang rải '+kind+' '+loaded+'/'+totalTarget+' · lỗi '+failed;await new Promise(r=>requestAnimationFrame(r));}
   }
  };
@@ -245,8 +247,8 @@ async function decorate(){
  await spawnGroup('driftwood',flags.driftwood,.010,2.4,()=>DECOR.driftwood,()=>.75+rand()*.35,['beach']);
  $('assetStatus').textContent='Biome · Bãi biển '+biomeCells.beach.length+' ô · Rừng '+biomeCells.jungle.length+' · Đầm lầy '+biomeCells.swamp.length+' · Cao '+biomeCells.highland.length+' | Cây '+treeCount+' · Cỏ '+grassCount+' · Hoa '+flowerCount+' · Khác '+otherCount+' · Tổng '+loaded+(failed?' · Lỗi '+failed:'');
 }
-async function generate(){if(!$("lockSeed").checked){$("seed").value=Math.floor(Math.random()*2147483646)+1;}status('Đang tạo địa hình…');await clearWorld();const data=buildGridData();island={version:1,seed:Number($('seed').value)||1,width:data.w,depth:data.d,height:data.maxH,beach:data.beach,rough:data.rough,density:clamp($('density').value,0,100),subIslands:clamp($('subIslands').value,0,12),cells:data.out.map(({x,z,type,h,variation})=>({x,z,type,h,variation}))};for(let i=0;i<island.cells.length;i++){const c=island.cells[i];cells.push(c);await renderCell(c);if(i%40===0){$('assetStatus').textContent='Đang dựng terrain '+i+'/'+island.cells.length;await new Promise(r=>requestAnimationFrame(r));}}await decorate();$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · '+$('subIslands').value+' đảo con · seed '+island.seed;status('Đã generate '+cells.length+' ô terrain.');frameIsland()}
-async function redraw(){await clearWorld();cells=island.cells.map(c=>({...c}));for(let i=0;i<cells.length;i++){await renderCell(cells[i]);if(i%50===0)await new Promise(r=>requestAnimationFrame(r))}await decorate();$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · seed '+island.seed}
+async function generate(){const version=++buildVersion;if(!$("lockSeed").checked){$("seed").value=Math.floor(Math.random()*2147483646)+1;}status('Đang tạo địa hình…');await clearWorld(false);const data=buildGridData();island={version:1,seed:Number($('seed').value)||1,width:data.w,depth:data.d,height:data.maxH,beach:data.beach,rough:data.rough,density:clamp($('density').value,0,100),subIslands:clamp($('subIslands').value,0,12),cells:data.out.map(({x,z,type,h,variation})=>({x,z,type,h,variation}))};for(let i=0;i<island.cells.length;i++){const c=island.cells[i];cells.push(c);await renderCell(c,version);if(version!==buildVersion)return;if(i%40===0){$('assetStatus').textContent='Đang dựng terrain '+i+'/'+island.cells.length;await new Promise(r=>requestAnimationFrame(r));}}await decorate(version);if(version!==buildVersion)return;$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · '+$('subIslands').value+' đảo con · seed '+island.seed;status('Đã generate '+cells.length+' ô terrain.');frameIsland()}
+async function redraw(){const version=++buildVersion;await clearWorld(false);cells=island.cells.map(c=>({...c}));for(let i=0;i<cells.length;i++){await renderCell(cells[i],version);if(version!==buildVersion)return;if(i%50===0)await new Promise(r=>requestAnimationFrame(r))}await decorate(version);if(version!==buildVersion)return;$('islandInfo').textContent=cells.length.toLocaleString()+' tiles · seed '+island.seed}
 function frameIsland(){target.set(0,Math.max(0,island.height*.3),0);distance=Math.max(island.width,island.depth)*.72;camera.far=3000;camera.updateProjectionMatrix()}
 function updateCamera(){const cp=Math.cos(pitch);camera.position.set(target.x+distance*Math.sin(yaw)*cp,target.y+distance*Math.sin(pitch),target.z+distance*Math.cos(yaw)*cp);camera.lookAt(target)}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();
@@ -257,7 +259,7 @@ function exportData(){const data={...island,cells:island.cells.map(c=>({x:c.x,z:
 async function importData(data){if(!data||!Array.isArray(data.cells))throw Error('JSON không đúng cấu trúc Island Generator');island={version:1,seed:Number(data.seed)||1,width:clamp(data.width,24,256),depth:clamp(data.depth,24,256),height:clamp(data.height,1,8),beach:clamp(data.beach,1,5),rough:clamp(data.rough,0,100),density:clamp(data.density,0,100),subIslands:clamp(data.subIslands??$('subIslands').value,0,12),cells:data.cells.map(c=>({x:Number(c.x),z:Number(c.z),type:PATHS[c.type]?c.type:'grass',h:clamp(c.h,0,12),variation:Number(c.variation)||0}))};$('seed').value=island.seed;$('width').value=island.width;$('depth').value=island.depth;$('subIslands').value=island.subIslands??4;$('height').value=island.height;$('beach').value=island.beach;$('rough').value=island.rough;$('density').value=island.density;await redraw();status('Đã import island JSON.')}
 function makePalette(){for(const [id,name] of [['grass','Cỏ'],['sand','Cát'],['dirt','Đất'],['stone','Đá']]){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{paintType=id;document.querySelectorAll('#terrainPalette button').forEach(x=>x.classList.toggle('active',x===b))};if(id==='grass')b.classList.add('active');$('terrainPalette').append(b)}}
 $('generate').onclick=generate;$('randomSeed').onclick=()=>{$('seed').value=Math.floor(Math.random()*9999999);generate()};$('clear').onclick=async()=>{await clearWorld();island.cells=[];$('islandInfo').textContent='Đã xóa đảo';status('Đã xóa terrain.')};
-$('applyTile').onclick=()=>{if(!selectedCell)return;selectedCell.type=$('tileType').value;selectedCell.h=clamp($('tileHeight').value,0,12);redraw()};$('flatten').onclick=()=>{if(!cells.length)return;const h=Math.round(cells.reduce((a,c)=>a+c.h,0)/cells.length);cells.forEach(c=>c.h=h);island.cells=cells.map(({x,z,type,h,variation})=>({x,z,type,h,variation}));redraw()};$('smooth').onclick=()=>{const old=cells.map(c=>({...c}));for(const c of cells){const ns=old.filter(o=>Math.abs(o.x-c.x)+Math.abs(o.z-c.z)===1);if(ns.length)c.h=Math.round(ns.reduce((a,n)=>a+n.h,c.h)/(ns.length+1))}island.cells=cells.map(({x,z,type,h,variation})=>({x,z,type,h,variation}));redraw()};$('rebuildProps').onclick=async()=>{for(const d of decorations)islandRoot.remove(d);decorations=[];await decorate();status('Đã sinh lại decorations theo seed.')};$('frame').onclick=frameIsland;
+$('applyTile').onclick=()=>{if(!selectedCell)return;selectedCell.type=$('tileType').value;selectedCell.h=clamp($('tileHeight').value,0,12);redraw()};$('flatten').onclick=()=>{if(!cells.length)return;const h=Math.round(cells.reduce((a,c)=>a+c.h,0)/cells.length);cells.forEach(c=>c.h=h);island.cells=cells.map(({x,z,type,h,variation})=>({x,z,type,h,variation}));redraw()};$('smooth').onclick=()=>{const old=cells.map(c=>({...c}));for(const c of cells){const ns=old.filter(o=>Math.abs(o.x-c.x)+Math.abs(o.z-c.z)===1);if(ns.length)c.h=Math.round(ns.reduce((a,n)=>a+n.h,c.h)/(ns.length+1))}island.cells=cells.map(({x,z,type,h,variation})=>({x,z,type,h,variation}));redraw()};$('rebuildProps').onclick=async()=>{const version=++buildVersion;for(const d of decorations)islandRoot.remove(d);decorations=[];await decorate(version);if(version===buildVersion)status('Đã sinh lại decorations theo seed.')};$('frame').onclick=frameIsland;
 $('save').onclick=()=>{saveData();status('Đã lưu cấu hình vào trình duyệt.')};$('load').onclick=async()=>{try{const raw=localStorage.getItem(KEY);if(!raw)throw Error('Chưa có cấu hình đã lưu');await importData(JSON.parse(raw))}catch(e){status(e.message)}};
 $('export').onclick=exportData;$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importData(JSON.parse(await f.text()))}catch(err){status(err.message)}e.target.value=''};
 $('back').onclick=()=>location.href='./editor.html';makePalette();updateCamera();
