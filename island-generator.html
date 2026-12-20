@@ -84,7 +84,7 @@ return Array.from({length:depth},(_,z)=>Array.from({length:width},(_,x)=>sample(
 }
 function buildGridData(){
 const w=clamp($('width').value,12,64),d=clamp($('depth').value,12,64),maxH=clamp($('height').value,1,8),beach=clamp($('beach').value,1,5),rough=clamp($('rough').value,0,100),rand=rng($('seed').value),out=[];
-const heights=midpointDisplacement(w,d,rand,rough),SEA=0.17,land=Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>heights[z][x]>SEA));
+const heights=midpointDisplacement(w,d,rand,rough),SEA=0.50,land=Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>heights[z][x]>SEA));
 const distanceToWater=(x,z)=>{for(let r=1;r<=beach+1;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)+Math.abs(dz)>r)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=w||nz>=d||!land[nz][nx])return r;}return beach+2;};
 for(let z=0;z<d;z++)for(let x=0;x<w;x++){
 if(!land[z][x])continue;
