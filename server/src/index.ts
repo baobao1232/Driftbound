@@ -1,12 +1,20 @@
 import express from "express";
 import helmet from "helmet";
+import cors from "cors";
 import { config } from "./config.js";
 import { checkDatabase, db } from "./db/pool.js";
+import authRouter from "./routes/auth.js";
 
 const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
+app.use(cors({
+  origin: config.CORS_ORIGIN,
+  credentials: true,
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 app.use(express.json({ limit: "32kb" }));
 
 app.get("/healthz", (_request, response) => {
@@ -21,10 +29,13 @@ app.get("/readyz", async (_request, response) => {
   try {
     await checkDatabase();
     response.json({ ok: true, database: "connected" });
-  } catch {
+  } catch (error) {
+    console.error("Database readiness check failed:", error);
     response.status(503).json({ ok: false, database: "unavailable" });
   }
 });
+
+app.use("/api/auth", authRouter);
 
 const server = app.listen(config.PORT, config.HOST, () => {
   console.log(`Driftbound server listening on http://${config.HOST}:${config.PORT}`);
