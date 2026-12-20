@@ -297,7 +297,7 @@ router.post("/logout", async (request, response) => {
 
 router.get("/me", async (request, response) => {
   const authorization = request.header("authorization");
-  const match = authorization?.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization?.match(/^Bearer\s+(.+)$/i);
   const accessToken = match?.[1];
   if (!accessToken) {
     response.status(401).json({ error: "missing_access_token" });
