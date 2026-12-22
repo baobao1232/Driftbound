@@ -120,7 +120,7 @@ async function persistPlayer(client: Client): Promise<void> {
 function refreshVisibility(room: Map<string, Client>): void {
   const clients = [...room.values()];
   for (let i = 0; i < clients.length; i++) for (let j = i + 1; j < clients.length; j++) {
-    const a = clients[i], b = clients[j], near = distance(a.player, b.player) <= VISIBILITY_RADIUS;
+    const a = clients[i]!, b = clients[j]!, near = distance(a.player, b.player) <= VISIBILITY_RADIUS;
     const aKnowsB = a.visiblePlayers.has(b.player.playerId);
     const bKnowsA = b.visiblePlayers.has(a.player.playerId);
     if (near && !aKnowsB) {
