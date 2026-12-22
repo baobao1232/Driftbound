@@ -393,7 +393,6 @@ raftLoader.load('./assets/bego.glb',gltf=>{
 // The survivor walks in deck-local space on the imported Bego raft.
 const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
-const PLAYER_SPAWN_KEY='driftbound_player_spawn_v1';
 let restoredPlayerSpawn=false;
 function savePlayerSpawn(){ /* Position is saved by the authenticated multiplayer server. */ }
 
@@ -738,7 +737,6 @@ function consumeFish(){
 function hasCraftIngredients(recipe){return recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count);}
 function hasCookIngredients(recipe){return recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count);}
 let stationCook=null;
-const STATION_COOK_KEY='driftbound_station_cook_v1';
 if(stationCook&&stationCook.finishAt<=Date.now())stationCook.ready=true;
 if(stationCook&&(!Number.isFinite(stationCook.finishAt)||!Number.isFinite(stationCook.durationMs)||!itemDef(stationCook.id)))stationCook=null;
 if(stationCook&&stationCook.output==null)stationCook.output=1;
@@ -752,7 +750,6 @@ function getActiveCookingStation(){
 function nearCookingStation(){return !swimming&&!!getActiveCookingStation();}
 function nearCraftingTable(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='crafting_table')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.45)return true;}return false;}
 function nearWaterPurifier(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='water_purifier')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.6)return true;}return false;}
-const PURIFIER_KEY='driftbound_water_purifier_v1';
 let purifierState={status:'idle',finishAt:0};
 function savePurifier(){schedulePlayerDataSave();}
 function updateWaterPurifier(){if(purifierState.status==='running'&&Date.now()>=purifierState.finishAt){purifierState.status='ready';savePurifier();toast('Máy lọc nước đã hoàn thành · Đến máy nhấn E để lấy nước');}}
@@ -769,7 +766,7 @@ function useWaterPurifier(){
  syncInventoryTotals();saveInventory();renderInventory();renderHotbar();
  purifierState={status:'running',finishAt:Date.now()+15000};savePurifier();toast('Đã nạp máy lọc · Nước sạch sẽ sẵn sàng sau 15 giây');return true;
 }
-const STORAGE_SIZE=24,STORAGE_KEY='driftbound_storage_v1';
+const STORAGE_SIZE=24;
 let storageSlots=Array(STORAGE_SIZE).fill(null),storageOpen=false,storageBagSelection=-1,storageChestSelection=-1;
 function saveStorage(){schedulePlayerDataSave();}
 function nearStorageChest(){if(swimming)return false;const p=playerWorldPosition();let nearest=Infinity;for(const o of buildPlaced){if(o.userData.buildId!=='storage_chest')continue;const w=new THREE.Vector3();o.getWorldPosition(w);nearest=Math.min(nearest,Math.hypot(p.x-w.x,p.z-w.z));}return nearest<2.5;}
