@@ -36,9 +36,11 @@ async function requirePlayer(request: PlayerAuthRequest, response: Response, nex
 
 router.get("/state", requirePlayer, async (request: PlayerAuthRequest, response) => {
   try {
+    const playerId = request.playerId;
+    if (!playerId) { response.status(401).json({ error: "missing_player" }); return; }
     const [rows] = await db.execute<RowDataPacket[]>(
       "SELECT game_data FROM player_game_data WHERE player_id=? LIMIT 1",
-      [request.playerId]
+      [playerId]
     );
     let gameData = rows[0]?.game_data ?? null;
     if (typeof gameData === "string") { try { gameData = JSON.parse(gameData); } catch { gameData = null; } }
@@ -51,7 +53,9 @@ router.get("/state", requirePlayer, async (request: PlayerAuthRequest, response)
 
 router.put("/state", requirePlayer, async (request: PlayerAuthRequest, response) => {
   const data = request.body?.gameData;
-  if (!data || typeof data !== "object" || Array.isArray(data) || Buffer.byteLength(JSON.stringify(data), "utf8") > 24000) {
+  const playerId = request.playerId;
+  const encoded = data && typeof data === "object" && !Array.isArray(data) ? JSON.stringify(data) : null;
+  if (!playerId || !encoded || Buffer.byteLength(encoded, "utf8") > 24000) {
     response.status(400).json({ error: "invalid_game_data" }); return;
   }
   try {
@@ -59,7 +63,7 @@ router.put("/state", requirePlayer, async (request: PlayerAuthRequest, response)
       `INSERT INTO player_game_data (player_id, game_data)
        VALUES (?, ?)
        ON DUPLICATE KEY UPDATE game_data=VALUES(game_data)`,
-      [request.playerId, JSON.stringify(data)]
+      [playerId, encoded]
     );
     response.json({ ok: true });
   } catch (error) {
