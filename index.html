@@ -2585,23 +2585,23 @@ function getNearestEditorSocketPlacement(def){
  const base=raftBaseDeckRectCache||getRaftDeckRects()[0];
  const baseHeight=raftModel?new THREE.Box3().setFromObject(raftModel).getSize(new THREE.Vector3()).y:0;
  anchors.push({id:'raft_floor',position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+baseHeight/2,base?.centerZ||0),rotation:new THREE.Euler()});
- for(const floor of buildPlaced){
-  const id=floor.userData.buildId;
-  if(!['raft_floor','raft_floor_wood'].includes(id))continue;
-  // Runtime floor wrappers are bottom-centered; Build Editor's reference
-  // model is centered on its bounding box.
-  anchors.push({id,position:new THREE.Vector3(floor.position.x,floor.position.y+(floor.userData.buildHeight||.22)/2,floor.position.z),rotation:floor.rotation.clone()});
+ // Every placed build can be a socket host (floor, stair, wall, etc.).
+ // Socket data belongs to the HOST model; socket.buildId is the type allowed to attach to it.
+ for(const host of buildPlaced){
+  const hostId=host.userData.buildId;
+  if(!hostId)continue;
+  host.updateMatrixWorld(true);
+  const worldCenter=new THREE.Box3().setFromObject(host).getCenter(new THREE.Vector3());
+  const center=raft.worldToLocal(worldCenter);
+  anchors.push({id:hostId,position:center,rotation:host.rotation.clone()});
  }
- // IMPORTANT: attachments are stored on the BUILD BEING EDITED (the wall),
- // while socket.buildId identifies the reference floor shown in the editor.
- // Do not read attachments from the floor config.
- const sockets=getBuildEditorConfig(def.id).attachments;
- if(!Array.isArray(sockets)||!sockets.length)return null;
  let best=null,bestDistance=Infinity;
  for(const anchor of anchors){
+  const sockets=getBuildEditorConfig(anchor.id).attachments;
+  if(!Array.isArray(sockets)||!sockets.length)continue;
   const anchorQ=new THREE.Quaternion().setFromEuler(anchor.rotation);
   for(const socket of sockets){
-   if(!socket?.position||socket.buildId!==anchor.id)continue;
+   if(!socket?.position||socket.buildId!==def.id)continue;
    const localPosition=new THREE.Vector3(
     Number(socket.position.x)||0,
     Number(socket.position.y)||0,
