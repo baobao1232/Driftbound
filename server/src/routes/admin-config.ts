@@ -35,12 +35,13 @@ async function requireAdmin(request: AdminRequest, response: Response, next: Nex
   }
 }
 
-async function readConfig(): Promise<Record<string, unknown>> {
+async function readConfig(includeAdminTools = false): Promise<Record<string, unknown>> {
   const [rows] = await db.execute<RowDataPacket[]>(
     "SELECT config_key, config_data FROM global_game_config"
   );
   const result: Record<string, unknown> = {};
   for (const row of rows) {
+    if (!includeAdminTools && String(row.config_key) === "island_generator") continue;
     let value = row.config_data;
     if (typeof value === "string") { try { value = JSON.parse(value); } catch { value = null; } }
     result[String(row.config_key)] = value;
@@ -49,7 +50,7 @@ async function readConfig(): Promise<Record<string, unknown>> {
 }
 
 router.get("/world-config", async (_request, response) => {
-  try { response.json({ ok: true, config: await readConfig() }); }
+  try { response.json({ ok: true, config: await readConfig(false) }); }
   catch (error) {
     console.error("Could not read global game config:", error);
     response.status(500).json({ error: "global_config_load_failed" });
@@ -57,7 +58,7 @@ router.get("/world-config", async (_request, response) => {
 });
 
 router.get("/config", requireAdmin, async (_request, response) => {
-  try { response.json({ ok: true, config: await readConfig() }); }
+  try { response.json({ ok: true, config: await readConfig(true) }); }
   catch (error) {
     console.error("Could not read admin config:", error);
     response.status(500).json({ error: "global_config_load_failed" });
@@ -74,7 +75,7 @@ router.put("/config/:key", requireAdmin, async (request: AdminRequest, response)
     response.status(400).json({ error: "invalid_config" }); return;
   }
   const encoded = JSON.stringify(value);
-  if (Buffer.byteLength(encoded, "utf8") > 24000) {
+  if (Buffer.byteLength(encoded, "utf8") > (key === "island_generator" ? 5_000_000 : 24000)) {
     response.status(413).json({ error: "config_too_large" }); return;
   }
   try {
