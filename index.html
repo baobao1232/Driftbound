@@ -2651,10 +2651,12 @@ function loop(){
  // The player stands at the raft origin, so anchor the raft's vertical motion
  // to the exact wave height at that point; edge samples are only for tilt.
  raft.position.y=hC+.22;
- const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.72,-.24,.24);
- const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.72,-.24,.24);
- raft.rotation.x=THREE.MathUtils.damp(raft.rotation.x,targetRaftPitch,4.2,dt);
- raft.rotation.z=THREE.MathUtils.damp(raft.rotation.z,targetRaftRoll,4.2,dt);
+ // Keep the deck nearly level: waves move the raft vertically, but should not
+ // pitch it enough to let the rendered water cut through the deck.
+ const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.42,-.075,.075);
+ const targetRaftRoll=THREE.MathUtils.clamp(-(hR-hL)/(halfX*2)*.42,-.075,.075);
+ raft.rotation.x=THREE.MathUtils.damp(raft.rotation.x,targetRaftPitch,2.0,dt);
+ raft.rotation.z=THREE.MathUtils.damp(raft.rotation.z,targetRaftRoll,2.0,dt);
  raft.rotation.y=Math.sin(time*.22)*.025;
  updateRaftContactFoam(dt);
  if(climbingRaft&&climbStartLocal&&climbEndLocal){
