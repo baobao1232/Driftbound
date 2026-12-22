@@ -320,7 +320,8 @@ function updateUnderwaterMaterials(){
  });
 }
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
-const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
+// Denser tessellation prevents short ocean waves from aliasing at the raft edge.
+const seaGeo=new THREE.PlaneGeometry(600,600,600,600);
 const seaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
@@ -2390,7 +2391,7 @@ function selectInventoryBuildItem(itemId){
  if(!def||inventoryCount(itemId)<1){toast('Không có vật phẩm để đặt');return;}
  if(swimming||climbingRaft){toast('Phải đứng trên bè mới đặt được');return;}
  clearBuildGhost();buildPlacementSource='inventory';buildPlacementItemId=itemId;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
- buildModel(def,model=>{if(buildSelection!==def)return;applyBuildEditorSettings(model,def);buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
+ buildModel(def,model=>{if(buildSelection!==def)return;applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
 }
 function updateHeldBuildItem(){
  const id=hotbarSlots[activeHotbarIndex],item=itemDef(id);
@@ -2652,6 +2653,7 @@ function continueBuildPlacement(def,source,itemId){
  buildSelection=def;buildPlacementSource=source;buildPlacementItemId=itemId;
  buildModel(def,model=>{
   if(buildSelection!==def||buildPlacementSource!==source||buildPlacementItemId!==itemId)return;
+  applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);
   buildGhost=model;buildGhost.userData.isBuildGhost=true;
   buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});
   raftBuildRoot.add(buildGhost);
