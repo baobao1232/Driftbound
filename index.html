@@ -604,7 +604,7 @@ function useEquippedTool(power=0){
  if(activeTool==='axe'){playCharacterAction('Axe_Chop');toast('Vung rìu — hướng chuột vào cây');return;}
  if(!activeTool&&hotbarSlots[activeHotbarIndex]==='fish'){consumeFish();}
 }
-function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const supportY=getDeckSupportLocalY(local.x,local.z);const stairY=stairSurfaceYAtWorld(world.x,world.z);const stairLocalY=stairY===null?null:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;const floorY=supportY===null?stairLocalY:Math.max(supportY,stairLocalY??-Infinity);if(floorY!==null&&Math.abs(player.position.y-floorY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
+function jumpOrSwim(){if(swimming){strokeBoost=.55;return;}const world=playerWorldPosition();raft.updateMatrixWorld(true);const local=raft.worldToLocal(world.clone());const supportY=getDeckSupportLocalY(local.x,local.z,.06);const stairY=stairSurfaceYAtWorld(world.x,world.z);const stairLocalY=stairY===null?null:raft.worldToLocal(new THREE.Vector3(world.x,stairY,world.z)).y;const floorY=supportY===null?stairLocalY:Math.max(supportY,stairLocalY??-Infinity);if(floorY!==null&&Math.abs(player.position.y-floorY)<.06&&jumpVelocity===0)jumpVelocity=4.3;}
 function finishClimbRaft(){
  if(!climbingRaft)return;
  climbingRaft=false;
@@ -2109,8 +2109,8 @@ function getBaseRaftDeckSurfaceY(x,z){
  }
  return Number.isFinite(best)?best+.01:.325;
 }
-function getDeckSupportLocalY(x,z){
- const supportMargin=.42;let best=null;
+function getDeckSupportLocalY(x,z,supportMargin=.42){
+ let best=null;
  // The base raft support height is measured from the current GLB so raft model updates
  // cannot leave wall placement locked to the old hard-coded deck height.
  for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r===raftBaseDeckRectCache?getBaseRaftDeckSurfaceY(x,z):(r.levelY??.325);if(best===null||y>best)best=y;}
@@ -2909,7 +2909,7 @@ function loop(){
    const playerWorld=playerWorldPosition();
    raft.updateMatrixWorld(true);
    const playerRaftLocal=raft.worldToLocal(playerWorld.clone());
-   const deckY=getDeckSupportLocalY(playerRaftLocal.x,playerRaftLocal.z);
+   const deckY=getDeckSupportLocalY(playerRaftLocal.x,playerRaftLocal.z,.06);
    const stairSupport=stairSurfaceYAtWorld(playerWorld.x,playerWorld.z);
    const stairLocalY=stairSupport===null?null:raft.worldToLocal(new THREE.Vector3(playerWorld.x,stairSupport,playerWorld.z)).y;
    const onDeck=deckY!==null;
