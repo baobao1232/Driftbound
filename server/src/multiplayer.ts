@@ -81,7 +81,7 @@ async function loadOrCreateWorldState(playerId: string, username: string): Promi
       await connection.execute(
         `INSERT INTO player_world_state
           (player_id, world_id, spawn_x, spawn_z, raft_x, raft_y, raft_z, player_x, player_y, player_z, structures_json)
-         VALUES (?, ?, ?, ?, ?, 0.22, ?, ?, 0.325, ?, JSON_ARRAY())`,
+         VALUES (?, ?, ?, ?, ?, 0.22, ?, ?, 0.545, ?, JSON_ARRAY())`,
         [playerId, WORLD_ID, spawnX, spawnZ, spawnX, spawnZ, spawnX, spawnZ]
       );
       const [createdRows] = await connection.execute<any[]>(
