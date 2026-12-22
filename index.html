@@ -230,7 +230,11 @@ registerForm.addEventListener('submit',async e=>{
  finally{button.disabled=false;}
 });
 document.querySelector('#authLogout').addEventListener('click',async()=>{
- try{await authRequest('/api/auth/logout',{method:'POST'});}catch(error){console.warn('Logout request failed',error);}
+ try{
+  if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}
+  if(driftboundAccount)await authRequest('/api/player/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameData:collectPlayerGameData()})});
+  await authRequest('/api/auth/logout',{method:'POST'});
+ }catch(error){console.warn('Logout save/request failed',error);}
  stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
 });
 async function authRestoreSession(){
