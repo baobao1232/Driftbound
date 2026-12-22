@@ -7,6 +7,7 @@ import { config } from "./config.js";
 import { checkDatabase, db } from "./db/pool.js";
 import authRouter from "./routes/auth.js";
 import playerDataRouter from "./routes/player-data.js";
+import adminConfigRouter from "./routes/admin-config.js";
 
 const app = express();
 
@@ -56,6 +57,8 @@ app.get("/readyz", async (_request, response) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/player", playerDataRouter);
+app.use("/api/admin", adminConfigRouter);
+app.use("/api", adminConfigRouter);
 
 const server = createServer(app);
 attachMultiplayer(server);
