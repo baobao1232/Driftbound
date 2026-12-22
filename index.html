@@ -297,7 +297,7 @@ function updateUnderwaterMaterials(){
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uShallow:{value:2.6},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
+ uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
@@ -315,7 +315,7 @@ const seaMat=new THREE.ShaderMaterial({
   p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
- uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform float uShallow;
+ uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform float uRaftYaw;uniform float uShallow;
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -345,7 +345,7 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  float raftDistance=length(vWorldPosition.xz-uRaft),shallow=1.0-smoothstep(uShallow,uShallow+3.2,raftDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
+  vec2 raftDelta=vWorldPosition.xz-uRaft;float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftLocal=vec2(raftCos*raftDelta.x-raftSin*raftDelta.y,raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(0.0,uShallow,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
   water=mix(water,vec3(.045,.43,.66),shallow*.38);water+=vec3(.025,.075,.12)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=mix(.90,.86,shallow)+fineFoam*.012;gl_FragColor=vec4(water,clamp(alpha,.84,.92));
    #include <tonemapping_fragment>
@@ -480,7 +480,7 @@ function spawn(x,z,i){
 for(let i=0;i<15;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*30;spawn(Math.cos(a)*r,Math.sin(a)*r,i)}
 const keys={};let activeTool=null,swimming=false,jumpVelocity=0,strokeBoost=0,climbingRaft=false;let fishCount=0;let inventoryOpen=false,inventoryFilter='all',inventoryPage=0,selectedInventoryItem='driftwood';
 const raycaster=new THREE.Raycaster(),mouseNdc=new THREE.Vector2(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false;
+const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let hasMouseAim=false,mouseFacingSuppressed=false;
 let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
@@ -512,7 +512,7 @@ renderer.domElement.addEventListener('contextmenu',e=>{if(buildSelection)e.preve
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(buildMenuOpen)return;if(buildSelection){if(e.button===2){e.preventDefault();clearBuildGhost();return;}if(e.button===0){e.preventDefault();placeBuildGhost();return;}}
  if(e.button!==0)return;
- e.preventDefault();updateMouseAim(e);faceAimDirection();
+ e.preventDefault();mouseFacingSuppressed=false;updateMouseAim(e);faceAimDirection();
  // Khi đang cầm cá, nhấp chuột trái để ăn ngay một con.
  if(itemDef(hotbarSlots[activeHotbarIndex])?.fishSpecies||itemDef(hotbarSlots[activeHotbarIndex])?.category==='food'){consumeFood(hotbarSlots[activeHotbarIndex]);updateHeldFish();return;}
  if(hotbarSlots[activeHotbarIndex]==='fresh_water'){drinkFreshWater('fresh_water');return;}
@@ -537,7 +537,7 @@ function releaseToolCharge(){
 addEventListener('pointerup',releaseToolCharge);
 addEventListener('pointercancel',()=>{toolCharging=false;document.querySelector('#toolCharge').classList.remove('visible');});
 function faceAimDirection(){
- if(!hasMouseAim||climbingRaft)return;
+ if(!hasMouseAim||climbingRaft||mouseFacingSuppressed)return;
  const local=aimDirection.clone();
  if(player.parent){player.parent.updateMatrixWorld(true);local.applyQuaternion(player.parent.getWorldQuaternion(new THREE.Quaternion()).invert());}
  player.rotation.y=Math.atan2(local.x,local.z);
@@ -573,6 +573,8 @@ function finishClimbRaft(){
  // Keep a clean local yaw; the raft itself supplies its gentle deck tilt.
  player.rotation.set(0,Math.atan2(localForward.x,localForward.z),0);
  swimming=false;jumpVelocity=0;strokeBoost=0;
+ // Keep the character facing the raft/deck after climbing; idle mouse aim must not turn them away.
+ mouseFacingSuppressed=true;hasMouseAim=false;
  climbStartLocal=null;climbEndLocal=null;climbElapsed=0;
  player.updateMatrix();
  if(characterLoaded)playCharacterAction('Idle');
@@ -587,6 +589,12 @@ function tryClimbRaft(){
  const deckPoint=nearestRaftDeckPoint(climbStartLocal.x,climbStartLocal.z);
  if(!deckPoint||deckPoint.d>2.8){toast('Hãy bơi đến gần một phần sàn bè để leo lên');return;}
  climbEndLocal=new THREE.Vector3(deckPoint.x,.325,deckPoint.z);
+ // Face from the water toward the chosen deck tile, in raft-local space.
+ const towardDeck=new THREE.Vector3(deckPoint.x-climbStartLocal.x,0,deckPoint.z-climbStartLocal.z);
+ if(towardDeck.lengthSq()<.0001)towardDeck.set(-climbStartLocal.x,0,-climbStartLocal.z);
+ if(towardDeck.lengthSq()<.0001)towardDeck.set(0,0,-1);
+ towardDeck.normalize();
+ player.rotation.set(0,Math.atan2(towardDeck.x,towardDeck.z),0);
  climbingRaft=true;climbElapsed=0;strokeBoost=0;
  const climb=characterActions['Climb_Up'];
  if(characterLoaded&&climb){
@@ -2295,9 +2303,11 @@ function placeBuildGhost(){
 function loadRaftBuild(){ /* Online raft structures are restored from MySQL on WS welcome. */ }
 loadRaftBuild();
 function updateShallowRadius(){
- let r=2.2;
- for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);r=Math.max(r,Math.hypot(x,z)+1.4);}
- seaMat.uniforms.uShallow.value=r;
+ if(!raftDeckCells.size){seaMat.uniforms.uRaftSize.value.set(1.5,1.5);return;}
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
+ seaMat.uniforms.uRaftSize.value.set((maxX-minX+1)*.5+.08,(maxZ-minZ+1)*.5+.08);
+ seaMat.uniforms.uShallow.value=.85;
 }
 let deckSupportLostTime=0;
 document.querySelector('#openAssetEditor')?.addEventListener('click',()=>{location.href='./editor.html';});
@@ -2548,6 +2558,7 @@ function loop(){
  }
  seaMat.uniforms.uLootCount.value=lootCount;
  seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);
+ seaMat.uniforms.uRaftYaw.value=raft.rotation.y;
  deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
  updateFishing(dt);
