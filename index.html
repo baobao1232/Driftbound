@@ -2185,61 +2185,46 @@ function updateBuildOcclusion(dt){
   playerWorld.clone().add(new THREE.Vector3(0,1.62,0)),
   playerWorld.clone().add(new THREE.Vector3(0,1.12,0))
  ];
- // Upper-level occlusion remains its own independent system.
- const candidates=buildPlaced.filter(root=>root.visible&&(()=>{
+ // Remember each placed model's original visibility. Occlusion hides the
+ // complete placed root (all GLB layers/meshes), never individual submeshes.
+ for(const root of buildPlaced){
+  if(root.userData.occlusionBaseVisible===undefined)
+   root.userData.occlusionBaseVisible=root.visible;
+ }
+ const candidates=buildPlaced.filter(root=>root.userData.occlusionBaseVisible&&(()=>{
   const id=root.userData.buildId;
   const def=BUILD_DEFS.find(d=>d.id===id);
   return def?.kind==='floor'||def?.kind==='asset_floor'||def?.kind==='asset_roof'||id==='raft_floor_wood';
  })());
- // Same-level walls use a separate raycast/fade pass. They never change
- // the upper-floor occlusion decisions below.
- const wallCandidates=buildPlaced.filter(root=>root.visible&&BUILD_DEFS.find(d=>d.id===root.userData.buildId)?.kind==='asset_wall');
- for(const root of [...new Set([...candidates,...wallCandidates])]){
-  prepareBuildOcclusionMaterials(root);
-  root.updateMatrixWorld(true);
- }
- const occludedRoots=new Set();
+ const wallCandidates=buildPlaced.filter(root=>root.userData.occlusionBaseVisible&&BUILD_DEFS.find(d=>d.id===root.userData.buildId)?.kind==='asset_wall');
+ for(const root of [...new Set([...candidates,...wallCandidates])])root.updateMatrixWorld(true);
+ const hiddenRoots=new Set();
  const directlyBlockingWalls=new Set();
  let upperDeckOccluded=false;
  for(const target of targets){
-  const direction=target.clone().sub(origin);
-  const distance=direction.length();
+  const direction=target.clone().sub(origin),distance=direction.length();
   if(distance<=.01)continue;
   buildOcclusionRaycaster.set(origin,direction.normalize());
-  buildOcclusionRaycaster.near=0;
-  buildOcclusionRaycaster.far=distance-.05;
+  buildOcclusionRaycaster.near=0;buildOcclusionRaycaster.far=distance-.05;
   for(const root of candidates){
    const hits=buildOcclusionRaycaster.intersectObject(root,true);
-   const blockingHit=hits.find(hit=>hit.point.y>playerWorld.y+.38);
-   if(!blockingHit)continue;
-   if(root.userData.buildId==='raft_floor_wood'){
-    // Upper deck is made from many separately placed floor chunks.
-    // Treat all chunks as one visual occluder: one blocking hit hides
-    // the complete upper wooden floor, not only the few chunks on the ray.
-    upperDeckOccluded=true;
-   }else{
-    // Other structures fade as one complete placed model.
-    occludedRoots.add(root);
-   }
+   if(!hits.some(hit=>hit.point.y>playerWorld.y+.38))continue;
+   if(root.userData.buildId==='raft_floor_wood')upperDeckOccluded=true;
+   else hiddenRoots.add(root);
   }
  }
- // Check same-level walls against the camera-to-player sight line.
- // Multiple wall pieces crossed by the sight line are all considered.
+ // Same-height walls: hide every complete wall model crossed by the view ray.
  for(const target of targets){
-  const direction=target.clone().sub(origin);
-  const distance=direction.length();
+  const direction=target.clone().sub(origin),distance=direction.length();
   if(distance<=.01)continue;
   buildOcclusionRaycaster.set(origin,direction.normalize());
-  buildOcclusionRaycaster.near=0;
-  buildOcclusionRaycaster.far=distance-.05;
+  buildOcclusionRaycaster.near=0;buildOcclusionRaycaster.far=distance-.05;
   for(const root of wallCandidates){
    const hits=buildOcclusionRaycaster.intersectObject(root,true);
    if(hits.some(hit=>hit.point.y>playerWorld.y+.25))directlyBlockingWalls.add(root);
   }
  }
- // Expand only to immediately adjacent wall pieces on the same height,
- // so a connected wall section fades as one region instead of flickering
- // piece-by-piece when the player moves.
+ // Keep connected same-level wall sections hidden as a whole model region.
  const wallOccludedRoots=new Set(directlyBlockingWalls);
  for(const blocker of directlyBlockingWalls){
   const blockerPos=blocker.getWorldPosition(new THREE.Vector3());
@@ -2251,45 +2236,15 @@ function updateBuildOcclusion(dt){
     wallOccludedRoots.add(wall);
   }
  }
- for(const root of wallCandidates){
-  const opacity=wallOccludedRoots.has(root) ? 0 : 1;
-  root.traverse(mesh=>{
-   if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
-    mesh.userData.occlusionTarget=opacity;
-  });
- }
+ for(const root of wallOccludedRoots)hiddenRoots.add(root);
  if(upperDeckOccluded){
   for(const root of candidates)
-   if(root.userData.buildId==='raft_floor_wood')occludedRoots.add(root);
+   if(root.userData.buildId==='raft_floor_wood')hiddenRoots.add(root);
  }
- for(const root of candidates){
-  const opacity=occludedRoots.has(root)?0:1;
-  root.traverse(mesh=>{
-   if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
-    mesh.userData.occlusionTarget=opacity;
-  });
- }
- for(const root of buildPlaced)root.traverse(mesh=>{
-  if(!mesh.isMesh||!mesh.userData.occlusionMaterialsReady)return;
-  const targetOpacity=mesh.userData.occlusionTarget??1;
-  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-  const originals=mesh.userData.occlusionOriginalMaterials||[];
-  for(let i=0;i<mats.length;i++){
-   const mat=mats[i],original=originals[i]||{};
-   const next=THREE.MathUtils.damp(mat.opacity??1,targetOpacity,30,dt);
-   mat.opacity=next;
-   if(targetOpacity<.999||next<.999){
-    mat.transparent=true;
-    mat.depthWrite=false;
-   }else{
-    mat.transparent=original.transparent??false;
-    mat.depthWrite=original.depthWrite??true;
-    mat.opacity=original.opacity??1;
-   }
-  }
- });
+ // Toggle visibility on the placed model root, not on its individual meshes.
+ for(const root of buildPlaced)
+  root.visible=!!root.userData.occlusionBaseVisible&&!hiddenRoots.has(root);
 }
-
 function applyBuildAttachments(parent,def,force=false){
  if(!parent||!def)return;
  const attachments=getBuildEditorConfig(def.id).attachments;
