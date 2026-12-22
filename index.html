@@ -2100,20 +2100,34 @@ function updateBuildOcclusion(dt){
 
 function applyBuildAttachments(parent,def,force=false){
  if(!parent||!def||(!force&&parent.userData.buildAttachmentsApplied))return;
+ // Cancel callbacks from an older config refresh before rebuilding this parent's sockets.
+ const generation=(parent.userData.buildAttachmentGeneration||0)+1;
+ parent.userData.buildAttachmentGeneration=generation;
  if(force)parent.children.filter(child=>child.userData.isBuildAttachment).forEach(child=>child.removeFromParent());
- parent.userData.buildAttachmentsApplied=true;
  const attachments=getBuildEditorConfig(def.id).attachments;
- if(!Array.isArray(attachments))return;
+ parent.userData.buildAttachmentsApplied=true;
+ if(!Array.isArray(attachments)||!attachments.length)return;
  for(const socket of attachments){
-  const childDef=BUILD_DEFS.find(d=>d.id===socket.buildId);if(!childDef)continue;
+  const childDef=BUILD_DEFS.find(d=>d.id===socket.buildId);
+  if(!childDef)continue;
   buildModel(childDef,child=>{
-   if(!parent.parent&&!parent.userData.isRemoteBuild)return;
+   // A config refresh may have replaced this socket list while the model was loading.
+   if(parent.userData.buildAttachmentGeneration!==generation)return;
+   if(!parent.parent&&!parent.userData.isRemoteBuild&&!parent.userData.isBuildGhost)return;
    applyBuildEditorSettings(child,childDef);
    child.position.set(Number(socket.position?.x)||0,Number(socket.position?.y)||0,Number(socket.position?.z)||0);
-   child.rotation.set(THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0));
+   child.rotation.set(
+    THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),
+    THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),
+    THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0)
+   );
    child.scale.multiplyScalar(Math.max(.05,Number(socket.scale)||1));
-   child.userData.isBuildAttachment=true;child.userData.socketId=socket.id;
+   child.visible=true;
+   child.userData.isBuildAttachment=true;
+   child.userData.socketId=socket.id;
+   child.userData.buildId=childDef.id;
    parent.add(child);
+   child.updateMatrixWorld(true);
   });
  }
 }
