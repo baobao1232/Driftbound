@@ -2650,7 +2650,7 @@ function loop(){
  const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
  // The player stands at the raft origin, so anchor the raft's vertical motion
  // to the exact wave height at that point; edge samples are only for tilt.
- raft.position.y=hC+.22;
+ raft.position.y=hC+.42;
  // Keep the deck nearly level: waves move the raft vertically, but should not
  // pitch it enough to let the rendered water cut through the deck.
  const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.42,-.075,.075);
