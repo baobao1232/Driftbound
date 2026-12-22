@@ -2606,9 +2606,19 @@ function getBuildGhostCenterOffsetLocal(model){
  if(!model)return new THREE.Vector3();
  model.updateMatrixWorld(true);
  const modelRoot=model.children.find(child=>!child.userData?.isBuildAttachment&&!child.userData?.isSocketGhost)||model;
- const bounds=new THREE.Box3().setFromObject(modelRoot);
- if(bounds.isEmpty())return new THREE.Vector3();
- const centerInRaft=raft.worldToLocal(bounds.getCenter(new THREE.Vector3()));
+ modelRoot.updateMatrixWorld(true);
+ const inverseRoot=modelRoot.matrixWorld.clone().invert();
+ const localBounds=new THREE.Box3();
+ modelRoot.traverse(child=>{
+  if(!child.isMesh||!child.geometry)return;
+  if(!child.geometry.boundingBox)child.geometry.computeBoundingBox();
+  if(!child.geometry.boundingBox)return;
+  const relative=inverseRoot.clone().multiply(child.matrixWorld);
+  localBounds.union(child.geometry.boundingBox.clone().applyMatrix4(relative));
+ });
+ if(localBounds.isEmpty())return new THREE.Vector3();
+ const centerWorld=modelRoot.localToWorld(localBounds.getCenter(new THREE.Vector3()));
+ const centerInRaft=raft.worldToLocal(centerWorld);
  const originInRaft=raft.worldToLocal(model.getWorldPosition(new THREE.Vector3()));
  return centerInRaft.sub(originInRaft);
 }
