@@ -1127,7 +1127,7 @@ function getBuildCollisionMeshes(object){
 // Chỉ lấy mặt tam giác hướng lên của chính collision mesh làm mặt đặt chân.
 // Không suy đoán trục cầu thang, không dùng lane giữa hay hộp bao mesh.
 function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
- const origin=new THREE.Vector3(x,referenceY+.55,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,1.5);
+ const origin=new THREE.Vector3(x,referenceY+.75,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,1.8);
  let best=null;
  for(const object of solidObjects){
   if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
@@ -1141,7 +1141,7 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
     const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if(normal.y<.55)continue;
     const rise=hit.point.y-referenceY;
-    if(rise<-.9||rise>.42)continue;
+    if(rise<-.9||rise>.65)continue;
     if(best===null||hit.point.y>best)best=hit.point.y;
    }
   }
@@ -1174,6 +1174,7 @@ function blockedAt(x,z,candidateFootY=null){
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45],candidates=getBuildCollisionMeshes(object);
+    const hasStepSurface=stairSurfaceYAtWorld(x,z,p.y)!==null;
     const offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
     const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
     let hitSolid=false;
@@ -1183,7 +1184,15 @@ function blockedAt(x,z,candidateFootY=null){
      for(const item of candidates){
       if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
       buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
-      if(buildMeshRayHits.some(hit=>hit.distance>.015)){hitSolid=true;break;}
+      for(const hit of buildMeshRayHits){
+       if(hit.distance<=.015)continue;
+       const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+       // Bỏ qua riêng mặt đứng của bậc theo hướng đang leo khi có mặt bậc
+       // đỡ chân ở vị trí đích; mặt bên và mặt sau vẫn là vật cản.
+       const isStepRiser=hasStepSurface&&normal&&Math.abs(normal.y)<.35&&Math.abs(normal.dot(dir))>.65;
+       if(!isStepRiser){hitSolid=true;break;}
+      }
+      if(hitSolid)break;
      }
      if(hitSolid)break;
     }}
