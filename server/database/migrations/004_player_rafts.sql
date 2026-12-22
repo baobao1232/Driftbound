@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS player_world_state (
   raft_z DOUBLE NOT NULL,
   raft_yaw DOUBLE NOT NULL DEFAULT 0,
   player_x DOUBLE NOT NULL,
-  player_y DOUBLE NOT NULL DEFAULT 0.325,
+  player_y DOUBLE NOT NULL DEFAULT 0.545,
   player_z DOUBLE NOT NULL,
   player_yaw DOUBLE NOT NULL DEFAULT 0,
   player_on_raft BOOLEAN NOT NULL DEFAULT TRUE,
