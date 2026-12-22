@@ -1120,8 +1120,8 @@ function stairSurfaceYAtWorld(x,z){
  const p=playerWorldPosition();
  // Cast far enough above the feet to detect the next tread while climbing,
  // and below them to keep descending across the stair mesh supported.
- const origin=new THREE.Vector3(x,p.y+.78,z),down=new THREE.Vector3(0,-1,0);
- const ray=new THREE.Raycaster(origin,down,0,1.55);
+ const origin=new THREE.Vector3(x,p.y+1.05,z),down=new THREE.Vector3(0,-1,0);
+ const ray=new THREE.Raycaster(origin,down,0,2.1);
  let best=null,bestDrop=Infinity;
  for(const object of solidObjects){
   if(!object.visible||object.userData.buildId!=='raft_stairs')continue;
@@ -1131,7 +1131,7 @@ function stairSurfaceYAtWorld(x,z){
    if(!hit.object.isMesh||!hit.object.visible)continue;
    const drop=p.y-hit.point.y;
    // A tread may be modestly above the player's feet during an uphill step.
-   if(drop>=-.65&&drop<=.65&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
+   if(drop>=-.9&&drop<=.9&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
   }
  }
  return best;
@@ -1160,7 +1160,7 @@ function blockedAt(x,z){
    const axis=stairDepth>=stairWidth?'z':'x',across=axis==='z'?'x':'z';
    const acrossMin=across==='x'?stairBounds.min.x:stairBounds.min.z;
    const acrossMax=across==='x'?stairBounds.max.x:stairBounds.max.z;
-   const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.22;
+   const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.42;
    // The center lane is traversable ONLY when an actual stair tread
    // supports the candidate position at the player's current foot height.
    // This prevents walking through the staircase from front to back or
@@ -1172,7 +1172,7 @@ function blockedAt(x,z){
     const rise=treadY===null?Infinity:treadY-p.y;
     // Let the player step onto the next/previous tread; without a real tread
     // under this position, retain mesh-bound blocking to prevent passing through.
-    if(treadY!==null&&rise>=-.65&&rise<=.65)continue;
+    if(treadY!==null&&rise>=-.9&&rise<=.9)continue;
    }
    let sideBlocked=false;
    object.traverse(mesh=>{
