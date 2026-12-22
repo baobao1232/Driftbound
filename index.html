@@ -1139,7 +1139,7 @@ function blockedAt(x,z){
   const buildId=object.userData.buildId;
   if(buildId&&getBuildEditorConfig(buildId).collision===false)continue;
   object.updateMatrixWorld(true);
-  if(buildId==='raft_stairs'){
+  if(buildId==='raft_stairs'&&assetCollisionConfig(buildId)?.mode!=='mesh'){
    // Keep the central tread lane walkable, but collide against the actual
    // side meshes so the player cannot pass through the staircase cheeks.
    const stairBounds=object.userData.stairLocalBounds||(object.userData.stairLocalBounds=objectLocalBounds(object));
@@ -1180,7 +1180,7 @@ function blockedAt(x,z){
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist);
-    const heights=[.16,.72,1.28,1.55],offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
+    const heights=[.48,.9,1.35,1.55],offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
     const meshRay=new THREE.Raycaster();meshRay.near=0;meshRay.far=dist+radius*.35;
     let hitSolid=false;
     for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
