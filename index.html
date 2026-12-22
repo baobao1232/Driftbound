@@ -2423,7 +2423,8 @@ function updateBuildGhost(){
   const extra=new THREE.Vector3(Number(cfg.x)||0,Number(cfg.y)||0,Number(cfg.z)||0).applyEuler(socketPlacement.anchor.rotation);
   const pos=socketPlacement.position.clone().add(extra);
   x=pos.x;z=pos.z;y=pos.y;
-  buildGhost.scale.setScalar(Math.max(.05,Number(socket.scale)||1));
+  if(!buildGhost.userData.buildSocketBaseScale)buildGhost.userData.buildSocketBaseScale=buildGhost.scale.clone();
+  buildGhost.scale.copy(buildGhost.userData.buildSocketBaseScale).multiplyScalar(Math.max(.05,Number(socket.scale)||1));
  }else{
   buildGhost.rotation.set(0,rotation,0);
   const fp0=getBuildFootprint(buildGhost,rotation);
