@@ -2662,12 +2662,16 @@ function updateBuildGhost(){
   const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp0,buildGhost):null;
   const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp0,buildGhost):null;
   const snap=Math.max(.1,Number(cfg.snap)||1);
+  const autoSnapped=!!(upperFloor||floorPlacement||wallPlacement);
   x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:(cfg.snapEnabled===false?targetX:snapBuildAxis(targetX,fp0.w,snap))));
   z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:(cfg.snapEnabled===false?targetZ:snapBuildAxis(targetZ,fp0.d,snap))));
-  x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
+  // Auto placements are already calculated from the real, editor-scaled bounds
+  // of the neighboring build. Applying this build's editor offset again here
+  // accumulates the offset on every new tile and opens visible seams.
+  if(!autoSnapped){x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;}
   const baseRect=getRaftDeckRects()[0];
   const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
-  y=(upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):((buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?(supportY??.325)+Math.max(1.2,(Number(buildGhost.userData.buildHeight)||.22)*.5):(supportY??.325))))+(Number(cfg.y)||0);
+  y=(upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):((buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?(supportY??.325)+Math.max(1.2,(Number(buildGhost.userData.buildHeight)||.22)*.5):(supportY??.325))))+(autoSnapped?0:(Number(cfg.y)||0));
  }
  buildGhost.position.set(x,y,z);
  const fp=getBuildFootprint(buildGhost,rotation);
