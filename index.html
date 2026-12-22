@@ -2568,9 +2568,14 @@ function getNearestEditorSocketPlacement(def){
   const hostId=host.userData.buildId;
   if(!hostId)continue;
   host.updateMatrixWorld(true);
-  const worldCenter=new THREE.Box3().setFromObject(host).getCenter(new THREE.Vector3());
-  const center=raft.worldToLocal(worldCenter);
-  anchors.push({id:hostId,position:center,rotation:host.rotation.clone()});
+  // Build Editor authors socket coordinates around the model's BOUNDING-BOX CENTER.
+  // Runtime build wrappers use a bottom-center origin, so convert the socket through
+  // the host's full world matrix (including editor scale/rotation), after shifting
+  // from editor-center coordinates to the wrapper's bottom-center coordinates.
+  const hostQ=host.getWorldQuaternion(new THREE.Quaternion());
+  const raftQ=raft.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const relativeQ=raftQ.multiply(hostQ);
+  anchors.push({id:hostId,host,rotation:new THREE.Euler().setFromQuaternion(relativeQ)});
  }
  let best=null,bestDistance=Infinity;
  for(const anchor of anchors){
@@ -2584,7 +2589,15 @@ function getNearestEditorSocketPlacement(def){
     Number(socket.position.y)||0,
     Number(socket.position.z)||0
    );
-   const position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
+   let position;
+   if(anchor.host){
+    // Socket coordinates are relative to the centered editor preview, not the
+    // bottom-origin runtime wrapper. Include host height and all applied scales.
+    localPosition.y+=(Number(anchor.host.userData.buildHeight)||0)/2;
+    position=raft.worldToLocal(anchor.host.localToWorld(localPosition));
+   }else{
+    position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
+   }
    const dx=position.x-playerLocal.x,dz=position.z-playerLocal.z,d=dx*dx+dz*dz;
    if(d<bestDistance){
     bestDistance=d;
