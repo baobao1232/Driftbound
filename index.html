@@ -1143,9 +1143,9 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
     const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if(normal.y<.35)continue;
     const rise=hit.point.y-referenceY;
-    // Cho phép bắt mặt bậc đầu tiên kể cả khi sàn bè và chân cầu thang
-    // lệch cao độ; điểm đặt chân vẫn lấy đúng từ tam giác mesh bên dưới.
-    if(rise<-1.2||rise>2.4)continue;
+    // Chỉ nhận mặt bậc có thể bước lên liên tục từ cao độ chân hiện tại.
+    // Không bắt mặt bậc cao ở đầu sau của cầu thang, tránh snap/teleport lên trên.
+    if(rise<-.12||rise>.34)continue;
     if(best===null||hit.point.y>best)best=hit.point.y;
    }
   }
@@ -1172,10 +1172,28 @@ function blockedAt(x,z,candidateFootY=null){
   }
   const customCollision=assetCollisionConfig(buildId);
   if((buildId==='raft_stairs'||buildId==='raft_stairs_modular')&&customCollision?.mode==='mesh'){
-   // Mặt đứng của từng bậc không được chặn chuyển động ngang: nếu raycast
-   // vào riser thì player phải nhảy mới vượt được bậc đầu tiên.
-   // Độ cao đứng vẫn chỉ được lấy từ tam giác mặt bậc trong
-   // stairSurfaceYAtWorld(); các vật cản độc lập (cột/tường) vẫn collision bình thường.
+   // Chỉ bỏ qua mặt đứng khi điểm đích có mặt bậc hợp lệ trong tầm bước.
+   // Nếu không có mặt đỡ chân ở cao độ kế tiếp thì mesh vẫn chặn phía sau.
+   if(stairSurfaceYAtWorld(x,z,p.y)!==null)continue;
+   const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
+   if(dist>.0005){
+    const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45],candidates=getBuildCollisionMeshes(object);
+    const offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
+    const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
+    let hitSolid=false;
+    for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
+     const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,footY+h,p.z+oz-dir.z*radius*.25);
+     meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
+     for(const item of candidates){
+      if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
+      buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
+      for(const hit of buildMeshRayHits){if(hit.distance>.015){hitSolid=true;break;}}
+      if(hitSolid)break;
+     }
+     if(hitSolid)break;
+    }}
+    if(hitSolid)return true;
+   }
    continue;
   }
   if(customCollision?.mode==='mesh'){
