@@ -2137,7 +2137,7 @@ function updateBuildOcclusion(dt){
   }
  }
  for(const root of wallCandidates){
-  const opacity=wallOccludedRoots.has(root) ? 0.22 : 1;
+  const opacity=wallOccludedRoots.has(root) ? 0 : 1;
   root.traverse(mesh=>{
    if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
     mesh.userData.occlusionTarget=opacity;
