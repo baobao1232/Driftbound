@@ -2382,37 +2382,26 @@ function getNearestEditorSocketPlacement(def){
  for(const floor of buildPlaced){
   const id=floor.userData.buildId;
   if(!['raft_floor','raft_floor_wood'].includes(id))continue;
+  // Runtime floor wrappers are bottom-centered; Build Editor's reference
+  // model is centered on its bounding box.
   anchors.push({id,position:new THREE.Vector3(floor.position.x,floor.position.y+(floor.userData.buildHeight||.22)/2,floor.position.z),rotation:floor.rotation.clone()});
  }
+ // IMPORTANT: attachments are stored on the BUILD BEING EDITED (the wall),
+ // while socket.buildId identifies the reference floor shown in the editor.
+ // Do not read attachments from the floor config.
+ const sockets=getBuildEditorConfig(def.id).attachments;
+ if(!Array.isArray(sockets)||!sockets.length)return null;
  let best=null,bestDistance=Infinity;
  for(const anchor of anchors){
-  // Sockets belong to the REFERENCE FLOOR/build configured in Build Editor,
-  // not to the wall (or other item) currently being placed.
-  const parentCfg=getBuildEditorConfig(anchor.id);
-  const sockets=Array.isArray(parentCfg.attachments)?parentCfg.attachments:[];
-  const parentScale=Math.max(.05,Number(parentCfg.scale)||1);
-  const parentRotation=new THREE.Euler(
-   0,
-   THREE.MathUtils.degToRad(Number(parentCfg.rotation)||0),
-   0
-  );
-  const parentQ=new THREE.Quaternion().setFromEuler(parentRotation);
   const anchorQ=new THREE.Quaternion().setFromEuler(anchor.rotation);
-  const fullAnchorQ=anchorQ.clone().multiply(parentQ);
   for(const socket of sockets){
-   if(!socket?.position)continue;
-   if(socket.buildId&&socket.buildId!==anchor.id)continue;
+   if(!socket?.position||socket.buildId!==anchor.id)continue;
    const localPosition=new THREE.Vector3(
     Number(socket.position.x)||0,
     Number(socket.position.y)||0,
     Number(socket.position.z)||0
-   ).multiplyScalar(parentScale).applyQuaternion(parentQ);
-   const parentOffset=new THREE.Vector3(
-    Number(parentCfg.x)||0,
-    Number(parentCfg.y)||0,
-    Number(parentCfg.z)||0
-   ).applyQuaternion(anchorQ);
-   const position=anchor.position.clone().add(parentOffset).add(localPosition.applyQuaternion(anchorQ));
+   );
+   const position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
    const dx=position.x-playerLocal.x,dz=position.z-playerLocal.z,d=dx*dx+dz*dz;
    if(d<bestDistance){
     bestDistance=d;
@@ -2421,7 +2410,7 @@ function getNearestEditorSocketPlacement(def){
      THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),
      THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0)
     ));
-    const worldQ=fullAnchorQ.clone().multiply(socketQ);
+    const worldQ=anchorQ.clone().multiply(socketQ);
     best={socket,anchor,position,rotation:new THREE.Euler().setFromQuaternion(worldQ),parentId:anchor.id};
    }
   }
