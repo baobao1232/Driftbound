@@ -408,7 +408,7 @@ const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisual
 let BUILD_DEFS=[];
 let cachedBuildEditorConfig={},globalConfigPollTimer=null;
 function readBuildEditorConfig(){return cachedBuildEditorConfig;}
-async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};for(const obj of buildPlaced||[]){const def=BUILD_DEFS.find(d=>d.id===obj.userData.buildId);if(def){applyBuildEditorSettings(obj,def);applyBuildAttachments(obj,def);}}if(buildGhost&&buildSelection)applyBuildEditorSettings(buildGhost,buildSelection);}catch(error){console.warn('Global config refresh failed:',error);}}
+async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};for(const obj of buildPlaced||[]){const def=BUILD_DEFS.find(d=>d.id===obj.userData.buildId);if(def){applyBuildEditorSettings(obj,def);}}if(buildGhost&&buildSelection)applyBuildEditorSettings(buildGhost,buildSelection);}catch(error){console.warn('Global config refresh failed:',error);}}
 function getBuildEditorConfig(id){return readBuildEditorConfig()[id]||{};}
 function applyBuildEditorSettings(model,def){
  if(!model||!def)return;
@@ -2209,7 +2209,8 @@ function registerPlacedBuild(model,save=true){
  }
  updateShallowRadius();
  prepareBuildOcclusionMaterials(model);
- applyBuildAttachments(model,def);
+ // Editor sockets are placement anchors for this build, not child instances.
+ // Never clone the placed build at every saved socket.
  buildPlaced.push(model);
  if(save)saveRaftBuild();
 }
@@ -2650,7 +2651,7 @@ function syncRemoteRaftStructures(playerId,rows){
   buildModel(def,model=>{
    if(multiplayerRemoteRafts.get(playerId)!==data||data.builds.has(id))return;
    applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
-   model.rotation.y=Number(row.rotation)||0;model.userData.isRemoteBuild=true;data.buildRoot.add(model);data.builds.set(id,model);applyBuildAttachments(model,def);
+   model.rotation.y=Number(row.rotation)||0;model.userData.isRemoteBuild=true;data.buildRoot.add(model);data.builds.set(id,model);
   });
  }
 }
