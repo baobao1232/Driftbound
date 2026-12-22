@@ -1961,7 +1961,7 @@ function updateMarineEcosystem(dt){
 }
 
 let seaFrame=0;
-const clock=new THREE.Clock();let time=0;
+const clock=new THREE.Clock();let time=(Date.now()/1000)%900;
 
 // === RAFT BUILD SYSTEM: snapped local-grid placement ===
 const raftBuildRoot=new THREE.Group();raft.add(raftBuildRoot);
