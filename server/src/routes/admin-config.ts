@@ -66,7 +66,7 @@ router.get("/config", requireAdmin, async (_request, response) => {
 
 router.put("/config/:key", requireAdmin, async (request: AdminRequest, response) => {
   const key = String(request.params.key || "");
-  if (!["build_editor", "asset_editor"].includes(key)) {
+  if (!["build_editor", "asset_editor", "island_generator"].includes(key)) {
     response.status(404).json({ error: "unknown_config_key" }); return;
   }
   const value = request.body?.config;
