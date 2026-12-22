@@ -9,8 +9,24 @@ const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
+const allowedOrigins = new Set([config.CORS_ORIGIN]);
+if (config.NODE_ENV !== "production") {
+  try {
+    const configuredOrigin = new URL(config.CORS_ORIGIN);
+    if (configuredOrigin.hostname === "localhost" || configuredOrigin.hostname === "127.0.0.1") {
+      const alias = configuredOrigin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+      configuredOrigin.hostname = alias;
+      allowedOrigins.add(configuredOrigin.origin);
+    }
+  } catch {
+    // CORS_ORIGIN is validated by the environment schema.
+  }
+}
 app.use(cors({
-  origin: config.CORS_ORIGIN,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
