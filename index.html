@@ -1256,7 +1256,7 @@ function blockedAt(x,z,candidateFootY=null){
      currentPenetration=Math.max(currentPenetration,depth);
     }
     if(x>minX&&x<maxX&&z>minZ&&z<maxZ){
-     const depth=Math.min(x-minX,maxX-x,z-minZ,z-maxZ);
+     const depth=Math.min(x-minX,maxX-x,z-minZ,maxZ-z);
      candidatePenetration=Math.max(candidatePenetration,depth);
     }
    });
