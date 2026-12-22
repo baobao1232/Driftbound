@@ -435,6 +435,7 @@ function itemEditorConfig(id,mode='held'){
 }
 function assetCollisionConfig(buildId){
  const def=BUILD_DEFS.find(x=>x.id===buildId);if(!def||getBuildEditorConfig(buildId).collision===false)return null;
+ const buildShape=getBuildEditorConfig(buildId).collisionShape;if(buildShape)return buildShape;
  const path=def.model?'assets/'+(def.assetFolder||'raft_structures')+'/'+def.model:null;
  const entry=readAssetEditorConfig()[path]||readAssetEditorConfig()[buildId];
  return entry?.placed?.collisionEnabled===false?null:entry?.placed?.collision||null;
