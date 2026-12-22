@@ -1135,7 +1135,7 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
   const origin=new THREE.Vector3(x+ox,referenceY+3.0,z+oz);
   const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,4.5);
   for(const object of solidObjects){
-   if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
+   if((!object.visible&&!object.userData.occlusionHidden)||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
    if(assetCollisionConfig(object.userData.buildId)?.mode!=='mesh')continue;
    object.updateMatrixWorld(true);
    for(const item of getBuildCollisionMeshes(object)){
@@ -1158,7 +1158,7 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
 function blockedAt(x,z,candidateFootY=null){
  const p=playerWorldPosition(),footY=Number.isFinite(candidateFootY)?candidateFootY:p.y,radius=.28,bodyBottom=footY+.06,bodyTop=footY+1.62;
  for(const object of solidObjects){
-  if(!object.visible)continue;
+  if(!object.visible&&!object.userData.occlusionHidden)continue;
   if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
   const buildId=object.userData.buildId;
   if(buildId&&getBuildEditorConfig(buildId).collision===false)continue;
@@ -2062,7 +2062,7 @@ function getDeckSupportLocalY(x,z){
   const origin=raft.localToWorld(new THREE.Vector3(x,playerLocal.y+12,z));
   const raycaster=new THREE.Raycaster(origin,down,0,24);
   for(const floor of buildPlaced){
-   if(!floor.visible||floor.userData.buildId!=='raft_floor_wood')continue;
+   if(floor.userData.buildId!=='raft_floor_wood')continue;
    floor.updateMatrixWorld(true);
    const hits=raycaster.intersectObject(floor,true);
    for(const hit of hits){
@@ -2242,8 +2242,10 @@ function updateBuildOcclusion(dt){
    if(root.userData.buildId==='raft_floor_wood')hiddenRoots.add(root);
  }
  // Toggle visibility on the placed model root, not on its individual meshes.
- for(const root of buildPlaced)
-  root.visible=!!root.userData.occlusionBaseVisible&&!hiddenRoots.has(root);
+ for(const root of buildPlaced){
+  root.userData.occlusionHidden=!!root.userData.occlusionBaseVisible&&hiddenRoots.has(root);
+  root.visible=!!root.userData.occlusionBaseVisible&&!root.userData.occlusionHidden;
+ }
 }
 function applyBuildAttachments(parent,def,force=false){
  if(!parent||!def)return;
