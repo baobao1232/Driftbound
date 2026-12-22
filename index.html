@@ -641,16 +641,27 @@ const LURE_ITEM_DEFS=[
  {id:'lure_turtle',name:'Lure Rùa',glyph:'🐢',category:'resources',stackable:false,model:'assets/items/lure_turtle.glb',desc:'Mồi giả có animation, gắn vào cần câu.'},
  {id:'lure_worm',name:'Lure Giun',glyph:'🪱',category:'resources',stackable:false,model:'assets/items/lure_worm.glb',desc:'Mồi giả có animation, gắn vào cần câu.'}
 ];
-inventoryItems.push(...EXTRA_ITEM_DEFS,...FISH_ITEM_DEFS,...LURE_ITEM_DEFS,{id:'rope',name:'Dây thừng',glyph:'🪢',category:'resources',stackable:true,desc:'Dây bện từ vật liệu thu hồi.'},{id:'stone',name:'Đá',glyph:'🪨',category:'resources',stackable:true,desc:'Đá thô dùng chế tạo.'},
+inventoryItems.push(...EXTRA_ITEM_DEFS.filter(item=>!inventoryItems.some(existing=>existing.id===item.id)),...FISH_ITEM_DEFS,...LURE_ITEM_DEFS,{id:'rope',name:'Dây thừng',glyph:'🪢',category:'resources',stackable:true,desc:'Dây bện từ vật liệu thu hồi.'},{id:'stone',name:'Đá',glyph:'🪨',category:'resources',stackable:true,desc:'Đá thô dùng chế tạo.'},
  {id:'storage_chest_item',name:'Rương chứa đồ',glyph:'📦',category:'placeables',stackable:true,desc:'Rương có thể đặt lên bè.',placeableBuild:'storage_chest'},
  {id:'cooking_station_item',name:'Bếp nấu',glyph:'🔥',category:'placeables',stackable:true,desc:'Trạm nấu ăn có thể đặt lên bè.',placeableBuild:'cooking_station'},
  {id:'crafting_table_item',name:'Bàn chế tạo',glyph:'🛠️',category:'placeables',stackable:true,desc:'Bàn làm việc có thể đặt lên bè.',placeableBuild:'crafting_table'},
- {id:'water_purifier_item',name:'Máy lọc nước',glyph:'💧',category:'placeables',stackable:true,desc:'Máy lọc nước có thể đặt lên bè.',placeableBuild:'water_purifier'});
-for(const item of EXTRA_ITEM_DEFS){if(item.id.startsWith('book_'))item.model='assets/items/'+item.id+'.glb';}
+ {id:'water_purifier_item',name:'Máy lọc nước',glyph:'💧',category:'placeables',stackable:true,desc:'Máy lọc nước có thể đặt lên bè.',placeableBuild:'water_purifier'},
+ {id:'bed_item',name:'Giường gỗ',glyph:'🛏️',category:'placeables',stackable:false,desc:'Giường nghỉ đặt trên bè.',placeableBuild:'bed'},
+ {id:'awning_item',name:'Mái che',glyph:'⛺',category:'placeables',stackable:false,desc:'Mái che nhỏ cho khu sinh hoạt.',placeableBuild:'awning'},
+ {id:'crate_stack_item',name:'Chồng thùng gỗ',glyph:'📦',category:'placeables',stackable:false,desc:'Chồng thùng dùng lưu trữ và trang trí.',placeableBuild:'crate_stack'},
+ {id:'dock_pier_item',name:'Cầu tàu',glyph:'🪵',category:'placeables',stackable:false,desc:'Sàn cầu tàu mở rộng bên ngoài bè.',placeableBuild:'dock_pier'},
+ {id:'fishing_rack_item',name:'Giàn phơi cá',glyph:'🎣',category:'placeables',stackable:false,desc:'Giàn treo và phơi cá.',placeableBuild:'fishing_rack'},
+ {id:'lantern_post_item',name:'Cột đèn',glyph:'🏮',category:'placeables',stackable:false,desc:'Cột đèn chiếu sáng bè.',placeableBuild:'lantern_post'},
+ {id:'planter_item',name:'Chậu trồng cây',glyph:'🪴',category:'placeables',stackable:false,desc:'Chậu trồng cây trên bè.',placeableBuild:'planter'},
+ {id:'shelf_item',name:'Kệ gỗ',glyph:'🗄️',category:'placeables',stackable:false,desc:'Kệ để vật phẩm.',placeableBuild:'shelf'},
+ {id:'stove_item',name:'Bếp lò',glyph:'🔥',category:'placeables',stackable:false,desc:'Bếp lò dùng nấu nướng.',placeableBuild:'stove'},
+ {id:'table_chairs_item',name:'Bàn ghế',glyph:'🪑',category:'placeables',stackable:false,desc:'Bộ bàn ghế sinh hoạt.',placeableBuild:'table_chair'},
+ {id:'watch_tower_item',name:'Tháp canh',glyph:'🗼',category:'placeables',stackable:false,desc:'Tháp quan sát đặt trên bè.',placeableBuild:'watch_tower'});
+for(const item of EXTRA_ITEM_DEFS){if(item.id.startsWith('book_'))item.model='assets/items/'+item.id+'.glb';if(item.id==='tent')item.placeableBuild='tent';}
 for(const item of inventoryItems){if(!item.glyph)item.glyph='📦';if(!item.model&&item.id==='barrel')item.model='assets/items/item_barrel.glb';}
 inventoryItems.push(...COOKED_FOOD_DEFS);
-const cookedModelSource={cooked_clownfish:'clownfish',cooked_blue_tang:'blue_tang',cooked_angelfish:'angelfish',cooked_snapper:'snapper',cooked_tilapia:'tilapia',cooked_stingray:'stingray',cooked_shark:'shark',cooked_koi:'koi',cooked_crab:'crab',cooked_lobster:'lobster',cooked_moray:'moray',cooked_octopus:'octopus',cooked_squid:'squid'};
-for(const item of COOKED_FOOD_DEFS){const source=FISH_ITEM_DEFS.find(x=>x.id===cookedModelSource[item.id]);if(source)item.model=source.model;else if(item.id==='seafood_stew')item.model='assets/items/item_cooking_pot.glb';}
+const cookedDishModels={cooked_clownfish:'dish_clownfish_skewer.glb',cooked_blue_tang:'dish_blue_tang_steamed.glb',cooked_angelfish:'dish_angelfish_grilled.glb',cooked_snapper:'dish_snapper_grilled.glb',cooked_tilapia:'dish_tilapia_fried.glb',cooked_stingray:'dish_stingray_grilled.glb',cooked_shark:'dish_shark_steak.glb',cooked_koi:'dish_koi_sashimi.glb',cooked_crab:'dish_crab_cooked.glb',cooked_lobster:'dish_lobster_grilled.glb',cooked_moray:'dish_moray_eel_grilled.glb',cooked_octopus:'dish_octopus_grilled.glb',cooked_squid:'dish_squid_grilled.glb'};
+for(const item of COOKED_FOOD_DEFS){if(cookedDishModels[item.id])item.model='assets/foods/'+cookedDishModels[item.id];else if(item.id==='seafood_stew')item.model='assets/foods/dish_puffer_soup.glb';}
 const cookedExtraModelSource={boiled_egg:'egg',mushroom_soup:'mushroom',tropical_fruit_salad:'pineapple',honey_fruit_bowl:'honey_jar',seafood_soup:'mushroom',stuffed_mushroom:'mushroom'};
 for(const item of COOKED_FOOD_DEFS){const source=EXTRA_ITEM_DEFS.find(x=>x.id===cookedExtraModelSource[item.id]);if(source)item.model=source.model;}
 const COOK_RECIPES=[{"id":"cooked_clownfish","name":"Cá hề nướng","output":1,"ingredients":[{"id":"clownfish","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_blue_tang","name":"Cá đuôi gai xanh nướng","output":1,"ingredients":[{"id":"blue_tang","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_angelfish","name":"Cá thiên thần nướng","output":1,"ingredients":[{"id":"angelfish","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_snapper","name":"Cá hồng nướng","output":1,"ingredients":[{"id":"snapper","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_tilapia","name":"Cá rô phi nướng","output":1,"ingredients":[{"id":"tilapia","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_stingray","name":"Cá đuối nướng","output":1,"ingredients":[{"id":"stingray","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_shark","name":"Cá mập nướng","output":1,"ingredients":[{"id":"shark","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_koi","name":"Cá koi nướng","output":1,"ingredients":[{"id":"koi","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_crab","name":"Cua biển nướng","output":1,"ingredients":[{"id":"crab","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_lobster","name":"Tôm hùm nướng","output":1,"ingredients":[{"id":"lobster","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_moray","name":"Cá chình biển nướng","output":1,"ingredients":[{"id":"moray","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_octopus","name":"Bạch tuộc nướng","output":1,"ingredients":[{"id":"octopus","count":1},{"id":"driftwood","count":1}]},{"id":"cooked_squid","name":"Mực nướng","output":1,"ingredients":[{"id":"squid","count":1},{"id":"driftwood","count":1}]},{"id":"seafood_stew","name":"Lẩu hải sản","method":"pot","output":1,"ingredients":[{"id":"snapper","count":1},{"id":"crab","count":1},{"id":"potato","count":1},{"id":"carrot","count":1},{"id":"driftwood","count":2}]} ,
@@ -666,6 +677,19 @@ const CRAFT_RECIPES=[{"id":"planks","name":"Ván gỗ","category":"basic","outpu
 {"id":"cooking_station_item","name":"Bếp nấu","category":"survival","output":1,"ingredients":[{"id":"planks","count":4},{"id":"stone","count":2},{"id":"rope","count":1}]},
 {"id":"crafting_table_item","name":"Bàn chế tạo","category":"basic","output":1,"ingredients":[{"id":"planks","count":6},{"id":"rope","count":2}]},
 {"id":"water_purifier_item","name":"Máy lọc nước","category":"survival","output":1,"ingredients":[{"id":"planks","count":4},{"id":"plastic","count":4},{"id":"rope","count":2}]},{"id":"rope","name":"Dây thừng","category":"basic","output":2,"ingredients":[{"id":"plastic","count":2}]},{"id":"cloth","name":"Vải","category":"basic","output":1,"ingredients":[{"id":"plastic","count":3}]},{"id":"basket","name":"Giỏ đựng","category":"storage","output":1,"ingredients":[{"id":"driftwood","count":2},{"id":"rope","count":1}]},{"id":"crate","name":"Thùng gỗ","category":"storage","output":1,"ingredients":[{"id":"planks","count":4},{"id":"rope","count":1}]},{"id":"barrel","name":"Thùng tiếp tế","category":"storage","output":1,"ingredients":[{"id":"planks","count":5},{"id":"rope","count":2}]},{"id":"hammer","name":"Búa","category":"tools","output":1,"ingredients":[{"id":"planks","count":2},{"id":"flint","count":1}]},{"id":"shovel","name":"Xẻng","category":"tools","output":1,"ingredients":[{"id":"planks","count":2},{"id":"iron_ore","count":1}]},{"id":"machete","name":"Rựa","category":"tools","output":1,"ingredients":[{"id":"planks","count":1},{"id":"iron_ore","count":2},{"id":"cloth","count":1}]},{"id":"compass","name":"La bàn","category":"tools","output":1,"ingredients":[{"id":"iron_ore","count":1},{"id":"gem","count":1}]},{"id":"fishing_net","name":"Lưới đánh cá","category":"tools","output":1,"ingredients":[{"id":"rope","count":4},{"id":"planks","count":1}]},{"id":"cooking_pot","name":"Nồi nấu","category":"tools","output":1,"ingredients":[{"id":"iron_ore","count":3},{"id":"flint","count":1}]},{"id":"lantern","name":"Đèn lồng","category":"tools","output":1,"ingredients":[{"id":"iron_ore","count":1},{"id":"cloth","count":1},{"id":"flint","count":1}]},{"id":"crossbow","name":"Nỏ","category":"tools","output":1,"ingredients":[{"id":"planks","count":3},{"id":"rope","count":2},{"id":"iron_ore","count":1}]},{"id":"shield","name":"Khiên","category":"tools","output":1,"ingredients":[{"id":"planks","count":4},{"id":"leather_hide","count":1}]},{"id":"sleeping_bag","name":"Túi ngủ","category":"survival","output":1,"ingredients":[{"id":"cloth","count":4},{"id":"leather_hide","count":1}]},{"id":"tent","name":"Lều","category":"survival","output":1,"ingredients":[{"id":"cloth","count":6},{"id":"planks","count":3},{"id":"rope","count":3}]},{"id":"potion","name":"Thuốc hồi phục","category":"survival","output":1,"ingredients":[{"id":"herb_bundle","count":2},{"id":"berries","count":1},{"id":"honey_jar","count":1}]},{"id":"book_survival","name":"Sách sinh tồn","category":"books","output":1,"ingredients":[{"id":"cloth","count":2},{"id":"planks","count":1},{"id":"feather","count":1}]},{"id":"book_building","name":"Sách xây dựng","category":"books","output":1,"ingredients":[{"id":"cloth","count":2},{"id":"planks","count":2},{"id":"feather","count":1}]},{"id":"book_cooking","name":"Sách nấu ăn","category":"books","output":1,"ingredients":[{"id":"cloth","count":2},{"id":"berries","count":1},{"id":"feather","count":1}]},{"id":"blueprint_scroll","name":"Bản vẽ chế tạo","category":"books","output":1,"ingredients":[{"id":"cloth","count":1},{"id":"gem","count":1},{"id":"feather","count":1}]},{"id":"book_fishing","name":"Sách câu cá","category":"books","output":1,"ingredients":[{"id":"cloth","count":2},{"id":"fish","count":1},{"id":"feather","count":1}]},{"id":"book_raft","name":"Sách đóng bè","category":"books","output":1,"ingredients":[{"id":"planks","count":3},{"id":"cloth","count":1},{"id":"feather","count":1}]},{"id":"book_weapons","name":"Sách vũ khí","category":"books","output":1,"ingredients":[{"id":"iron_ore","count":1},{"id":"cloth","count":2},{"id":"feather","count":1}]},{"id":"book_alchemy","name":"Sách giả kim","category":"books","output":1,"ingredients":[{"id":"gem","count":1},{"id":"herb_bundle","count":2},{"id":"feather","count":1}]},{"id":"book_medicine","name":"Sách y dược","category":"books","output":1,"ingredients":[{"id":"herb_bundle","count":3},{"id":"cloth","count":1},{"id":"feather","count":1}]},{"id":"book_machines","name":"Sách máy móc","category":"books","output":1,"ingredients":[{"id":"iron_ore","count":2},{"id":"gold_ore","count":1},{"id":"feather","count":1}]},{"id":"book_sea","name":"Sách đại dương","category":"books","output":1,"ingredients":[{"id":"pearl_shell","count":1},{"id":"cloth","count":2},{"id":"feather","count":1}]},{"id":"book_treasure","name":"Sách kho báu","category":"books","output":1,"ingredients":[{"id":"gold_coins","count":3},{"id":"cloth","count":1},{"id":"feather","count":1}]},{"id":"book_farming","name":"Sách trồng trọt","category":"books","output":1,"ingredients":[{"id":"wheat_bundle","count":2},{"id":"cloth","count":1},{"id":"feather","count":1}]}];
+CRAFT_RECIPES.push(
+ {id:'bed_item',name:'Giường gỗ',category:'survival',output:1,ingredients:[{id:'planks',count:4},{id:'cloth',count:2}]},
+ {id:'awning_item',name:'Mái che',category:'survival',output:1,ingredients:[{id:'cloth',count:4},{id:'rope',count:2}]},
+ {id:'crate_stack_item',name:'Chồng thùng gỗ',category:'storage',output:1,ingredients:[{id:'planks',count:6},{id:'rope',count:2}]},
+ {id:'dock_pier_item',name:'Cầu tàu',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'rope',count:3}]},
+ {id:'fishing_rack_item',name:'Giàn phơi cá',category:'survival',output:1,ingredients:[{id:'planks',count:4},{id:'rope',count:3}]},
+ {id:'lantern_post_item',name:'Cột đèn',category:'building',output:1,ingredients:[{id:'planks',count:3},{id:'iron_ore',count:1},{id:'flint',count:1}]},
+ {id:'planter_item',name:'Chậu trồng cây',category:'farming',output:1,ingredients:[{id:'planks',count:4},{id:'rope',count:1}]},
+ {id:'shelf_item',name:'Kệ gỗ',category:'storage',output:1,ingredients:[{id:'planks',count:3},{id:'rope',count:1}]},
+ {id:'stove_item',name:'Bếp lò',category:'survival',output:1,ingredients:[{id:'planks',count:4},{id:'iron_ore',count:3},{id:'flint',count:1}]},
+ {id:'table_chairs_item',name:'Bàn ghế',category:'building',output:1,ingredients:[{id:'planks',count:5}]},
+ {id:'watch_tower_item',name:'Tháp canh',category:'building',output:1,ingredients:[{id:'planks',count:12},{id:'rope',count:4},{id:'cloth',count:2}]}
+);
 for(const item of inventoryItems){if(item.id==='rope')item.model='assets/items/item_cloth.glb';if(item.id==='stone')item.model='assets/items/item_flint.glb';}
 let selectedRecipeId=CRAFT_RECIPES[0].id,craftCategoryFilter='all',inventoryMode='inventory';
 const INVENTORY_SIZE=24,INVENTORY_PAGE_SIZE=24,MAX_STACK=99;
@@ -676,7 +700,7 @@ itemThumbScene.add(new THREE.HemisphereLight(0xffffff,0x526477,2.0));
 const itemThumbKey=new THREE.DirectionalLight(0xffffff,2.4);itemThumbKey.position.set(3,5,4);itemThumbScene.add(itemThumbKey);
 const itemThumbCamera=new THREE.OrthographicCamera(-.95,.95,.95,-.95,.01,30);itemThumbCamera.position.set(2.8,2.1,3.4);itemThumbCamera.lookAt(0,.05,0);
 const itemThumbTarget=new THREE.WebGLRenderTarget(112,112,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true});itemThumbTarget.texture.colorSpace=THREE.SRGBColorSpace;
-const PLACEABLE_ITEM_MODELS={cooking_station:'HS_Campfire_Cooking.glb',crafting_table:'station_crafting_table.glb',storage_chest:'station_storage_chest.glb',water_purifier:'station_water_purifier.glb'};
+const PLACEABLE_ITEM_MODELS={cooking_station:'HS_Campfire_Cooking.glb',crafting_table:'workbench.glb',storage_chest:'crate_stack.glb',water_purifier:'station_water_purifier.glb',bed:'bed.glb',awning:'awning.glb',crate_stack:'crate_stack.glb',dock_pier:'dock_pier.glb',fishing_rack:'fishing_rack.glb',lantern_post:'lantern_post.glb',planter:'planter.glb',shelf:'shelf.glb',stove:'stove.glb',table_chair:'table_chairs.glb',watch_tower:'watch_tower.glb',tent:'item_tent.glb'};
 function itemModelPath(def){if(!def)return null;if(def.model)return './'+def.model;if(def.placeableBuild&&PLACEABLE_ITEM_MODELS[def.placeableBuild])return './assets/raft_structures/'+PLACEABLE_ITEM_MODELS[def.placeableBuild];return null;}
 function renderItemThumbnail(path){return new Promise(resolve=>{const normalized=path.replace(/^\.\//,'');const def=inventoryItems.find(it=>itemModelPath(it)?.replace(/^\.\//,'')===normalized);const cfg=def?itemEditorConfig(def.id,'inventory'):{scale:1,x:0,y:0,z:0,rx:0,rot:0,rz:0};const cacheKey=path+'|'+JSON.stringify(cfg);if(itemThumbCache.has(cacheKey)){resolve(itemThumbCache.get(cacheKey));return;}itemThumbLoader.load(path,gltf=>{
  const model=gltf.scene.clone(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(1.35/(Math.max(size.x,size.y,size.z)||1)*cfg.scale);model.position.add(new THREE.Vector3(cfg.x,cfg.y,cfg.z));model.rotation.set(cfg.rx,cfg.rot,cfg.rz);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});itemThumbScene.add(model);
@@ -1740,7 +1764,7 @@ BUILD_DEFS=[
  {id:'raft_doorway',name:'Tường có cửa',kind:'asset_wall',model:'HS_Wall_Doorway.glb',assetFolder:'builds',structural:true},
  {id:'raft_stairs',name:'Cầu thang gỗ',kind:'asset_stairs',model:'HS_Stairs_Wood.glb',assetFolder:'builds',structural:true},
  {id:'raft_floor_wood',name:'Sàn gỗ xây dựng',kind:'asset_floor',model:'HS_Floor_Wood.glb',assetFolder:'builds',structural:true},
- {id:'raft_railing',name:'Lan can',kind:'railing',structural:true},
+ {id:'raft_railing',name:'Lan can',kind:'asset_wall',model:'railing.glb',structural:true},
  {id:'alarm_bell',name:'Chuông báo động',model:'station_alarm_bell.glb'},
  {id:'alchemy_bench',name:'Bàn giả kim',model:'station_alchemy_bench.glb'},
  {id:'anchor',name:'Mỏ neo',model:'station_anchor.glb'},
@@ -1749,40 +1773,61 @@ BUILD_DEFS=[
  {id:'ballista',name:'Nỏ phòng thủ',model:'station_ballista.glb'},
  {id:'bathtub',name:'Bồn tắm',model:'station_bathtub.glb'},
  {id:'battery',name:'Pin',model:'station_battery.glb'},
- {id:'bed',name:'Giường',model:'station_bed.glb'},
+ {id:'bed',name:'Giường',model:'bed.glb'},
  {id:'beehive',name:'Tổ ong',model:'station_beehive.glb'},
  {id:'chicken_coop',name:'Chuồng gà',model:'station_chicken_coop.glb'},
- {id:'collection_net',name:'Lưới thu gom',model:'station_collection_net.glb'},
+ {id:'collection_net',name:'Giàn phơi cá',model:'fishing_rack.glb'},
  {id:'cooking_station',name:'Bếp nấu',model:'HS_Campfire_Cooking.glb'},
- {id:'crafting_table',name:'Bàn chế tạo',model:'station_crafting_table.glb'},
+ {id:'crafting_table',name:'Bàn chế tạo',model:'workbench.glb'},
  {id:'crop_plot',name:'Luống trồng cây',model:'station_crop_plot.glb'},
  {id:'engine',name:'Động cơ',model:'station_engine.glb'},
  {id:'fence',name:'Hàng rào',model:'station_fence.glb'},
  {id:'flag',name:'Lá cờ',model:'station_flag.glb'},
  {id:'fuel_tank',name:'Bồn nhiên liệu',model:'station_fuel_tank.glb'},
- {id:'grill',name:'Bếp nướng',model:'station_grill.glb'},
+ {id:'grill',name:'Bếp nướng',model:'stove.glb'},
  {id:'hammock',name:'Võng',model:'station_hammock.glb'},
- {id:'hanging_lantern',name:'Đèn treo',model:'station_hanging_lantern.glb'},
+ {id:'hanging_lantern',name:'Cột đèn',model:'lantern_post.glb'},
  {id:'meat_dryer',name:'Giàn phơi thịt',model:'station_meat_dryer.glb'},
- {id:'planter',name:'Chậu trồng cây',model:'station_planter.glb'},
+ {id:'planter',name:'Chậu trồng cây',model:'planter.glb'},
  {id:'rain_collector',name:'Bộ hứng nước mưa',model:'station_rain_collector.glb'},
  {id:'research_table',name:'Bàn nghiên cứu',model:'station_research_table.glb'},
  {id:'sail',name:'Cánh buồm',model:'station_sail.glb'},
  {id:'sawmill',name:'Máy cưa',model:'station_sawmill.glb'},
  {id:'shark_trap',name:'Bẫy cá mập',model:'station_shark_trap.glb'},
- {id:'shelf',name:'Kệ chứa đồ',model:'station_shelf.glb'},
+ {id:'shelf',name:'Kệ chứa đồ',model:'shelf.glb'},
  {id:'smelter',name:'Lò nung',model:'station_smelter.glb'},
  {id:'solar_panel',name:'Tấm pin mặt trời',model:'station_solar_panel.glb'},
  {id:'spotlight',name:'Đèn pha',model:'station_spotlight.glb'},
  {id:'spyglass_stand',name:'Ống nhòm',model:'station_spyglass_stand.glb'},
  {id:'steering_wheel',name:'Bánh lái',model:'station_steering_wheel.glb'},
- {id:'storage_chest',name:'Rương chứa đồ',model:'station_storage_chest.glb'},
- {id:'table_chair',name:'Bàn và ghế',model:'station_table_chair.glb'},
+ {id:'storage_chest',name:'Rương chứa đồ',model:'crate_stack.glb'},
+ {id:'table_chair',name:'Bàn và ghế',model:'table_chairs.glb'},
  {id:'tailoring_bench',name:'Bàn may',model:'station_tailoring_bench.glb'},
  {id:'toilet',name:'Nhà vệ sinh',model:'station_toilet.glb'},
  {id:'water_pump',name:'Máy bơm nước',model:'station_water_pump.glb'},
  {id:'water_purifier',name:'Máy lọc nước',model:'station_water_purifier.glb'},
- {id:'wind_turbine',name:'Tua-bin gió',model:'station_wind_turbine.glb'}
+ {id:'wind_turbine',name:'Tua-bin gió',model:'station_wind_turbine.glb'},
+ {id:'raft_floor_tile',name:'Sàn ván',kind:'asset_floor',model:'floor_tile.glb',structural:true},
+ {id:'raft_floor_hatch',name:'Sàn cửa sập',kind:'asset_floor',model:'floor_hatch.glb',structural:true},
+ {id:'raft_wall_plain',name:'Tường gỗ',kind:'asset_wall',model:'wall_plain.glb',structural:true},
+ {id:'raft_wall_door',name:'Tường cửa',kind:'asset_wall',model:'wall_door.glb',structural:true},
+ {id:'raft_wall_window',name:'Tường cửa sổ',kind:'asset_wall',model:'wall_window.glb',structural:true},
+ {id:'raft_wall_round_window',name:'Tường cửa sổ tròn',kind:'asset_wall',model:'wall_round_window.glb',structural:true},
+ {id:'raft_gable_wall',name:'Tường đầu hồi',kind:'asset_wall',model:'gable_wall.glb',structural:true},
+ {id:'raft_roof_flat',name:'Mái bằng',kind:'asset_roof',model:'roof_flat.glb',structural:true},
+ {id:'raft_roof_slope',name:'Mái dốc',kind:'asset_roof',model:'roof_slope.glb',structural:true},
+ {id:'raft_roof_ridge',name:'Mái nóc',kind:'asset_roof',model:'roof_ridge.glb',structural:true},
+ {id:'raft_pillar',name:'Cột gỗ',kind:'asset_structure',model:'pillar.glb',structural:true},
+ {id:'raft_fence_gate',name:'Cổng hàng rào',kind:'asset_wall',model:'fence_gate.glb',structural:true},
+ {id:'raft_ladder',name:'Thang gỗ',kind:'asset_structure',model:'ladder.glb',structural:true},
+ {id:'awning',name:'Mái che',model:'awning.glb'},
+ {id:'crate_stack',name:'Chồng thùng gỗ',model:'crate_stack.glb'},
+ {id:'dock_pier',name:'Cầu tàu',model:'dock_pier.glb'},
+ {id:'fishing_rack',name:'Giàn phơi cá',model:'fishing_rack.glb'},
+ {id:'lantern_post',name:'Cột đèn',model:'lantern_post.glb'},
+ {id:'stove',name:'Bếp lò',model:'stove.glb'},
+ {id:'watch_tower',name:'Tháp canh',model:'watch_tower.glb'},
+ {id:'tent',name:'Lều',model:'item_tent.glb',assetFolder:'items'}
 ];
 for(const def of BUILD_DEFS){if(!def.structural)def.placeable=true;}
 const BUILD_CELL_SIZE=1;
@@ -2265,7 +2310,7 @@ function updateBuildGhost(){
  const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
  const x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w))),z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d)));
  const baseRect=getRaftDeckRects()[0];
- const supportY=buildSelection.kind==='floor'?null:getDeckSupportLocalY(x,z);
+ const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
  buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)),z);
  buildGhost.rotation.set(0,buildRotation,0);
  const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,buildRotation);
