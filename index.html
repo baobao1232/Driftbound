@@ -2593,7 +2593,7 @@ function getNearestEditorSocketPlacement(def){
    if(anchor.host){
     // Socket coordinates are relative to the centered editor preview, not the
     // bottom-origin runtime wrapper. Include host height and all applied scales.
-    localPosition.y+=(Number(anchor.host.userData.buildHeight)||0)/2;
+    localPosition.y+=(Number(anchor.host.userData.buildEditorBaseHeight??anchor.host.userData.buildHeight)||0)/2;
     position=raft.worldToLocal(anchor.host.localToWorld(localPosition));
    }else{
     position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
