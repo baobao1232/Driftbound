@@ -2097,6 +2097,25 @@ function updateBuildOcclusion(dt){
   }
  });
 }
+
+function applyBuildAttachments(parent,def){
+ if(!parent||!def||parent.userData.buildAttachmentsApplied)return;
+ parent.userData.buildAttachmentsApplied=true;
+ const attachments=getBuildEditorConfig(def.id).attachments;
+ if(!Array.isArray(attachments))return;
+ for(const socket of attachments){
+  const childDef=BUILD_DEFS.find(d=>d.id===socket.buildId);if(!childDef)continue;
+  buildModel(childDef,child=>{
+   if(!parent.parent&&!parent.userData.isRemoteBuild)return;
+   applyBuildEditorSettings(child,childDef);
+   child.position.set(Number(socket.position?.x)||0,Number(socket.position?.y)||0,Number(socket.position?.z)||0);
+   child.rotation.set(THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0));
+   child.scale.multiplyScalar(Math.max(.05,Number(socket.scale)||1));
+   child.userData.isBuildAttachment=true;child.userData.socketId=socket.id;
+   parent.add(child);
+  });
+ }
+}
 function registerPlacedBuild(model,save=true){
  const def=BUILD_DEFS.find(d=>d.id===model.userData.buildId);if(!def)return;
  if(def.kind==='floor'||def.id==='raft_floor_wood'){
@@ -2113,6 +2132,7 @@ function registerPlacedBuild(model,save=true){
  }
  updateShallowRadius();
  prepareBuildOcclusionMaterials(model);
+ applyBuildAttachments(model,def);
  buildPlaced.push(model);
  if(save)saveRaftBuild();
 }
@@ -2482,7 +2502,7 @@ function syncRemoteRaftStructures(playerId,rows){
   buildModel(def,model=>{
    if(multiplayerRemoteRafts.get(playerId)!==data||data.builds.has(id))return;
    applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
-   model.rotation.y=Number(row.rotation)||0;data.buildRoot.add(model);data.builds.set(id,model);
+   model.rotation.y=Number(row.rotation)||0;model.userData.isRemoteBuild=true;data.buildRoot.add(model);data.builds.set(id,model);applyBuildAttachments(model,def);
   });
  }
 }
