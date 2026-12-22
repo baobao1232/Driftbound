@@ -1116,49 +1116,18 @@ function objectLocalBounds(object){
  return localBox;
 }
 function stairSurfaceYAtWorld(x,z){
- let best=null,bestDistance=Infinity;
+ const p=playerWorldPosition(),origin=new THREE.Vector3(x,p.y+.32,z),down=new THREE.Vector3(0,-1,0);
+ const ray=new THREE.Raycaster(origin,down,0,.72);
+ let best=null,bestDrop=Infinity;
  for(const object of solidObjects){
   if(!object.visible||object.userData.buildId!=='raft_stairs')continue;
-  const local=object.worldToLocal(new THREE.Vector3(x,playerWorldPosition().y,z));
-  const bounds=object.userData.stairLocalBounds||(object.userData.stairLocalBounds=objectLocalBounds(object));
-  const width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z,height=bounds.max.y-bounds.min.y;
-  if(width<=.01||depth<=.01||height<=.01)continue;
-  const margin=.12;
-  if(local.x<bounds.min.x-margin||local.x>bounds.max.x+margin||local.z<bounds.min.z-margin||local.z>bounds.max.z+margin)continue;
-  // Treat the stair treads as a continuous walkable ramp so the survivor
-  // rises with the steps instead of colliding with the whole stair volume.
-  let axis='z',direction=1;
-  const samples=[];
-  object.traverse(mesh=>{
-   if(!mesh.isMesh||!mesh.visible)return;
-   mesh.geometry.computeBoundingBox?.();
-   if(!mesh.geometry.boundingBox)return;
-   const b=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-   const c=b.getCenter(new THREE.Vector3());object.worldToLocal(c);samples.push(c);
-  });
-  if(samples.length>1){
-   const corr=(key)=>{const mx=samples.reduce((a,p)=>a+p[key],0)/samples.length,my=samples.reduce((a,p)=>a+p.y,0)/samples.length;let n=0,d=0;for(const p of samples){n+=(p[key]-mx)*(p.y-my);d+=(p[key]-mx)**2;}return d? n/d:0;};
-   const sx=corr('x'),sz=corr('z');if(Math.abs(sx)>Math.abs(sz)){axis='x';direction=Math.sign(sx)||1;}else direction=Math.sign(sz)||1;
+  object.updateMatrixWorld(true);
+  const hits=ray.intersectObject(object,true);
+  for(const hit of hits){
+   if(!hit.object.isMesh||!hit.object.visible)continue;
+   const drop=p.y-hit.point.y;
+   if(drop>=-.24&&drop<=.38&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
   }
-  const min=axis==='x'?bounds.min.x:bounds.min.z,max=axis==='x'?bounds.max.x:bounds.max.z;
-  const acrossAxis=axis==='x'?'z':'x';
-  const acrossMin=acrossAxis==='x'?bounds.min.x:bounds.min.z;
-  const acrossMax=acrossAxis==='x'?bounds.max.x:bounds.max.z;
-  const acrossCenter=(acrossMin+acrossMax)/2;
-  const acrossHalf=(acrossMax-acrossMin)*.22;
-  // Only the narrow center lane is walkable. The sides remain open so the
-  // survivor can pass underneath/beside the staircase without snapping up.
-  if(Math.abs(local[acrossAxis]-acrossCenter)>acrossHalf)continue;
-  let t=THREE.MathUtils.clamp(((axis==='x'?local.x:local.z)-min)/(max-min),0,1);
-  if(direction<0)t=1-t;
-  const localY=bounds.min.y+height*t;
-  const surface=object.localToWorld(new THREE.Vector3(local.x,localY,local.z)).y;
-  const currentY=playerWorldPosition().y;
-  // Do not teleport onto a higher tread when entering from the side or below.
-  // The character must approach from the bottom and climb one gradual step at a time.
-  if(surface>currentY+.24||surface<currentY-.32)continue;
-  const distance=Math.abs(surface-currentY);
-  if(distance<bestDistance+.001){best=surface;bestDistance=distance;}
  }
  return best;
 }
@@ -1207,6 +1176,23 @@ function blockedAt(x,z){
    continue;
   }
   const customCollision=assetCollisionConfig(buildId);
+  if(customCollision?.mode==='mesh'){
+   const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
+   if(dist>.0005){
+    const dir=new THREE.Vector3(dx/dist,0,dz/dist);
+    const heights=[.16,.72,1.28,1.55],offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
+    const meshRay=new THREE.Raycaster();meshRay.near=0;meshRay.far=dist+radius*.35;
+    let hitSolid=false;
+    for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
+     const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,p.y+h,p.z+oz-dir.z*radius*.25);
+     meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
+     const hits=meshRay.intersectObject(object,true);
+     if(hits.some(hit=>hit.object.isMesh&&hit.object.visible&&hit.distance>.015)){hitSolid=true;break;}
+    }}
+    if(hitSolid)return true;
+   }
+   continue;
+  }
   if(customCollision){
    const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
    const currentLocal=object.worldToLocal(new THREE.Vector3(p.x,p.y,p.z));
