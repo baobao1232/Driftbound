@@ -2392,8 +2392,9 @@ function getNearestEditorSocketPlacement(def){
   const sockets=Array.isArray(parentCfg.attachments)?parentCfg.attachments:[];
   const parentScale=Math.max(.05,Number(parentCfg.scale)||1);
   const parentRotation=new THREE.Euler(
+   0,
    THREE.MathUtils.degToRad(Number(parentCfg.rotation)||0),
-   0,0
+   0
   );
   const parentQ=new THREE.Quaternion().setFromEuler(parentRotation);
   const anchorQ=new THREE.Quaternion().setFromEuler(anchor.rotation);
