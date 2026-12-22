@@ -408,16 +408,20 @@ const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisual
 let BUILD_DEFS=[];
 let cachedBuildEditorConfig={},globalConfigPollTimer=null;
 function readBuildEditorConfig(){return cachedBuildEditorConfig;}
-async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};}catch(error){console.warn('Global config refresh failed:',error);}}
+async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};for(const obj of buildPlaced||[]){const def=BUILD_DEFS.find(d=>d.id===obj.userData.buildId);if(def)applyBuildEditorSettings(obj,def);}if(buildGhost&&buildSelection)applyBuildEditorSettings(buildGhost,buildSelection);}catch(error){console.warn('Global config refresh failed:',error);}}
 function getBuildEditorConfig(id){return readBuildEditorConfig()[id]||{};}
 function applyBuildEditorSettings(model,def){
  if(!model||!def)return;
- const c=getBuildEditorConfig(def.id),scale=Math.max(.05,Number(c.scale)||1);
- model.scale.multiplyScalar(scale);
- if(model.userData.buildSize){model.userData.buildSize={x:model.userData.buildSize.x*scale,z:model.userData.buildSize.z*scale,y:model.userData.buildSize.y*scale};}
- if(model.userData.buildHeight)model.userData.buildHeight*=scale;
- if(model.userData.buildFootprint){model.userData.buildFootprint={w:Math.max(1,Math.ceil(model.userData.buildFootprint.w*scale)),d:Math.max(1,Math.ceil(model.userData.buildFootprint.d*scale))};}
- model.userData.buildEditorConfig=c;
+ const c=getBuildEditorConfig(def.id),scale=Math.max(.05,Number(c.scale)||1),u=model.userData;
+ if(!u.buildEditorBaseScale)u.buildEditorBaseScale=model.scale.clone();
+ model.scale.copy(u.buildEditorBaseScale).multiplyScalar(scale);
+ if(u.buildSize&&!u.buildEditorBaseSize)u.buildEditorBaseSize={...u.buildSize};
+ if(u.buildEditorBaseSize)u.buildSize={x:u.buildEditorBaseSize.x*scale,z:u.buildEditorBaseSize.z*scale,y:u.buildEditorBaseSize.y*scale};
+ if(u.buildHeight&&!u.buildEditorBaseHeight)u.buildEditorBaseHeight=u.buildHeight;
+ if(u.buildEditorBaseHeight)u.buildHeight=u.buildEditorBaseHeight*scale;
+ if(u.buildFootprint&&!u.buildEditorBaseFootprint)u.buildEditorBaseFootprint={...u.buildFootprint};
+ if(u.buildEditorBaseFootprint)u.buildFootprint={w:Math.max(1,Math.ceil(u.buildEditorBaseFootprint.w*scale)),d:Math.max(1,Math.ceil(u.buildEditorBaseFootprint.d*scale))};
+ u.buildEditorConfig=c;
 }
 
 let cachedAssetEditorConfig={};
