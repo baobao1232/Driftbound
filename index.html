@@ -184,6 +184,7 @@ function authEnter(account){
  document.querySelector('#accountName').textContent=account.username;
  document.querySelector('#accountChip').style.display='flex';
  authOverlay.hidden=true;
+ startMultiplayer();
 }
 document.querySelector('#authLoginTab').addEventListener('click',()=>authShow('login'));
 document.querySelector('#authRegisterTab').addEventListener('click',()=>authShow('register'));
@@ -201,7 +202,7 @@ registerForm.addEventListener('submit',async e=>{
 });
 document.querySelector('#authLogout').addEventListener('click',async()=>{
  try{await authRequest('/api/auth/logout',{method:'POST'});}catch(error){console.warn('Logout request failed',error);}
- driftboundAccessToken=null;driftboundAccount=null;document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
+ stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
 });
 async function authRestoreSession(){
  authSetMessage('Đang khôi phục phiên đăng nhập…');
@@ -2335,6 +2336,81 @@ function updateShallowRadius(){
 let deckSupportLostTime=0;
 document.querySelector('#openAssetEditor')?.addEventListener('click',()=>{location.href='./editor.html';});
 window.addEventListener('keydown',e=>{if(e.key==='F6'){e.preventDefault();location.href='./editor.html';}});
+
+/* Driftbound multiplayer: shared public sea, authenticated realtime player presence. */
+const MULTIPLAYER_WORLD_ID='driftbound-public-1';
+let multiplayerSocket=null,multiplayerSendTimer=null,multiplayerReconnectTimer=null;
+const multiplayerRemotePlayers=new Map();
+function createRemotePlayer(state){
+ let root=multiplayerRemotePlayers.get(state.playerId);
+ if(root)return root;
+ root=new THREE.Group();root.userData.playerId=state.playerId;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.52,.82,.34),new THREE.MeshStandardMaterial({color:0x42b8a5,roughness:.85}));
+ body.position.y=.72;body.castShadow=true;root.add(body);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),new THREE.MeshStandardMaterial({color:0xf0c49a,roughness:.9}));
+ head.position.y=1.36;head.castShadow=true;root.add(head);
+ const nameCanvas=document.createElement('canvas');nameCanvas.width=256;nameCanvas.height=64;
+ const ctx=nameCanvas.getContext('2d');ctx.fillStyle='rgba(5,28,42,.82)';ctx.fillRect(0,0,256,64);
+ ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillStyle='#eaf8ff';ctx.fillText(String(state.username||'Player').slice(0,18),128,43);
+ const texture=new THREE.CanvasTexture(nameCanvas),label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+ label.position.y=2;label.scale.set(1.8,.45,1);root.add(label);
+ scene.add(root);multiplayerRemotePlayers.set(state.playerId,root);updateRemotePlayer(state);return root;
+}
+function updateRemotePlayer(state){
+ if(!state||state.playerId===GAME_IDENTITY.player_id)return;
+ const root=createRemotePlayerShell(state);
+ root.position.set(state.x,state.y,state.z);root.rotation.y=state.yaw||0;
+}
+function createRemotePlayerShell(state){
+ let root=multiplayerRemotePlayers.get(state.playerId);
+ if(!root){
+  root=new THREE.Group();root.userData.playerId=state.playerId;
+  const mat=new THREE.MeshStandardMaterial({color:0x42b8a5,roughness:.85});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.52,.82,.34),mat);body.position.y=.72;body.castShadow=true;root.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),new THREE.MeshStandardMaterial({color:0xf0c49a}));head.position.y=1.36;head.castShadow=true;root.add(head);
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
+  ctx.fillStyle='rgba(5,28,42,.82)';ctx.fillRect(0,0,256,64);ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillStyle='#eaf8ff';ctx.fillText(String(state.username||'Player').slice(0,18),128,43);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthTest:false}));sprite.position.y=2;sprite.scale.set(1.8,.45,1);root.add(sprite);
+  scene.add(root);multiplayerRemotePlayers.set(state.playerId,root);
+ }
+ return root;
+}
+function removeRemotePlayer(playerId){const root=multiplayerRemotePlayers.get(playerId);if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});multiplayerRemotePlayers.delete(playerId);}}
+function stopMultiplayer(){
+ if(multiplayerSendTimer){clearInterval(multiplayerSendTimer);multiplayerSendTimer=null;}
+ if(multiplayerReconnectTimer){clearTimeout(multiplayerReconnectTimer);multiplayerReconnectTimer=null;}
+ if(multiplayerSocket){const socket=multiplayerSocket;multiplayerSocket=null;socket.onclose=null;socket.close();}
+ for(const id of [...multiplayerRemotePlayers.keys()])removeRemotePlayer(id);
+}
+function startMultiplayer(){
+ if(!driftboundAccount||!driftboundAccessToken)return;
+ if(multiplayerSocket&&multiplayerSocket.readyState<=1)return;
+ if(multiplayerReconnectTimer){clearTimeout(multiplayerReconnectTimer);multiplayerReconnectTimer=null;}
+ const wsBase=DRIFTBOUND_API.replace(/^http:/,'ws:').replace(/^https:/,'wss:');
+ const socket=new WebSocket(wsBase+'/ws');multiplayerSocket=socket;
+ socket.addEventListener('open',()=>socket.send(JSON.stringify({type:'auth',token:driftboundAccessToken,worldId:MULTIPLAYER_WORLD_ID})));
+ socket.addEventListener('message',event=>{
+  let message;try{message=JSON.parse(event.data);}catch{return;}
+  if(message.type==='welcome'){
+   for(const state of message.players||[])updateRemotePlayer(state);
+   if(multiplayerSendTimer)clearInterval(multiplayerSendTimer);
+   multiplayerSendTimer=setInterval(()=>{
+    if(socket.readyState!==WebSocket.OPEN||!driftboundAccount)return;
+    const pos=playerWorldPosition(),forward=new THREE.Vector3(0,0,1).applyQuaternion(player.getWorldQuaternion(new THREE.Quaternion()));
+    socket.send(JSON.stringify({type:'player:update',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(forward.x,forward.z)}));
+   },100);
+   toast('Đã kết nối thế giới online');
+  }else if(message.type==='player:join'||message.type==='player:update')updateRemotePlayer(message.player);
+  else if(message.type==='player:leave')removeRemotePlayer(message.playerId);
+ });
+ socket.addEventListener('close',()=>{
+  if(multiplayerSocket===socket)multiplayerSocket=null;
+  if(multiplayerSendTimer){clearInterval(multiplayerSendTimer);multiplayerSendTimer=null;}
+  if(driftboundAccount)multiplayerReconnectTimer=setTimeout(startMultiplayer,3000);
+ });
+ socket.addEventListener('error',()=>{});
+}
+
 function loop(){
  requestAnimationFrame(loop);
  // The game is fully suspended behind the account screen to avoid GPU/CPU load while signing in.
