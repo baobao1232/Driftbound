@@ -2178,8 +2178,8 @@ function stairTopConnection(stair){
  return {axis,direction,world,local,acrossCenter:top.center[across],topY:world.y};
 }
 function findUpperFloorPlacement(targetX,targetZ,model=buildGhost){
- const size=getFloorWorldSize(model,buildRotation),stairs=buildPlaced.filter(o=>o.userData.buildId==='raft_stairs');let best=null,bestD=Infinity;
- for(const stair of stairs){const c=stairTopConnection(stair);const half=size[c.axis]/2;const x=c.world.x+(c.axis==='x'?c.direction*(half-.05):0),z=c.world.z+(c.axis==='z'?c.direction*(half-.05):0);const p={x,z,y:c.topY-(model.userData.buildHeight||.22),axis:c.axis,stair};const d=(x-targetX)**2+(z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
+ const size=getFloorWorldSize(model,buildRotation),stairs=buildPlaced.filter(o=>['raft_stairs','raft_stairs_modular'].includes(o.userData.buildId));let best=null,bestD=Infinity;
+ for(const stair of stairs){const c=stairTopConnection(stair);if(!c)continue;const half=size[c.axis]/2;const x=c.world.x+(c.axis==='x'?c.direction*(half-.05):0),z=c.world.z+(c.axis==='z'?c.direction*(half-.05):0);const p={x,z,y:c.topY-(model.userData.buildHeight||.22),axis:c.axis,stair};const d=(x-targetX)**2+(z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
  for(const floor of buildPlaced.filter(o=>o.userData.buildId==='raft_floor_wood')){const fs=getFloorWorldSize(floor),candidates=[{x:floor.position.x+fs.x/2+size.x/2-.05,z:floor.position.z},{x:floor.position.x-fs.x/2-size.x/2+.05,z:floor.position.z},{x:floor.position.x,z:floor.position.z+fs.z/2+size.z/2-.05},{x:floor.position.x,z:floor.position.z-fs.z/2-size.z/2+.05}];for(const p of candidates){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best={...p,y:floor.position.y,axis:'',stair:null};bestD=d;}}}
  return best;
 }
@@ -2223,7 +2223,7 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
  if(def.id==='raft_floor_wood'){
   const size=getFloorWorldSize(model,rotation),candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
   let connected=false;
-  for(const stair of buildPlaced.filter(o=>o.userData.buildId==='raft_stairs')){const c=stairTopConnection(stair),axis=c.axis,across=axis==='x'?'z':'x';const edge=axis==='x'?x:z,center=axis==='x'?c.world.x:c.world.z,half=size[axis]/2;const cross=axis==='x'?z:x;const stairCross=axis==='x'?c.world.z:c.world.x;if(Math.abs((edge-c.direction*half)-center)<.7&&Math.abs(cross-stairCross)<.7)connected=true;}
+  for(const stair of buildPlaced.filter(o=>['raft_stairs','raft_stairs_modular'].includes(o.userData.buildId))){const c=stairTopConnection(stair);if(!c)continue;const axis=c.axis,across=axis==='x'?'z':'x';const edge=axis==='x'?x:z,center=axis==='x'?c.world.x:c.world.z,half=size[axis]/2;const cross=axis==='x'?z:x;const stairCross=axis==='x'?c.world.z:c.world.x;if(Math.abs((edge-c.direction*half)-center)<.7&&Math.abs(cross-stairCross)<.7)connected=true;}
   for(const floor of buildPlaced.filter(o=>o.userData.buildId==='raft_floor_wood')){const fs=getFloorWorldSize(floor);const ox=Math.min(candidate.maxX,floor.position.x+fs.x/2)-Math.max(candidate.minX,floor.position.x-fs.x/2),oz=Math.min(candidate.maxZ,floor.position.z+fs.z/2)-Math.max(candidate.minZ,floor.position.z-fs.z/2);if(ox>.98&&oz>.98)return {valid:false,reason:'Sàn tầng trên bị chồng lấn'};if((Math.abs(candidate.maxX-(floor.position.x-fs.x/2))<.7||Math.abs(candidate.minX-(floor.position.x+fs.x/2))<.7)&&oz>=-.05)connected=true;if((Math.abs(candidate.maxZ-(floor.position.z-fs.z/2))<.7||Math.abs(candidate.minZ-(floor.position.z+fs.z/2))<.7)&&ox>=-.05)connected=true;}
   return connected?{valid:true,cells}:{valid:false,reason:'Sàn gỗ phải nối với đầu cầu thang hoặc sàn tầng trên'};
  }
