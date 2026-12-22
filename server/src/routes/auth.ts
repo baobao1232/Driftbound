@@ -24,6 +24,7 @@ interface AccountRow extends RowDataPacket {
   username: string;
   password_hash: string;
   status: "active" | "locked" | "pending_verification";
+  role: "player" | "admin";
   player_id: string;
   display_name: string;
 }
@@ -38,6 +39,7 @@ interface SessionRow extends RowDataPacket {
   status: "active" | "locked" | "pending_verification";
   player_id: string;
   display_name: string;
+  role: "player" | "admin";
 }
 
 const registerSchema = z.object({
@@ -115,11 +117,12 @@ async function createRefreshSession(
   return { sessionId, token };
 }
 
-function publicAccount(row: Pick<AccountRow, "account_id" | "email" | "username" | "player_id" | "display_name">) {
+function publicAccount(row: Pick<AccountRow, "account_id" | "email" | "username" | "player_id" | "display_name" | "role">) {
   return {
     accountId: row.account_id,
     email: row.email,
     username: row.username,
+    role: row.role,
     player: { playerId: row.player_id, displayName: row.display_name }
   };
 }
@@ -158,7 +161,7 @@ router.post("/register", authLimiter, async (request, response) => {
 
     const account: AccountRow = {
       account_id: accountId, email, username, password_hash: passwordHash,
-      status: "active", player_id: playerId, display_name: username
+      status: "active", role: "player", player_id: playerId, display_name: username
     } as AccountRow;
     setRefreshCookie(response, session.token);
     response.status(201).json({
@@ -190,7 +193,7 @@ router.post("/login", authLimiter, async (request, response) => {
 
   const identifier = parsed.data.identifier.toLowerCase();
   const [rows] = await db.execute<AccountRow[]>(
-    `SELECT a.account_id, a.email, a.username, a.password_hash, a.status,
+    `SELECT a.account_id, a.email, a.username, a.password_hash, a.status, a.role,
             p.player_id, p.display_name
        FROM accounts a JOIN players p ON p.account_id = a.account_id
       WHERE a.email = ? OR LOWER(a.username) = ? LIMIT 1`,
@@ -240,7 +243,7 @@ router.post("/refresh", async (request, response) => {
     await connection.beginTransaction();
     const [rows] = await connection.execute<SessionRow[]>(
       `SELECT s.session_id, s.account_id, s.expires_at, s.revoked_at,
-              a.email, a.username, a.status, p.player_id, p.display_name
+              a.email, a.username, a.status, a.role, p.player_id, p.display_name
          FROM refresh_sessions s
          JOIN accounts a ON a.account_id = s.account_id
          JOIN players p ON p.account_id = a.account_id
@@ -271,6 +274,7 @@ router.post("/refresh", async (request, response) => {
         accountId: session.account_id,
         email: session.email,
         username: session.username,
+        role: session.role,
         player: { playerId: session.player_id, displayName: session.display_name }
       }
     });
