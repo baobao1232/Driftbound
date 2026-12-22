@@ -3007,7 +3007,7 @@ function loop(){
   prompt.style.left=sx+'px';prompt.style.top=sy+'px';
   prompt.innerHTML='<kbd>E</kbd>';prompt.classList.add('visible');
  }else prompt.classList.remove('visible');
- sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
+ sea.position.x=raft.position.x;sea.position.z=raft.position.z;seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);seaMat.uniforms.uRaftYaw.value=raft.rotation.y;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
  camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);updateBuildOcclusion(dt);renderer.render(scene,camera);
  if(inventoryOpen){
   const preview=document.querySelector('.inv-avatar-wrap');
