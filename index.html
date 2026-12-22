@@ -2371,28 +2371,79 @@ function findAdjacentWallPlacement(targetX,targetZ,fp,model=buildGhost){
  }
  return best;
 }
+function getNearestEditorSocketPlacement(def){
+ const sockets=getBuildEditorConfig(def?.id).attachments;
+ if(!Array.isArray(sockets)||!sockets.length||!raft)return null;
+ raft.updateMatrixWorld(true);
+ const playerLocal=raft.worldToLocal(playerWorldPosition());
+ const anchors=[];
+ const base=raftBaseDeckRectCache||getRaftDeckRects()[0];
+ anchors.push({id:'raft_floor',position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+((raftModel?new THREE.Box3().setFromObject(raftModel).getSize(new THREE.Vector3()).y:0)/2),base?.centerZ||0),rotation:new THREE.Euler(),height:0});
+ for(const floor of buildPlaced){
+  const id=floor.userData.buildId;
+  if(!['raft_floor','raft_floor_wood'].includes(id))continue;
+  anchors.push({id,position:new THREE.Vector3(floor.position.x,floor.position.y+(floor.userData.buildHeight||.22)/2,floor.position.z),rotation:floor.rotation.clone(),height:floor.userData.buildHeight||.22});
+ }
+ let best=null,bestDistance=Infinity;
+ for(const socket of sockets){
+  if(!socket?.position)continue;
+  const candidates=anchors.filter(a=>!socket.buildId||a.id===socket.buildId);
+  for(const anchor of candidates){
+   const offset=new THREE.Vector3(Number(socket.position.x)||0,Number(socket.position.y)||0,Number(socket.position.z)||0).applyEuler(anchor.rotation);
+   const position=anchor.position.clone().add(offset);
+   const dx=position.x-playerLocal.x,dz=position.z-playerLocal.z,d=dx*dx+dz*dz;
+   if(d<bestDistance){
+    bestDistance=d;
+    best={socket,anchor,position,rotation:new THREE.Euler(
+     anchor.rotation.x+THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),
+     anchor.rotation.y+THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),
+     anchor.rotation.z+THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0)
+    )};
+   }
+  }
+ }
+ return best;
+}
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
- const cfg=getBuildEditorConfig(buildSelection.id),rotation=buildRotation+THREE.MathUtils.degToRad(Number(cfg.rotation)||0);
- buildGhost.rotation.set(0,rotation,0);
+ const cfg=getBuildEditorConfig(buildSelection.id);
+ const socketPlacement=getNearestEditorSocketPlacement(buildSelection);
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
+ let rotation=buildRotation+THREE.MathUtils.degToRad(Number(cfg.rotation)||0);
+ let x,z,y;
+ if(socketPlacement){
+  const socket=socketPlacement.socket;
+  rotation=socketPlacement.rotation.y+buildRotation;
+  buildGhost.rotation.set(
+   socketPlacement.rotation.x,
+   rotation,
+   socketPlacement.rotation.z
+  );
+  const extra=new THREE.Vector3(Number(cfg.x)||0,Number(cfg.y)||0,Number(cfg.z)||0).applyEuler(socketPlacement.anchor.rotation);
+  const pos=socketPlacement.position.clone().add(extra);
+  x=pos.x;z=pos.z;y=pos.y;
+  buildGhost.scale.setScalar(Math.max(.05,Number(socket.scale)||1));
+ }else{
+  buildGhost.rotation.set(0,rotation,0);
+  const fp0=getBuildFootprint(buildGhost,rotation);
+  const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost,rotation):null;
+  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp0,buildGhost):null;
+  const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp0,buildGhost):null;
+  const snap=Math.max(.1,Number(cfg.snap)||1);
+  x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:(cfg.snapEnabled===false?targetX:snapBuildAxis(targetX,fp0.w,snap))));
+  z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:(cfg.snapEnabled===false?targetZ:snapBuildAxis(targetZ,fp0.d,snap))));
+  x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
+  const baseRect=getRaftDeckRects()[0];
+  const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
+  y=(upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)))+(Number(cfg.y)||0);
+ }
+ buildGhost.position.set(x,y,z);
  const fp=getBuildFootprint(buildGhost,rotation);
- const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost,rotation):null;
- const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
- const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
- const snap=Math.max(.1,Number(cfg.snap)||1);
- let x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:(cfg.snapEnabled===false?targetX:snapBuildAxis(targetX,fp.w,snap))));
- let z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:(cfg.snapEnabled===false?targetZ:snapBuildAxis(targetZ,fp.d,snap))));
- x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
- const baseRect=getRaftDeckRects()[0];
- const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
- const y=upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325));
- buildGhost.position.set(x,y+(Number(cfg.y)||0),z);
  const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,rotation);
  buildGhostValid=result.valid&&!swimming;
  buildGhost.traverse(o=>{if(o.isMesh){const color=buildGhostValid?0x49e58b:0xff4545;if(Array.isArray(o.material))o.material.forEach(m=>m.color?.set(color));else o.material.color?.set(color);}});
- if(!swimming)showBuildStatus((buildGhostValid?'✓ ':'✕ ')+buildSelection.name+' · '+fp.w+'×'+fp.d+' ô · '+(buildGhostValid?'Có thể đặt':result.reason));
+ if(!swimming)showBuildStatus((buildGhostValid?'✓ ':'✕ ')+buildSelection.name+' · '+fp.w+'×'+fp.d+' ô · '+(buildGhostValid?(socketPlacement?'Theo socket gần nhất trong Build Editor':'Có thể đặt') :result.reason));
  else showBuildStatus('✕ Không thể xây dựng khi đang bơi');
 }
 function continueBuildPlacement(def,source,itemId){
