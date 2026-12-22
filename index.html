@@ -322,7 +322,7 @@ function updateUnderwaterMaterials(){
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.62,1.72)},uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
+ uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.62,1.72)}, uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
@@ -370,64 +370,10 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  // Keep the ocean hidden directly beneath the raft so tilted deck meshes never z-fight with wave crests.
+  // Hide the water surface directly beneath the raft to prevent deck/wave z-fighting.
   vec2 raftDelta=vWorldPosition.xz-uRaft;float cr=cos(uRaftYaw),sr=sin(uRaftYaw);vec2 raftLocal=vec2(cr*raftDelta.x-sr*raftDelta.y,sr*raftDelta.x+cr*raftDelta.y)-uRaftOffset;if(abs(raftLocal.x)<uRaftSize.x&&abs(raftLocal.y)<uRaftSize.y)discard;
-  vec3 H=normalize(L+V);float sunSpec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*sunSpec*(.035+ndl*.09);
-  vec3 moonHalf=normalize(ML+V);float moonSpec=pow(max(dot(N,moonHalf),0.0),72.0);float moonBroad=pow(max(dot(N,moonHalf),0.0),13.0);float moonSpark=noise(vSeaPos*3.4+vec2(uTime*.025,-uTime*.018));float moonGlitter=moonSpec*(.35+.65*moonSpark)+moonBroad*.035;water+=vec3(.48,.68,1.0)*moonGlitter*uMoonlight*2.8;water=mix(water,vec3(.16,.48,.72),fresnel*.22);
-  float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
-   #include <tonemapping_fragment>
-  #include <colorspace_fragment>
- }`,
- side:THREE.DoubleSide,transparent:true,depthWrite:true
-});uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
- vertexShader:`
- uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
- varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
- void oceanWave(vec2 p,float t,out float h,out vec2 slope){
-  h=0.0;slope=vec2(0.0);vec2 d=normalize(vec2(.88,.32));float phase=dot(p,d)*.349+t*.82;
-  h+=.28*sin(phase);slope+=.28*.349*cos(phase)*d;
-  d=normalize(vec2(-.42,.91));phase=dot(p,d)*.48-t*1.02+1.7;h+=.17*sin(phase);slope+=.17*.48*cos(phase)*d;
-  d=normalize(vec2(.25,.97));phase=dot(p,d)*.82+t*1.42+3.1;h+=.075*sin(phase);slope+=.075*.82*cos(phase)*d;
-  d=normalize(vec2(-.91,.42));phase=dot(p,d)*1.22-t*1.86+.8;h+=.032*sin(phase);slope+=.032*1.22*cos(phase)*d;
-  d=normalize(vec2(.72,-.69));phase=dot(p,d)*1.72+t*2.35+4.2;h+=.014*sin(phase);slope+=.014*1.72*cos(phase)*d;
- }
- void main(){
-  vSeaPos=position.xy;float h;vec2 slope;oceanWave(position.xy,uTime,h,slope);vec3 p=position;float disturbance=0.0;
-  for(int i=0;i<16;i++){if(i>=uLootCount)break;vec4 loot=uLoot[i];vec2 delta=position.xy-loot.xy;float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);float behind=max(-dot(delta,direction),0.0);float side=abs(delta.x*(-direction.y)+delta.y*direction.x);float wake=exp(-behind*.52)*exp(-side*side*1.8)*smoothstep(.012,.16,speed);disturbance+=wake*sin(behind*8.5-uTime*2.6)*.024;disturbance+=exp(-dot(delta,delta)*2.2)*.018;}
-  p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
- }`,
- fragmentShader:`
- uniform float uTime;uniform float uDaylight;uniform float uCloudShadow;uniform vec3 uSunDirection;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform vec2 uRaftOffset;uniform float uRaftYaw;uniform float uShallow;
- varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
- void main(){
-  vec3 N=normalize(vWorldNormal),V=normalize(cameraPosition-vWorldPosition),L=normalize(uSunDirection);float ndl=max(dot(N,L),0.0),fresnel=pow(1.0-max(dot(N,V),0.0),4.0);
-  float n1=noise(vSeaPos*.19+vec2(uTime*.018,-uTime*.012)),n2=noise(vSeaPos*.72+vec2(-uTime*.035,uTime*.027));
-  vec3 deep=vec3(.018,.16,.34),mid=vec3(.025,.34,.58),sunlit=vec3(.12,.62,.82);float depthTone=clamp(.48+.28*n1+.22*vHeight,0.0,1.0);
-  vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.38+uDaylight*.62;water*=.82+ndl*.30;float cloudPattern=sin(vWorldPosition.x*.038+uTime*.018)*sin(vWorldPosition.z*.031-uTime*.013)+.35*sin((vWorldPosition.x+vWorldPosition.z)*.072+uTime*.009);water*=1.0-smoothstep(-.05,.72,cloudPattern)*uCloudShadow*.24;
-  float crest=smoothstep(.17,.30,vSlope)*smoothstep(-.02,.20,vHeight);float fineFoam=smoothstep(.90,.985,noise(vSeaPos*2.2+vec2(uTime*.12,-uTime*.08)))*crest;water=mix(water,vec3(.72,.88,.96),fineFoam*.10);
-  float lootWake=0.0,lootRipple=0.0;
-  for(int i=0;i<16;i++){
-   if(i>=uLootCount)break;
-   vec4 loot=uLoot[i];vec2 delta=vSeaPos-loot.xy;
-   float speed=length(loot.zw);vec2 direction=loot.zw/(speed+.0001);
-   float along=dot(delta,direction),side=abs(delta.x*(-direction.y)+delta.y*direction.x);
-   float wakeStrength=smoothstep(.012,.16,speed);
-   float wakeWidth=.22+.34*max(along,0.0);
-   float wakeCurve=.16+.34*exp(-max(along,0.0)*.42);
-   float leftWake=exp(-abs(side-wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
-   float rightWake=exp(-abs(side+wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
-   float turbulentTrail=exp(-side*side/(wakeWidth*wakeWidth+.025))*exp(-max(-along,0.0)*.8);
-   float radial=length(delta);
-   float ringRadius=.18+mod(uTime*.72,1.05);
-   float rings=exp(-abs(radial-ringRadius)*24.0)*exp(-radial*1.45);
-   lootWake=max(lootWake,(leftWake+rightWake)*.24*wakeStrength+turbulentTrail*.12*wakeStrength);
-   lootRipple=max(lootRipple,rings*.22*wakeStrength);
-  }
-  water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
-  water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  // The ocean is one continuous surface. Do not tint or reshape water around the raft.vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
+  vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);
+  vec3 moonHalf=normalize(ML+V);float moonDot=max(dot(N,moonHalf),0.0);float moonSpec=pow(moonDot,72.0),moonBroad=pow(moonDot,13.0);float moonSpark=noise(vSeaPos*3.4+vec2(uTime*.025,-uTime*.018));water+=vec3(.48,.68,1.0)*(moonSpec*(.35+.65*moonSpark)+moonBroad*.035)*uMoonlight*2.8;water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
    #include <tonemapping_fragment>
   #include <colorspace_fragment>
