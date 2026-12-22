@@ -1210,21 +1210,25 @@ function blockedAt(x,z){
   if(customCollision){
    const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
    const currentLocal=object.worldToLocal(new THREE.Vector3(p.x,p.y,p.z));
-   const cw=Math.max(.01,Number(customCollision.w)||1),ch=Math.max(.01,Number(customCollision.h)||1),cd=Math.max(.01,Number(customCollision.d)||1);
-   const cx=Number(customCollision.cx)||0,cy=Number(customCollision.cy)||0,cz=Number(customCollision.cz)||0;
    const e=object.matrixWorld.elements,sx=Math.hypot(e[0],e[1],e[2])||1,sy=Math.hypot(e[4],e[5],e[6])||1,sz=Math.hypot(e[8],e[9],e[10])||1;
    const localRadius=radius/Math.max(.001,Math.min(sx,sz));
-   const verticalOverlap=local.y+1.62/sy>cy-ch/2&&local.y<cy+ch/2;
-   const candidateInside=Math.abs(local.x-cx)<cw/2+localRadius&&Math.abs(local.z-cz)<cd/2+localRadius;
-   if(verticalOverlap&&candidateInside){
+   const boxes=Array.isArray(customCollision.boxes)?customCollision.boxes:[customCollision];
+   let blockedByCustom=false;
+   for(const b of boxes){
+    const cw=Math.max(.01,Number(b.w)||1),ch=Math.max(.01,Number(b.h)||1),cd=Math.max(.01,Number(b.d)||1);
+    const cx=Number(b.cx)||0,cy=Number(b.cy)||0,cz=Number(b.cz)||0;
+    const verticalOverlap=local.y+1.62/sy>cy-ch/2&&local.y<cy+ch/2;
+    const candidateInside=Math.abs(local.x-cx)<cw/2+localRadius&&Math.abs(local.z-cz)<cd/2+localRadius;
+    if(!verticalOverlap||!candidateInside)continue;
     const currentInside=Math.abs(currentLocal.x-cx)<cw/2+localRadius&&Math.abs(currentLocal.z-cz)<cd/2+localRadius;
     if(currentInside){
      const currentDepth=Math.min(cw/2+localRadius-Math.abs(currentLocal.x-cx),cd/2+localRadius-Math.abs(currentLocal.z-cz));
      const nextDepth=Math.min(cw/2+localRadius-Math.abs(local.x-cx),cd/2+localRadius-Math.abs(local.z-cz));
      if(nextDepth<currentDepth-.001)continue;
     }
-    return true;
+    blockedByCustom=true;break;
    }
+   if(blockedByCustom)return true;
    continue;
   }
   let blocked=false;
