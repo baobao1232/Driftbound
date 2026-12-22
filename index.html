@@ -2060,7 +2060,7 @@ function getRaftDeckRects(){
   if(!raftBaseDeckRectCache){
    const localRoot=new THREE.Group(),localModel=raftModel.clone(true);localRoot.add(localModel);localRoot.updateMatrixWorld(true);
    const box=new THREE.Box3().setFromObject(localRoot);
-   raftBaseDeckRectCache={minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,centerX:(box.min.x+box.max.x)/2,centerZ:(box.min.z+box.max.z)/2,sizeX:box.max.x-box.min.x,sizeZ:box.max.z-box.min.z,minY:box.min.y};
+   raftBaseDeckRectCache={minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z,centerX:(box.min.x+box.max.x)/2,centerZ:(box.min.z+box.max.z)/2,sizeX:box.max.x-box.min.x,sizeZ:box.max.z-box.min.z,minY:box.min.y,maxY:box.max.y,centerY:(box.min.y+box.max.y)/2,heightY:box.max.y-box.min.y};
   }
   rects.push(raftBaseDeckRectCache);
  }else rects.push({minX:-1.5,maxX:1.5,minZ:-1.5,maxZ:1.5,minY:.105});
@@ -2563,11 +2563,12 @@ function getNearestEditorSocketPlacement(def){
  const playerLocal=raft.worldToLocal(playerWorldPosition());
  const anchors=[];
  const base=raftBaseDeckRectCache||getRaftDeckRects()[0];
- const baseHeight=raftModel?new THREE.Box3().setFromObject(raftModel).getSize(new THREE.Vector3()).y:0;
+ // Use the cached raft-local bounds. A world-space Box3 changes height as waves tilt the raft.
+ const baseHeight=base?.heightY||0;
  // The starting raft is the host for sockets authored on either the base deck
  // or the wooden build-floor asset. The latter must also work before a floor tile
  // of that type has been placed, otherwise its editor socket is never discoverable.
- const baseAnchor={position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+baseHeight/2,base?.centerZ||0),rotation:new THREE.Euler()};
+ const baseAnchor={position:new THREE.Vector3(base?.centerX||0,(base?.centerY??((base?.minY||0)+baseHeight/2)),base?.centerZ||0),rotation:new THREE.Euler()};
  anchors.push({...baseAnchor,id:'raft_floor'});
  anchors.push({...baseAnchor,id:'raft_floor_wood'});
  // Build Editor socket coordinates belong to the edited GLB's local space.
