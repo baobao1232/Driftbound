@@ -154,6 +154,22 @@ const GAME_IDENTITY=loadOrCreateIdentity();
 const DRIFTBOUND_API='http://127.0.0.1:3000';
 let driftboundAccessToken=null;
 let driftboundAccount=null;
+let remotePlayerGameData=null;
+let playerDataSaveTimer=null;
+let playerDataSaveInFlight=false;
+function normalizeStoredSlots(rows,size){return Array.from({length:size},(_,i)=>{const v=Array.isArray(rows)?rows[i]:null,d=v&&itemDef(v.id);return d?{stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:d.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1}:null;});}
+function collectPlayerGameData(){return {version:1,inventory:{version:5,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,equippedLureId,hunger,thirst,health,survivalDamageTimer},storage:{slots:storageSlots},stationCook,purifierState};}
+function schedulePlayerDataSave(){
+ if(!driftboundAccount)return;
+ if(playerDataSaveTimer)clearTimeout(playerDataSaveTimer);
+ playerDataSaveTimer=setTimeout(async()=>{
+  if(playerDataSaveInFlight){schedulePlayerDataSave();return;}
+  playerDataSaveInFlight=true;
+  try{await authRequest('/api/player/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameData:collectPlayerGameData()})});}
+  catch(error){console.warn('Player data save failed:',error);}
+  finally{playerDataSaveInFlight=false;}
+ },650);
+}
 const authOverlay=document.querySelector('#authOverlay');
 const authMessage=document.querySelector('#authMessage');
 const loginForm=document.querySelector('#authLoginForm');
@@ -703,10 +719,10 @@ function addItemToInventory(id,amount=1){
  while(remaining>0){const empty=inventorySlots.findIndex(x=>!x);if(empty<0)return false;const count=def.stackable?Math.min(remaining,MAX_STACK):1;inventorySlots[empty]={stack_id:newEntityId('stack'),id,count};remaining-=count;}
  syncInventoryTotals();saveInventory();renderInventory();return true;
 }
-function saveInventory(){try{localStorage.setItem('driftbound_inventory_v1',JSON.stringify({version:5,player_id:GAME_IDENTITY.player_id,slots:inventorySlots,hotbar:hotbarSlots,activeHotbarIndex,equippedLureId,hunger,thirst,health,survivalDamageTimer}));}catch(e){console.warn('Inventory save unavailable',e)}}
-function loadInventory(){
+function saveInventory(){schedulePlayerDataSave();}
+function loadInventory(serverData=null){
  try{
-  const d=JSON.parse(localStorage.getItem('driftbound_inventory_v1')||'{}');
+  const d=serverData&&typeof serverData==='object'?serverData:{};
   inventorySlots=Array(INVENTORY_SIZE).fill(null);
   if(Array.isArray(d.slots)){
    inventorySlots=Array.from({length:INVENTORY_SIZE},(_,i)=>{const v=d.slots[i],def=v&&itemDef(v.id);if(!def)return null;return {stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:def.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1};});
@@ -747,11 +763,10 @@ function hasCraftIngredients(recipe){return recipe.ingredients.every(x=>inventor
 function hasCookIngredients(recipe){return recipe.ingredients.every(x=>inventoryCount(x.id)>=x.count);}
 let stationCook=null;
 const STATION_COOK_KEY='driftbound_station_cook_v1';
-try{stationCook=JSON.parse(localStorage.getItem(STATION_COOK_KEY)||'null');}catch{stationCook=null;}
 if(stationCook&&stationCook.finishAt<=Date.now())stationCook.ready=true;
 if(stationCook&&(!Number.isFinite(stationCook.finishAt)||!Number.isFinite(stationCook.durationMs)||!itemDef(stationCook.id)))stationCook=null;
 if(stationCook&&stationCook.output==null)stationCook.output=1;
-function saveStationCook(){if(stationCook)localStorage.setItem(STATION_COOK_KEY,JSON.stringify(stationCook));else localStorage.removeItem(STATION_COOK_KEY);setCookingDishVisual(stationCook?.id||null);}
+function saveStationCook(){schedulePlayerDataSave();setCookingDishVisual(stationCook?.id||null);}
 if(stationCook)setTimeout(()=>setCookingDishVisual(stationCook?.id||null),0);
 function getActiveCookingStation(){
  const p=playerWorldPosition();let best=null,bestD=2.45;
@@ -763,8 +778,7 @@ function nearCraftingTable(){if(swimming)return false;const p=playerWorldPositio
 function nearWaterPurifier(){if(swimming)return false;const p=playerWorldPosition(),w=new THREE.Vector3();for(const o of buildPlaced){if(o.userData.buildId!=='water_purifier')continue;o.getWorldPosition(w);if(Math.hypot(p.x-w.x,p.z-w.z)<2.6)return true;}return false;}
 const PURIFIER_KEY='driftbound_water_purifier_v1';
 let purifierState={status:'idle',finishAt:0};
-try{const saved=JSON.parse(localStorage.getItem(PURIFIER_KEY)||'null');if(saved&&['idle','running','ready'].includes(saved.status))purifierState={status:saved.status,finishAt:Number(saved.finishAt)||0};}catch(e){console.warn('Purifier load failed',e)}
-function savePurifier(){try{localStorage.setItem(PURIFIER_KEY,JSON.stringify(purifierState));}catch(e){console.warn('Purifier save failed',e)}}
+function savePurifier(){schedulePlayerDataSave();}
 function updateWaterPurifier(){if(purifierState.status==='running'&&Date.now()>=purifierState.finishAt){purifierState.status='ready';savePurifier();toast('Máy lọc nước đã hoàn thành · Đến máy nhấn E để lấy nước');}}
 function useWaterPurifier(){
  if(purifierState.status==='running'){const left=Math.max(1,Math.ceil((purifierState.finishAt-Date.now())/1000));toast('Đang lọc nước · Còn '+left+' giây');return true;}
@@ -781,8 +795,7 @@ function useWaterPurifier(){
 }
 const STORAGE_SIZE=24,STORAGE_KEY='driftbound_storage_v1';
 let storageSlots=Array(STORAGE_SIZE).fill(null),storageOpen=false,storageBagSelection=-1,storageChestSelection=-1;
-try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');if(saved.raft_id===GAME_IDENTITY.raft_id&&Array.isArray(saved.slots))storageSlots=Array.from({length:STORAGE_SIZE},(_,i)=>{const v=saved.slots[i],d=v&&itemDef(v.id);return d?{stack_id:v.stack_id||newEntityId('stack'),id:v.id,count:d.stackable?Math.max(1,Math.min(MAX_STACK,Math.floor(Number(v.count)||1))):1}:null;});}catch(e){console.warn('Storage load failed',e)}
-function saveStorage(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,raft_id:GAME_IDENTITY.raft_id,slots:storageSlots}));}catch(e){toast('Không thể lưu rương');}}
+function saveStorage(){schedulePlayerDataSave();}
 function nearStorageChest(){if(swimming)return false;const p=playerWorldPosition();let nearest=Infinity;for(const o of buildPlaced){if(o.userData.buildId!=='storage_chest')continue;const w=new THREE.Vector3();o.getWorldPosition(w);nearest=Math.min(nearest,Math.hypot(p.x-w.x,p.z-w.z));}return nearest<2.5;}
 function renderStorage(){const bag=document.querySelector('#storageBagGrid'),chest=document.querySelector('#storageChestGrid');if(!bag||!chest)return;bag.innerHTML='';chest.innerHTML='';let bc=0,cc=0;
  const draw=(grid,slots,side)=>slots.forEach((stack,index)=>{const d=stack&&itemDef(stack.id),b=document.createElement('button');b.type='button';b.className='storage-slot'+((side==='bag'?storageBagSelection:storageChestSelection)===index?' selected':'');if(d){b.innerHTML=(d.glyph||'📦')+(d.stackable&&stack.count>1?'<small>'+stack.count+'</small>':'');b.title=d.name+' × '+stack.count;if(side==='bag')bc++;else cc++;}else b.innerHTML='';b.addEventListener('click',()=>{if(side==='bag'){storageBagSelection=index;storageChestSelection=-1;}else{storageChestSelection=index;storageBagSelection=-1;}renderStorage();});b.addEventListener('dblclick',()=>{if(side==='bag'){storageBagSelection=index;depositStorageItem();}else{storageChestSelection=index;withdrawStorageItem();}});grid.appendChild(b);});
@@ -1899,8 +1912,7 @@ function nearestRaftDeckPoint(x,z){
 function saveRaftBuild(){
  try{
   const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3,y:Number(o.position.y.toFixed(3))}:{})}));
-  localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:3,world_id:GAME_IDENTITY.world_id,raft_id:GAME_IDENTITY.raft_id,owner_id:GAME_IDENTITY.player_id,placements}));
-   sendRaftStructureSnapshot(placements);
+  sendRaftStructureSnapshot(placements);
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
 function disposeBuildGhost(){
@@ -2308,6 +2320,7 @@ function placeBuildGhost(){
  continueBuildPlacement(def,source,itemId);
 }
 function loadRaftBuild(){
+ if(!driftboundAccount)return;
  try{
   const raw=JSON.parse(localStorage.getItem('driftbound_raft_build_v1')||'[]');
   const rows=Array.isArray(raw)?raw:(Array.isArray(raw.placements)?raw.placements:[]);
@@ -2407,8 +2420,7 @@ function applyOwnWorldState(state){
   scene.attach(player);player.position.copy(worldPosition);player.rotation.y=Number(state.yaw)||0;swimming=true;
  }
  savePlayerSpawn();
- if(Array.isArray(state.structures)&&state.structures.length)applyServerRaftStructures(state.structures);
- else if(buildPlaced.length)sendRaftStructureSnapshot(raftStructuresSnapshot());
+ applyServerRaftStructures(Array.isArray(state.structures)?state.structures:[]);
 }
 function createRemotePlayerShell(state){
  let root=multiplayerRemotePlayers.get(state.playerId);
