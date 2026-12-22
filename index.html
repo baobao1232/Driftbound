@@ -2593,15 +2593,10 @@ function getNearestEditorSocketPlacement(def){
    const localPosition=new THREE.Vector3(Number(socket.position.x)||0,Number(socket.position.y)||0,Number(socket.position.z)||0);
    let position;
    if(anchor.host){
-    // Build Editor authors sockets around the model's BOUNDS CENTER, but
-    // prepareBuildModel moves the runtime GLB origin to its BOTTOM. Convert
-    // the editor-centered socket Y into that runtime origin before transforming
-    // it. Without this, every newly placed host adds another half-height drop.
-    const runtimeSocketPosition=localPosition.clone();
-    const hostHeight=Number(anchor.host.userData.buildEditorBaseSize?.y)||Number(anchor.host.userData.buildSize?.y)||0;
-    const modelScaleY=Math.abs(anchor.modelRoot.scale.y)||1;
-    runtimeSocketPosition.y-=hostHeight/(2*modelScaleY);
-    position=raft.worldToLocal(anchor.modelRoot.localToWorld(runtimeSocketPosition));
+    // Socket coordinates are authored relative to the edited model root.
+    // Use the actual placed host model's world transform; never infer its Y
+    // from the reference preview's bounds or height.
+    position=raft.worldToLocal(anchor.modelRoot.localToWorld(localPosition));
    }else{
     position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
    }
@@ -2620,25 +2615,16 @@ function getNearestEditorSocketPlacement(def){
  }
  return best;
 }
-function getBuildGhostCenterOffsetLocal(model){
- if(!model)return new THREE.Vector3();
+function getBuildGhostModelOriginOffsetLocal(model){
+ if(!model||!raft)return new THREE.Vector3();
  model.updateMatrixWorld(true);
+ raft.updateMatrixWorld(true);
  const modelRoot=model.children.find(child=>!child.userData?.isBuildAttachment&&!child.userData?.isSocketGhost)||model;
  modelRoot.updateMatrixWorld(true);
- const inverseRoot=modelRoot.matrixWorld.clone().invert();
- const localBounds=new THREE.Box3();
- modelRoot.traverse(child=>{
-  if(!child.isMesh||!child.geometry)return;
-  if(!child.geometry.boundingBox)child.geometry.computeBoundingBox();
-  if(!child.geometry.boundingBox)return;
-  const relative=inverseRoot.clone().multiply(child.matrixWorld);
-  localBounds.union(child.geometry.boundingBox.clone().applyMatrix4(relative));
- });
- if(localBounds.isEmpty())return new THREE.Vector3();
- const centerWorld=modelRoot.localToWorld(localBounds.getCenter(new THREE.Vector3()));
- const centerInRaft=raft.worldToLocal(centerWorld);
- const originInRaft=raft.worldToLocal(model.getWorldPosition(new THREE.Vector3()));
- return centerInRaft.sub(originInRaft);
+ const modelOriginWorld=modelRoot.getWorldPosition(new THREE.Vector3());
+ const wrapperOriginWorld=model.getWorldPosition(new THREE.Vector3());
+ const raftWorldQ=raft.getWorldQuaternion(new THREE.Quaternion()).invert();
+ return modelOriginWorld.sub(wrapperOriginWorld).applyQuaternion(raftWorldQ);
 }
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
@@ -2656,15 +2642,15 @@ function updateBuildGhost(){
    rotation,
    socketPlacement.rotation.z
   );
-  // Keep the visible model's transformed bounds center exactly on the authored socket.
-  // This includes Build Editor scale and the placed-asset transform, not an estimated height.
+  // The socket targets the edited model root origin, not the model bounds
+  // center. Compensate only for the runtime wrapper's actual child-root offset.
   if(!buildGhost.userData.buildSocketBaseScale)buildGhost.userData.buildSocketBaseScale=buildGhost.scale.clone();
   const socketScale=Math.max(.05,Number(socket.scale)||1);
   buildGhost.scale.copy(buildGhost.userData.buildSocketBaseScale).multiplyScalar(socketScale);
   buildGhost.position.set(0,0,0);
   buildGhost.updateMatrixWorld(true);
-  const offsetLocal=getBuildGhostCenterOffsetLocal(buildGhost);
-  const pos=socketPlacement.position.clone().sub(offsetLocal);
+  const modelOriginOffset=getBuildGhostModelOriginOffsetLocal(buildGhost);
+  const pos=socketPlacement.position.clone().sub(modelOriginOffset);
   x=pos.x;z=pos.z;y=pos.y;
  }else{
   buildGhost.rotation.set(0,rotation,0);
