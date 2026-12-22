@@ -7,6 +7,7 @@
    - `database/migrations/001_identity.sql`
    - `database/migrations/002_refresh_sessions.sql`
    - `database/migrations/003_multiplayer_world.sql`
+   - `database/migrations/004_player_rafts.sql`
 3. Copy `.env.example` to `.env` and set a private `JWT_SECRET` (at least 32 characters), database credentials, and `CORS_ORIGIN`.
 4. Install and run:
 
@@ -18,14 +19,12 @@ npm run dev
 
 The API listens on port 3000 by default. The authenticated realtime WebSocket endpoint is `/ws`.
 
-## Multiplayer protocol (current MVP)
+## Shared ocean and individual rafts
 
-The browser authenticates the WebSocket with the same short-lived access token used by `/api/auth/me`:
+All authenticated players join the single `driftbound-public-1` ocean. First-time players receive a server-selected spawn point at least 12,000 world units from existing spawn points. The spawn, raft position, player position, and raft structure snapshot are stored in MySQL in `player_world_state`, keyed by player ID. Rejoining restores that player's own raft and progress location.
 
-```json
-{"type":"auth","token":"ACCESS_TOKEN","worldId":"driftbound-public-1"}
-```
+Realtime presence is proximity-based: clients only receive other players and their rafts when the rafts are within 650 world units. Each player moves and builds on their own raft. Position updates are persisted periodically and on disconnect; raft structure snapshots are persisted when a build is placed.
 
-The server verifies the JWT and active refresh session against MySQL. After `welcome`, clients send `player:update` messages containing finite world-space `x`, `y`, `z`, and `yaw` values. The server broadcasts `player:join`, `player:update`, and `player:leave` events to other clients in the same world.
+The authenticated WebSocket endpoint is `/ws`. Clients authenticate with the same short-lived access token used by `/api/auth/me`. The server owns spawn selection and world-state persistence; clients do not choose their own world or spawn coordinates.
 
-This is the first realtime multiplayer slice: authenticated player presence and movement replication. Shared raft construction, loot/inventory, survival state, and durable world snapshots are not yet synchronized. Do not expose the local development server directly to the public internet; production deployment needs a public HTTPS/WSS host, production CORS origin, and a remotely reachable MySQL instance.
+This is the world/raft foundation. Inventory, crafting, loot, survival stats, marine creatures, and full world simulation authority are not yet persisted or synchronized. The local development server is not publicly reachable; production still needs a public HTTPS/WSS host, production CORS origin, and a remotely reachable MySQL instance.
