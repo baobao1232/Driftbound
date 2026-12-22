@@ -1087,6 +1087,7 @@ function blockedAt(x,z){
   if(!object.visible)continue;
   if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
   const buildId=object.userData.buildId;
+  if(buildId&&getBuildEditorConfig(buildId).collision===false)continue;
   object.updateMatrixWorld(true);
   if(buildId==='raft_stairs'){
    // Keep the central tread lane walkable, but collide against the actual
@@ -1141,7 +1142,28 @@ function blockedAt(x,z){
    if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
    if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)blocked=true;
   });
-  if(blocked)return true;
+  if(blocked){
+   // If a newly placed wall overlaps the player's current capsule, allow
+   // movement that reduces penetration so the player can always step out.
+   const current=playerWorldPosition();
+   let currentPenetration=0,candidatePenetration=0;
+   object.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.visible)return;
+    const box=new THREE.Box3().setFromObject(mesh);
+    if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
+    const minX=box.min.x-radius,maxX=box.max.x+radius,minZ=box.min.z-radius,maxZ=box.max.z+radius;
+    if(current.x>minX&&current.x<maxX&&current.z>minZ&&current.z<maxZ){
+     const depth=Math.min(current.x-minX,maxX-current.x,current.z-minZ,maxZ-current.z);
+     currentPenetration=Math.max(currentPenetration,depth);
+    }
+    if(x>minX&&x<maxX&&z>minZ&&z<maxZ){
+     const depth=Math.min(x-minX,maxX-x,z-minZ,maxZ-z);
+     candidatePenetration=Math.max(candidatePenetration,depth);
+    }
+   });
+   if(currentPenetration>0&&candidatePenetration<currentPenetration-.001)continue;
+   return true;
+  }
  }
  return false;
 }
@@ -2427,7 +2449,7 @@ function updateBuildGhost(){
  let x,z,y;
  if(socketPlacement){
   const socket=socketPlacement.socket;
-  rotation=socketPlacement.rotation.y+buildRotation;
+  rotation=socketPlacement.rotation.y; // A socket is an authored transform; never add the player's facing rotation.
   buildGhost.rotation.set(
    socketPlacement.rotation.x,
    rotation,
