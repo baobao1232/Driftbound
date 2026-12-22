@@ -322,7 +322,7 @@ function updateUnderwaterMaterials(){
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.62,1.72)}, uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
+ uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
@@ -340,7 +340,7 @@ const seaMat=new THREE.ShaderMaterial({
   p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
- uniform float uTime;uniform float uDaylight;uniform float uCloudShadow;uniform vec3 uSunDirection;uniform vec3 uMoonDirection;uniform float uMoonlight;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform vec2 uRaftOffset;uniform float uRaftYaw;uniform float uShallow;
+ uniform float uTime;uniform float uDaylight;uniform float uCloudShadow;uniform vec3 uSunDirection;uniform vec3 uMoonDirection;uniform float uMoonlight;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -370,8 +370,6 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  // Hide the water surface directly beneath the raft to prevent deck/wave z-fighting.
-  vec2 raftDelta=vWorldPosition.xz-uRaft;float cr=cos(uRaftYaw),sr=sin(uRaftYaw);vec2 raftLocal=vec2(cr*raftDelta.x-sr*raftDelta.y,sr*raftDelta.x+cr*raftDelta.y)-uRaftOffset;if(abs(raftLocal.x)<uRaftSize.x&&abs(raftLocal.y)<uRaftSize.y)discard;
   vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);
   vec3 moonHalf=normalize(ML+V);float moonDot=max(dot(N,moonHalf),0.0);float moonSpec=pow(moonDot,72.0),moonBroad=pow(moonDot,13.0);float moonSpark=noise(vSeaPos*3.4+vec2(uTime*.025,-uTime*.018));water+=vec3(.48,.68,1.0)*(moonSpec*(.35+.65*moonSpark)+moonBroad*.035)*uMoonlight*2.8;water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
@@ -418,7 +416,7 @@ raftLoader.load('./assets/bego.glb',gltf=>{
  }
 },undefined,error=>{console.error('Could not load ./assets/bego.glb',error);resolveRaftModelReady(null);toast('Không thể tải mô hình chiếc bè');});
 // The survivor walks in deck-local space on the imported Bego raft.
-const raftDrift=new THREE.Vector3(-.18,0,.075);
+const raftDrift=new THREE.Vector3(-.18,0,.075);let raftVerticalVelocity=0;
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
 let restoredPlayerSpawn=false;
 function savePlayerSpawn(){ /* Position is saved by the authenticated multiplayer server. */ }
@@ -2937,8 +2935,6 @@ function loop(){
   lootUniforms[lootCount++].set(it.g.position.x-sea.position.x,it.g.position.z-sea.position.z,it.vx,it.vz);
  }
  seaMat.uniforms.uLootCount.value=lootCount;
- seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);
- seaMat.uniforms.uRaftYaw.value=raft.rotation.y;
  deepSeaMat.uniforms.uTime.value=time;
  updateWaterEffects(dt);
  updateFishing(dt);
@@ -2958,7 +2954,12 @@ function loop(){
  const hF=(hFL+hFC+hFR)/3,hB=(hBL+hBC+hBR)/3;
  // The player stands at the raft origin, so anchor the raft's vertical motion
  // to the exact wave height at that point; edge samples are only for tilt.
- raft.position.y=hC+.42;
+ const raftFloatTarget=hC+.48;
+ // Buoyancy is a damped physical response to the continuous ocean surface,
+ // rather than teleporting the raft to each frame's wave height.
+ const raftFloatAcceleration=(raftFloatTarget-raft.position.y)*18.0-raftVerticalVelocity*8.0;
+ raftVerticalVelocity+=raftFloatAcceleration*dt;
+ raft.position.y+=raftVerticalVelocity*dt;
  // Keep the deck nearly level: waves move the raft vertically, but should not
  // pitch it enough to let the rendered water cut through the deck.
  const targetRaftPitch=THREE.MathUtils.clamp((hB-hF)/(halfZ*2)*.42,-.075,.075);
@@ -3007,7 +3008,7 @@ function loop(){
   prompt.style.left=sx+'px';prompt.style.top=sy+'px';
   prompt.innerHTML='<kbd>E</kbd>';prompt.classList.add('visible');
  }else prompt.classList.remove('visible');
- sea.position.x=raft.position.x;sea.position.z=raft.position.z;seaMat.uniforms.uRaft.value.set(raft.position.x,raft.position.z);seaMat.uniforms.uRaftYaw.value=raft.rotation.y;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
+ sea.position.x=raft.position.x;sea.position.z=raft.position.z;deepSea.position.x=raft.position.x;deepSea.position.z=raft.position.z;
  camera.position.lerp(new THREE.Vector3(pp.x,19*zoom,pp.z+22*zoom),.08);camera.lookAt(pp.x,0,pp.z);updateBuildOcclusion(dt);renderer.render(scene,camera);
  if(inventoryOpen){
   const preview=document.querySelector('.inv-avatar-wrap');
