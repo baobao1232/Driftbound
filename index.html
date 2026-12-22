@@ -345,9 +345,9 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftWorldCenter=uRaft+vec2(raftCos*uRaftOffset.x-raftSin*uRaftOffset.y,raftSin*uRaftOffset.x+raftCos*uRaftOffset.y);vec2 raftDelta=vWorldPosition.xz-raftWorldCenter;vec2 raftLocal=vec2(raftCos*raftDelta.x+raftSin*raftDelta.y,-raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(0.0,uShallow,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
-  water=mix(water,vec3(.045,.43,.66),shallow*.38);water+=vec3(.025,.075,.12)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
-  float alpha=mix(.90,.86,shallow)+fineFoam*.012;gl_FragColor=vec4(water,clamp(alpha,.84,.92));
+  float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftWorldCenter=uRaft+vec2(raftCos*uRaftOffset.x-raftSin*uRaftOffset.y,raftSin*uRaftOffset.x+raftCos*uRaftOffset.y);vec2 raftDelta=vWorldPosition.xz-raftWorldCenter;vec2 raftLocal=vec2(raftCos*raftDelta.x+raftSin*raftDelta.y,-raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(-.18,1.25,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
+  water=mix(water,vec3(.045,.43,.66),shallow*.30);vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
+  float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
    #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`,
