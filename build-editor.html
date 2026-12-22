@@ -46,21 +46,20 @@ function socketModelPath(d){return d?.model?'./assets/'+(d.assetFolder||'raft_st
 function clearSocketGhosts(){ghostLoadVersion++;for(const g of ghostSocketRoots)g.removeFromParent();ghostSocketRoots=[];}
 async function loadOtherSocketGhosts(){
  const version=++ghostLoadVersion,items=socketList().filter(a=>a.id!==attachmentSelectedId);
+ if(!root)return;
  for(const a of items){
-  const d=socketBuildDef(a.buildId),path=socketModelPath(d);
-  try{
-   let model;
-   if(path){const gltf=await loader.loadAsync(path);model=gltf.scene;}
-   else{model=new THREE.Group();const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,.25,1),new THREE.MeshStandardMaterial({color:0x9b7046}));mesh.position.y=.125;model.add(mesh);}
-   if(version!==ghostLoadVersion||!root||!socketList().some(x=>x.id===a.id)||a.id===attachmentSelectedId)continue;
-   const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
-   model.position.sub(center);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.16;o.material.depthWrite=false;o.material.color.multiplyScalar(.8);}});
-   model.position.set(a.position?.x||0,a.position?.y||0,a.position?.z||0);
-   model.rotation.set(THREE.MathUtils.degToRad(a.rotation?.x||0),THREE.MathUtils.degToRad(a.rotation?.y||0),THREE.MathUtils.degToRad(a.rotation?.z||0));
-   model.scale.setScalar(Math.max(.05,Number(a.scale)||1));
-   model.userData.isSocketGhost=true;stage.add(model);ghostSocketRoots.push(model);
-  }catch(e){console.warn('Không tải được ghost socket',a.id,e);}
+  // Ghost luôn clone build đang chỉnh; tuyệt đối không lấy model từ a.buildId (vật thể tham chiếu).
+  const model=root.clone(true);
+  if(version!==ghostLoadVersion||!root||!socketList().some(x=>x.id===a.id)||a.id===attachmentSelectedId)continue;
+  model.traverse(o=>{if(o.isMesh){
+   o.castShadow=false;o.receiveShadow=false;
+   if(Array.isArray(o.material))o.material=o.material.map(m=>{const ghost=m.clone();ghost.transparent=true;ghost.opacity=.16;ghost.depthWrite=false;ghost.color.multiplyScalar(.8);return ghost;});
+   else if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.16;o.material.depthWrite=false;o.material.color.multiplyScalar(.8);}
+  }});
+  model.position.set(a.position?.x||0,a.position?.y||0,a.position?.z||0);
+  model.rotation.set(THREE.MathUtils.degToRad(a.rotation?.x||0),THREE.MathUtils.degToRad(a.rotation?.y||0),THREE.MathUtils.degToRad(a.rotation?.z||0));
+  model.scale.setScalar(Math.max(.05,Number(a.scale)||1));
+  model.userData.isSocketGhost=true;stage.add(model);ghostSocketRoots.push(model);
  }
 }
 function refreshSocketFields(){
