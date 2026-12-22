@@ -1128,11 +1128,22 @@ function blockedAt(x,z){
   const customCollision=assetCollisionConfig(buildId);
   if(customCollision){
    const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   const currentLocal=object.worldToLocal(new THREE.Vector3(p.x,p.y,p.z));
    const cw=Math.max(.01,Number(customCollision.w)||1),ch=Math.max(.01,Number(customCollision.h)||1),cd=Math.max(.01,Number(customCollision.d)||1);
    const cx=Number(customCollision.cx)||0,cy=Number(customCollision.cy)||0,cz=Number(customCollision.cz)||0;
    const e=object.matrixWorld.elements,sx=Math.hypot(e[0],e[1],e[2])||1,sy=Math.hypot(e[4],e[5],e[6])||1,sz=Math.hypot(e[8],e[9],e[10])||1;
    const localRadius=radius/Math.max(.001,Math.min(sx,sz));
-   if(local.y+1.62/sy>cy-ch/2&&local.y<cy+ch/2&&Math.abs(local.x-cx)<cw/2+localRadius&&Math.abs(local.z-cz)<cd/2+localRadius)return true;
+   const verticalOverlap=local.y+1.62/sy>cy-ch/2&&local.y<cy+ch/2;
+   const candidateInside=Math.abs(local.x-cx)<cw/2+localRadius&&Math.abs(local.z-cz)<cd/2+localRadius;
+   if(verticalOverlap&&candidateInside){
+    const currentInside=Math.abs(currentLocal.x-cx)<cw/2+localRadius&&Math.abs(currentLocal.z-cz)<cd/2+localRadius;
+    if(currentInside){
+     const currentDepth=Math.min(cw/2+localRadius-Math.abs(currentLocal.x-cx),cd/2+localRadius-Math.abs(currentLocal.z-cz));
+     const nextDepth=Math.min(cw/2+localRadius-Math.abs(local.x-cx),cd/2+localRadius-Math.abs(local.z-cz));
+     if(nextDepth<currentDepth-.001)continue;
+    }
+    return true;
+   }
    continue;
   }
   let blocked=false;
@@ -2059,7 +2070,14 @@ function updateBuildOcclusion(dt){
   playerWorld.clone().add(new THREE.Vector3(0,1.62,0)),
   playerWorld.clone().add(new THREE.Vector3(0,1.12,0))
  ];
- const candidates=buildPlaced.filter(root=>root.visible);
+ // Only overhead surfaces may be hidden by the camera. Walls, railings,
+ // stairs and stations must never disappear just because they cross the
+ // camera-to-player ray.
+ const candidates=buildPlaced.filter(root=>root.visible&&(()=>{
+  const id=root.userData.buildId;
+  const def=BUILD_DEFS.find(d=>d.id===id);
+  return def?.kind==='floor'||def?.kind==='asset_floor'||def?.kind==='asset_roof'||id==='raft_floor_wood';
+ })());
  for(const root of candidates){
   prepareBuildOcclusionMaterials(root);
   root.updateMatrixWorld(true);
