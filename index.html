@@ -408,7 +408,7 @@ const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisual
 let BUILD_DEFS=[];
 let cachedBuildEditorConfig={},globalConfigPollTimer=null;
 function readBuildEditorConfig(){return cachedBuildEditorConfig;}
-async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};for(const obj of buildPlaced||[]){const def=BUILD_DEFS.find(d=>d.id===obj.userData.buildId);if(def){applyBuildEditorSettings(obj,def);}}if(buildGhost&&buildSelection)applyBuildEditorSettings(buildGhost,buildSelection);}catch(error){console.warn('Global config refresh failed:',error);}}
+async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};for(const obj of buildPlaced||[]){const def=BUILD_DEFS.find(d=>d.id===obj.userData.buildId);if(def){applyBuildEditorSettings(obj,def);applyPlacedAssetEditorTransform(obj,def);}}if(buildGhost&&buildSelection){applyBuildEditorSettings(buildGhost,buildSelection);applyPlacedAssetEditorTransform(buildGhost,buildSelection);}}catch(error){console.warn('Global config refresh failed:',error);}}
 function getBuildEditorConfig(id){return readBuildEditorConfig()[id]||{};}
 function applyBuildEditorSettings(model,def){
  if(!model||!def)return;
@@ -444,11 +444,19 @@ function applyPlacedAssetEditorTransform(model,def){
  const path='assets/'+(def.assetFolder||'raft_structures')+'/'+def.model;
  const all=readAssetEditorConfig(),entry=all[path]||all[def.id]||{},c=entry.placed||{};
  const target=model.children?.[0]||model;
- target.scale.multiplyScalar(Number(c.scale)||1);
- target.position.x+=Number(c.x)||0;target.position.y+=Number(c.y)||0;target.position.z+=Number(c.z)||0;
- target.rotation.x+=THREE.MathUtils.degToRad(Number(c.rx)||0);
- target.rotation.y+=THREE.MathUtils.degToRad(Number(c.ry)||0);
- target.rotation.z+=THREE.MathUtils.degToRad(Number(c.rz)||0);
+ if(!target.userData.assetEditorBaseTransform){
+  target.userData.assetEditorBaseTransform={
+   position:target.position.clone(),scale:target.scale.clone(),rotation:target.rotation.clone()
+  };
+ }
+ const base=target.userData.assetEditorBaseTransform;
+ target.position.copy(base.position).add(new THREE.Vector3(Number(c.x)||0,Number(c.y)||0,Number(c.z)||0));
+ target.scale.copy(base.scale).multiplyScalar(Number(c.scale)||1);
+ target.rotation.set(
+  base.rotation.x+THREE.MathUtils.degToRad(Number(c.rx)||0),
+  base.rotation.y+THREE.MathUtils.degToRad(Number(c.ry)||0),
+  base.rotation.z+THREE.MathUtils.degToRad(Number(c.rz)||0)
+ );
 }
 
 function updateHeldFish(){const id=hotbarSlots[activeHotbarIndex],def=itemDef(id),path=itemModelPath(def);heldFishVisual.visible=false;if(!id||!def||inventoryOpen||climbingRaft||!path||def.placeableBuild||inventoryCount(id)<1){heldFishVisual.clear();heldItemVisualId=null;return;}if(heldItemVisualId===id&&heldFishVisual.children.length){heldFishVisual.visible=true;return;}heldFishVisual.clear();heldItemVisualId=id;const attach=model=>{if(heldItemVisualId!==id)return;const clone=model.clone(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());clone.position.sub(center);const editorCfg=itemEditorConfig(id,'held');clone.scale.multiplyScalar((.48/(Math.max(size.x,size.y,size.z)||1))*editorCfg.scale);clone.position.add(new THREE.Vector3(editorCfg.x,editorCfg.y,editorCfg.z));clone.rotation.set(editorCfg.rx,editorCfg.rot,editorCfg.rz);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});heldFishVisual.add(clone);attachHeldVisualsToRightHand();heldFishVisual.visible=true;};if(heldItemCache.has(path)){attach(heldItemCache.get(path));return;}heldItemLoader.load(path,g=>{heldItemCache.set(path,g.scene);attach(g.scene);},undefined,e=>console.warn('Held item model unavailable:',path,e));}const fallbackCharacter=new THREE.Group();player.add(fallbackCharacter);const torso=new THREE.Group();torso.position.y=.92;fallbackCharacter.add(torso);block(torso,0,0,0,.72,.8,.42,0x4b9b91);const head=new THREE.Group();head.position.y=1.55;fallbackCharacter.add(head);block(head,0,0,0,.76,.72,.72,0xe9b58a);block(head,0,.31,-.02,.78,.18,.74,0x65432f);block(head,-.18,.05,.37,.09,.09,.025,0x172c35);block(head,.18,.05,.37,.09,.09,.025,0x172c35);const limbs=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.47,1.22,0);fallbackCharacter.add(arm);block(arm,0,-.28,0,.27,.62,.3,0x4b9b91);limbs.push(arm);const leg=new THREE.Group();leg.position.set(s*.2,.55,0);fallbackCharacter.add(leg);block(leg,0,-.25,0,.3,.55,.32,0x34485b);block(leg,0,-.54,.09,.34,.18,.46,0x4a4037);limbs.push(leg)}block(torso,0,-.05,-.33,.42,.5,.18,0x79553a);setInventoryPreviewLayer(fallbackCharacter);
@@ -669,6 +677,43 @@ inventoryItems.push(...EXTRA_ITEM_DEFS.filter(item=>!inventoryItems.some(existin
  {id:'stove_item',name:'Bếp lò',glyph:'🔥',category:'placeables',stackable:false,desc:'Bếp lò dùng nấu nướng.',placeableBuild:'stove'},
  {id:'table_chairs_item',name:'Bàn ghế',glyph:'🪑',category:'placeables',stackable:false,desc:'Bộ bàn ghế sinh hoạt.',placeableBuild:'table_chair'},
  {id:'watch_tower_item',name:'Tháp canh',glyph:'🗼',category:'placeables',stackable:false,desc:'Tháp quan sát đặt trên bè.',placeableBuild:'watch_tower'});
+
+inventoryItems.push(
+ {id:'alarm_bell_item',name:'Chuông báo động',glyph:'🔔',category:'placeables',stackable:false,model:'assets/raft_structures/station_alarm_bell.glb',desc:'Chuông báo động có thể chế tạo và đặt trên bè.',placeableBuild:'alarm_bell'},
+ {id:'alchemy_bench_item',name:'Bàn giả kim',glyph:'⚗️',category:'placeables',stackable:false,model:'assets/raft_structures/station_alchemy_bench.glb',desc:'Bàn giả kim có thể chế tạo và đặt trên bè.',placeableBuild:'alchemy_bench'},
+ {id:'anchor_item',name:'Mỏ neo',glyph:'⚓',category:'placeables',stackable:false,model:'assets/raft_structures/station_anchor.glb',desc:'Mỏ neo có thể chế tạo và đặt trên bè.',placeableBuild:'anchor'},
+ {id:'animal_pen_item',name:'Chuồng động vật',glyph:'🐐',category:'placeables',stackable:false,model:'assets/raft_structures/station_animal_pen.glb',desc:'Chuồng động vật có thể chế tạo và đặt trên bè.',placeableBuild:'animal_pen'},
+ {id:'antenna_item',name:'Ăng-ten',glyph:'📡',category:'placeables',stackable:false,model:'assets/raft_structures/station_antenna.glb',desc:'Ăng-ten có thể chế tạo và đặt trên bè.',placeableBuild:'antenna'},
+ {id:'ballista_item',name:'Nỏ phòng thủ',glyph:'🏹',category:'placeables',stackable:false,model:'assets/raft_structures/station_ballista.glb',desc:'Nỏ phòng thủ có thể chế tạo và đặt trên bè.',placeableBuild:'ballista'},
+ {id:'bathtub_item',name:'Bồn tắm',glyph:'🛁',category:'placeables',stackable:false,model:'assets/raft_structures/station_bathtub.glb',desc:'Bồn tắm có thể chế tạo và đặt trên bè.',placeableBuild:'bathtub'},
+ {id:'battery_item',name:'Pin',glyph:'🔋',category:'placeables',stackable:false,model:'assets/raft_structures/station_battery.glb',desc:'Pin có thể chế tạo và đặt trên bè.',placeableBuild:'battery'},
+ {id:'beehive_item',name:'Tổ ong',glyph:'🍯',category:'placeables',stackable:false,model:'assets/raft_structures/station_beehive.glb',desc:'Tổ ong có thể chế tạo và đặt trên bè.',placeableBuild:'beehive'},
+ {id:'chicken_coop_item',name:'Chuồng gà',glyph:'🐔',category:'placeables',stackable:false,model:'assets/raft_structures/station_chicken_coop.glb',desc:'Chuồng gà có thể chế tạo và đặt trên bè.',placeableBuild:'chicken_coop'},
+ {id:'collection_net_item',name:'Giàn phơi cá',glyph:'📦',category:'placeables',stackable:false,model:'assets/raft_structures/station_collection_net.glb',desc:'Giàn phơi cá có thể chế tạo và đặt trên bè.',placeableBuild:'collection_net'},
+ {id:'crop_plot_item',name:'Luống trồng cây',glyph:'🌱',category:'placeables',stackable:false,model:'assets/raft_structures/station_crop_plot.glb',desc:'Luống trồng cây có thể chế tạo và đặt trên bè.',placeableBuild:'crop_plot'},
+ {id:'engine_item',name:'Động cơ',glyph:'⚙️',category:'placeables',stackable:false,model:'assets/raft_structures/station_engine.glb',desc:'Động cơ có thể chế tạo và đặt trên bè.',placeableBuild:'engine'},
+ {id:'fence_item',name:'Hàng rào',glyph:'🚧',category:'placeables',stackable:false,model:'assets/raft_structures/station_fence.glb',desc:'Hàng rào có thể chế tạo và đặt trên bè.',placeableBuild:'fence'},
+ {id:'flag_item',name:'Lá cờ',glyph:'🚩',category:'placeables',stackable:false,model:'assets/raft_structures/station_flag.glb',desc:'Lá cờ có thể chế tạo và đặt trên bè.',placeableBuild:'flag'},
+ {id:'fuel_tank_item',name:'Bồn nhiên liệu',glyph:'🛢️',category:'placeables',stackable:false,model:'assets/raft_structures/station_fuel_tank.glb',desc:'Bồn nhiên liệu có thể chế tạo và đặt trên bè.',placeableBuild:'fuel_tank'},
+ {id:'grill_item',name:'Bếp nướng',glyph:'📦',category:'placeables',stackable:false,model:'assets/raft_structures/station_grill.glb',desc:'Bếp nướng có thể chế tạo và đặt trên bè.',placeableBuild:'grill'},
+ {id:'hammock_item',name:'Võng',glyph:'🛏️',category:'placeables',stackable:false,model:'assets/raft_structures/station_hammock.glb',desc:'Võng có thể chế tạo và đặt trên bè.',placeableBuild:'hammock'},
+ {id:'hanging_lantern_item',name:'Cột đèn',glyph:'📦',category:'placeables',stackable:false,model:'assets/raft_structures/station_hanging_lantern.glb',desc:'Cột đèn có thể chế tạo và đặt trên bè.',placeableBuild:'hanging_lantern'},
+ {id:'meat_dryer_item',name:'Giàn phơi thịt',glyph:'🥩',category:'placeables',stackable:false,model:'assets/raft_structures/station_meat_dryer.glb',desc:'Giàn phơi thịt có thể chế tạo và đặt trên bè.',placeableBuild:'meat_dryer'},
+ {id:'rain_collector_item',name:'Bộ hứng nước mưa',glyph:'🌧️',category:'placeables',stackable:false,model:'assets/raft_structures/station_rain_collector.glb',desc:'Bộ hứng nước mưa có thể chế tạo và đặt trên bè.',placeableBuild:'rain_collector'},
+ {id:'research_table_item',name:'Bàn nghiên cứu',glyph:'🔬',category:'placeables',stackable:false,model:'assets/raft_structures/station_research_table.glb',desc:'Bàn nghiên cứu có thể chế tạo và đặt trên bè.',placeableBuild:'research_table'},
+ {id:'sail_item',name:'Cánh buồm',glyph:'⛵',category:'placeables',stackable:false,model:'assets/raft_structures/station_sail.glb',desc:'Cánh buồm có thể chế tạo và đặt trên bè.',placeableBuild:'sail'},
+ {id:'sawmill_item',name:'Máy cưa',glyph:'🪚',category:'placeables',stackable:false,model:'assets/raft_structures/station_sawmill.glb',desc:'Máy cưa có thể chế tạo và đặt trên bè.',placeableBuild:'sawmill'},
+ {id:'shark_trap_item',name:'Bẫy cá mập',glyph:'🪤',category:'placeables',stackable:false,model:'assets/raft_structures/station_shark_trap.glb',desc:'Bẫy cá mập có thể chế tạo và đặt trên bè.',placeableBuild:'shark_trap'},
+ {id:'smelter_item',name:'Lò nung',glyph:'🔥',category:'placeables',stackable:false,model:'assets/raft_structures/station_smelter.glb',desc:'Lò nung có thể chế tạo và đặt trên bè.',placeableBuild:'smelter'},
+ {id:'solar_panel_item',name:'Tấm pin mặt trời',glyph:'☀️',category:'placeables',stackable:false,model:'assets/raft_structures/station_solar_panel.glb',desc:'Tấm pin mặt trời có thể chế tạo và đặt trên bè.',placeableBuild:'solar_panel'},
+ {id:'spotlight_item',name:'Đèn pha',glyph:'💡',category:'placeables',stackable:false,model:'assets/raft_structures/station_spotlight.glb',desc:'Đèn pha có thể chế tạo và đặt trên bè.',placeableBuild:'spotlight'},
+ {id:'spyglass_stand_item',name:'Ống nhòm',glyph:'🔭',category:'placeables',stackable:false,model:'assets/raft_structures/station_spyglass_stand.glb',desc:'Ống nhòm có thể chế tạo và đặt trên bè.',placeableBuild:'spyglass_stand'},
+ {id:'steering_wheel_item',name:'Bánh lái',glyph:'🛞',category:'placeables',stackable:false,model:'assets/raft_structures/station_steering_wheel.glb',desc:'Bánh lái có thể chế tạo và đặt trên bè.',placeableBuild:'steering_wheel'},
+ {id:'tailoring_bench_item',name:'Bàn may',glyph:'🧵',category:'placeables',stackable:false,model:'assets/raft_structures/station_tailoring_bench.glb',desc:'Bàn may có thể chế tạo và đặt trên bè.',placeableBuild:'tailoring_bench'},
+ {id:'toilet_item',name:'Nhà vệ sinh',glyph:'🚽',category:'placeables',stackable:false,model:'assets/raft_structures/station_toilet.glb',desc:'Nhà vệ sinh có thể chế tạo và đặt trên bè.',placeableBuild:'toilet'},
+ {id:'water_pump_item',name:'Máy bơm nước',glyph:'🚰',category:'placeables',stackable:false,model:'assets/raft_structures/station_water_pump.glb',desc:'Máy bơm nước có thể chế tạo và đặt trên bè.',placeableBuild:'water_pump'},
+ {id:'wind_turbine_item',name:'Tua-bin gió',glyph:'🌬️',category:'placeables',stackable:false,model:'assets/raft_structures/station_wind_turbine.glb',desc:'Tua-bin gió có thể chế tạo và đặt trên bè.',placeableBuild:'wind_turbine'}
+);
 for(const item of EXTRA_ITEM_DEFS){if(item.id.startsWith('book_'))item.model='assets/items/'+item.id+'.glb';if(item.id==='tent'){item.placeableBuild='tent';item.stackable=false;}}
 for(const item of inventoryItems){if(!item.glyph)item.glyph='📦';if(!item.model&&item.id==='barrel')item.model='assets/items/item_barrel.glb';}
 inventoryItems.push(...COOKED_FOOD_DEFS);
@@ -703,6 +748,42 @@ CRAFT_RECIPES.push(
  {id:'table_chairs_item',name:'Bàn ghế',category:'building',output:1,ingredients:[{id:'planks',count:5}]},
  {id:'watch_tower_item',name:'Tháp canh',category:'building',output:1,ingredients:[{id:'planks',count:12},{id:'rope',count:4},{id:'cloth',count:2}]}
 );
+CRAFT_RECIPES.push(
+ {id:'alarm_bell_item',name:'Chuông báo động',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'iron_ore',count:2},{id:'flint',count:1}]},
+ {id:'alchemy_bench_item',name:'Bàn giả kim',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'cloth',count:2},{id:'gem',count:1}]},
+ {id:'anchor_item',name:'Mỏ neo',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'iron_ore',count:3},{id:'rope',count:2}]},
+ {id:'animal_pen_item',name:'Chuồng động vật',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'rope',count:4}]},
+ {id:'antenna_item',name:'Ăng-ten',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'iron_ore',count:3},{id:'plastic',count:2}]},
+ {id:'ballista_item',name:'Nỏ phòng thủ',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'rope',count:4},{id:'iron_ore',count:3}]},
+ {id:'bathtub_item',name:'Bồn tắm',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'iron_ore',count:3}]},
+ {id:'battery_item',name:'Pin',category:'building',output:1,ingredients:[{id:'plastic',count:3},{id:'iron_ore',count:2},{id:'flint',count:1}]},
+ {id:'beehive_item',name:'Tổ ong',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'cloth',count:2}]},
+ {id:'chicken_coop_item',name:'Chuồng gà',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'rope',count:3}]},
+ {id:'collection_net_item',name:'Giàn phơi cá',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'rope',count:2}]},
+ {id:'crop_plot_item',name:'Luống trồng cây',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'rope',count:2},{id:'cloth',count:1}]},
+ {id:'engine_item',name:'Động cơ',category:'building',output:1,ingredients:[{id:'planks',count:10},{id:'iron_ore',count:6},{id:'plastic',count:4},{id:'rope',count:2}]},
+ {id:'fence_item',name:'Hàng rào',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'rope',count:1}]},
+ {id:'flag_item',name:'Lá cờ',category:'building',output:1,ingredients:[{id:'planks',count:2},{id:'cloth',count:3}]},
+ {id:'fuel_tank_item',name:'Bồn nhiên liệu',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'iron_ore',count:4},{id:'plastic',count:3}]},
+ {id:'grill_item',name:'Bếp nướng',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'rope',count:2}]},
+ {id:'hammock_item',name:'Võng',category:'building',output:1,ingredients:[{id:'planks',count:3},{id:'cloth',count:4},{id:'rope',count:2}]},
+ {id:'hanging_lantern_item',name:'Cột đèn',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'rope',count:2}]},
+ {id:'meat_dryer_item',name:'Giàn phơi thịt',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'rope',count:3}]},
+ {id:'rain_collector_item',name:'Bộ hứng nước mưa',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'plastic',count:3},{id:'rope',count:2}]},
+ {id:'research_table_item',name:'Bàn nghiên cứu',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'iron_ore',count:2},{id:'cloth',count:2}]},
+ {id:'sail_item',name:'Cánh buồm',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'cloth',count:6},{id:'rope',count:3}]},
+ {id:'sawmill_item',name:'Máy cưa',category:'building',output:1,ingredients:[{id:'planks',count:10},{id:'iron_ore',count:5},{id:'rope',count:3}]},
+ {id:'shark_trap_item',name:'Bẫy cá mập',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'rope',count:6},{id:'iron_ore',count:2}]},
+ {id:'smelter_item',name:'Lò nung',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'stone',count:6},{id:'iron_ore',count:4}]},
+ {id:'solar_panel_item',name:'Tấm pin mặt trời',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'plastic',count:4},{id:'iron_ore',count:4}]},
+ {id:'spotlight_item',name:'Đèn pha',category:'building',output:1,ingredients:[{id:'planks',count:3},{id:'iron_ore',count:2},{id:'plastic',count:2}]},
+ {id:'spyglass_stand_item',name:'Ống nhòm',category:'building',output:1,ingredients:[{id:'planks',count:4},{id:'iron_ore',count:2},{id:'gem',count:1}]},
+ {id:'steering_wheel_item',name:'Bánh lái',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'iron_ore',count:2}]},
+ {id:'tailoring_bench_item',name:'Bàn may',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'cloth',count:4},{id:'iron_ore',count:2}]},
+ {id:'toilet_item',name:'Nhà vệ sinh',category:'building',output:1,ingredients:[{id:'planks',count:5},{id:'iron_ore',count:3},{id:'plastic',count:2}]},
+ {id:'water_pump_item',name:'Máy bơm nước',category:'building',output:1,ingredients:[{id:'planks',count:6},{id:'iron_ore',count:3},{id:'rope',count:2}]},
+ {id:'wind_turbine_item',name:'Tua-bin gió',category:'building',output:1,ingredients:[{id:'planks',count:8},{id:'iron_ore',count:5},{id:'plastic',count:4}]}
+);
 for(const item of inventoryItems){if(item.id==='rope')item.model='assets/items/item_cloth.glb';if(item.id==='stone')item.model='assets/items/item_flint.glb';}
 let selectedRecipeId=CRAFT_RECIPES[0].id,craftCategoryFilter='all',inventoryMode='inventory';
 const INVENTORY_SIZE=24,INVENTORY_PAGE_SIZE=24,MAX_STACK=99;
@@ -713,7 +794,7 @@ itemThumbScene.add(new THREE.HemisphereLight(0xffffff,0x526477,2.0));
 const itemThumbKey=new THREE.DirectionalLight(0xffffff,2.4);itemThumbKey.position.set(3,5,4);itemThumbScene.add(itemThumbKey);
 const itemThumbCamera=new THREE.OrthographicCamera(-.95,.95,.95,-.95,.01,30);itemThumbCamera.position.set(2.8,2.1,3.4);itemThumbCamera.lookAt(0,.05,0);
 const itemThumbTarget=new THREE.WebGLRenderTarget(112,112,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true});itemThumbTarget.texture.colorSpace=THREE.SRGBColorSpace;
-const PLACEABLE_ITEM_MODELS={cooking_station:'HS_Campfire_Cooking.glb',crafting_table:'workbench.glb',storage_chest:'crate_stack.glb',water_purifier:'station_water_purifier.glb',bed:'bed.glb',awning:'awning.glb',crate_stack:'crate_stack.glb',dock_pier:'dock_pier.glb',fishing_rack:'fishing_rack.glb',lantern_post:'lantern_post.glb',planter:'planter.glb',shelf:'shelf.glb',stove:'stove.glb',table_chair:'table_chairs.glb',watch_tower:'watch_tower.glb',tent:'item_tent.glb'};
+const PLACEABLE_ITEM_MODELS={cooking_station:'station_cooking_station.glb',crafting_table:'station_crafting_table.glb',storage_chest:'station_storage_chest.glb',water_purifier:'station_water_purifier.glb',bed:'station_bed.glb',awning:'awning.glb',crate_stack:'crate_stack.glb',dock_pier:'dock_pier.glb',fishing_rack:'fishing_rack.glb',collection_net:'station_collection_net.glb',lantern_post:'lantern_post.glb',hanging_lantern:'station_hanging_lantern.glb',planter:'station_planter.glb',shelf:'station_shelf.glb',stove:'stove.glb',grill:'station_grill.glb',table_chair:'station_table_chair.glb',watch_tower:'watch_tower.glb',tent:'item_tent.glb'};
 function itemModelPath(def){if(!def)return null;if(def.model)return './'+def.model;if(def.placeableBuild&&PLACEABLE_ITEM_MODELS[def.placeableBuild])return './assets/raft_structures/'+PLACEABLE_ITEM_MODELS[def.placeableBuild];return null;}
 function renderItemThumbnail(path){return new Promise(resolve=>{const normalized=path.replace(/^\.\//,'');const def=inventoryItems.find(it=>itemModelPath(it)?.replace(/^\.\//,'')===normalized);const cfg=def?itemEditorConfig(def.id,'inventory'):{scale:1,x:0,y:0,z:0,rx:0,rot:0,rz:0};const cacheKey=path+'|'+JSON.stringify(cfg);if(itemThumbCache.has(cacheKey)){resolve(itemThumbCache.get(cacheKey));return;}itemThumbLoader.load(path,gltf=>{
  const model=gltf.scene.clone(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.multiplyScalar(1.35/(Math.max(size.x,size.y,size.z)||1)*cfg.scale);model.position.add(new THREE.Vector3(cfg.x,cfg.y,cfg.z));model.rotation.set(cfg.rx,cfg.rot,cfg.rz);model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});itemThumbScene.add(model);
@@ -1820,35 +1901,35 @@ BUILD_DEFS=[
  {id:'ballista',name:'Nỏ phòng thủ',model:'station_ballista.glb'},
  {id:'bathtub',name:'Bồn tắm',model:'station_bathtub.glb'},
  {id:'battery',name:'Pin',model:'station_battery.glb'},
- {id:'bed',name:'Giường',model:'bed.glb'},
+ {id:'bed',name:'Giường',model:'station_bed.glb'},
  {id:'beehive',name:'Tổ ong',model:'station_beehive.glb'},
  {id:'chicken_coop',name:'Chuồng gà',model:'station_chicken_coop.glb'},
- {id:'collection_net',name:'Giàn phơi cá',model:'fishing_rack.glb'},
- {id:'cooking_station',name:'Bếp nấu',model:'HS_Campfire_Cooking.glb'},
- {id:'crafting_table',name:'Bàn chế tạo',model:'workbench.glb'},
+ {id:'collection_net',name:'Giàn phơi cá',model:'station_collection_net.glb'},
+ {id:'cooking_station',name:'Bếp nấu',model:'station_cooking_station.glb'},
+ {id:'crafting_table',name:'Bàn chế tạo',model:'station_crafting_table.glb'},
  {id:'crop_plot',name:'Luống trồng cây',model:'station_crop_plot.glb'},
  {id:'engine',name:'Động cơ',model:'station_engine.glb'},
  {id:'fence',name:'Hàng rào',model:'station_fence.glb'},
  {id:'flag',name:'Lá cờ',model:'station_flag.glb'},
  {id:'fuel_tank',name:'Bồn nhiên liệu',model:'station_fuel_tank.glb'},
- {id:'grill',name:'Bếp nướng',model:'stove.glb'},
+ {id:'grill',name:'Bếp nướng',model:'station_grill.glb'},
  {id:'hammock',name:'Võng',model:'station_hammock.glb'},
- {id:'hanging_lantern',name:'Cột đèn',model:'lantern_post.glb'},
+ {id:'hanging_lantern',name:'Cột đèn',model:'station_hanging_lantern.glb'},
  {id:'meat_dryer',name:'Giàn phơi thịt',model:'station_meat_dryer.glb'},
- {id:'planter',name:'Chậu trồng cây',model:'planter.glb'},
+ {id:'planter',name:'Chậu trồng cây',model:'station_planter.glb'},
  {id:'rain_collector',name:'Bộ hứng nước mưa',model:'station_rain_collector.glb'},
  {id:'research_table',name:'Bàn nghiên cứu',model:'station_research_table.glb'},
  {id:'sail',name:'Cánh buồm',model:'station_sail.glb'},
  {id:'sawmill',name:'Máy cưa',model:'station_sawmill.glb'},
  {id:'shark_trap',name:'Bẫy cá mập',model:'station_shark_trap.glb'},
- {id:'shelf',name:'Kệ chứa đồ',model:'shelf.glb'},
+ {id:'shelf',name:'Kệ chứa đồ',model:'station_shelf.glb'},
  {id:'smelter',name:'Lò nung',model:'station_smelter.glb'},
  {id:'solar_panel',name:'Tấm pin mặt trời',model:'station_solar_panel.glb'},
  {id:'spotlight',name:'Đèn pha',model:'station_spotlight.glb'},
  {id:'spyglass_stand',name:'Ống nhòm',model:'station_spyglass_stand.glb'},
  {id:'steering_wheel',name:'Bánh lái',model:'station_steering_wheel.glb'},
- {id:'storage_chest',name:'Rương chứa đồ',model:'crate_stack.glb'},
- {id:'table_chair',name:'Bàn và ghế',model:'table_chairs.glb'},
+ {id:'storage_chest',name:'Rương chứa đồ',model:'station_storage_chest.glb'},
+ {id:'table_chair',name:'Bàn và ghế',model:'station_table_chair.glb'},
  {id:'tailoring_bench',name:'Bàn may',model:'station_tailoring_bench.glb'},
  {id:'toilet',name:'Nhà vệ sinh',model:'station_toilet.glb'},
  {id:'water_pump',name:'Máy bơm nước',model:'station_water_pump.glb'},
@@ -1932,11 +2013,25 @@ function getRaftDeckRects(){
  }
  return rects;
 }
+function getBaseRaftDeckSurfaceY(x,z){
+ if(!raftModel||!raft)return .325;
+ raft.updateMatrixWorld(true);
+ const origin=raft.localToWorld(new THREE.Vector3(x,20,z));
+ const down=new THREE.Vector3(0,-1,0).applyQuaternion(raft.getWorldQuaternion(new THREE.Quaternion())).normalize();
+ const raycaster=new THREE.Raycaster(origin,down,0,40);
+ const hits=raycaster.intersectObject(raftModel,true);
+ let best=-Infinity;
+ for(const hit of hits){
+  const local=raft.worldToLocal(hit.point.clone());
+  if(local.y>best)best=local.y;
+ }
+ return Number.isFinite(best)?best+.01:.325;
+}
 function getDeckSupportLocalY(x,z){
  const supportMargin=.42;let best=null;
- // The lower raft remains a support surface, but cannot pull a player up
- // through the upper deck.
- for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r.levelY??.325;if(best===null||y>best)best=y;}
+ // The base raft support height is measured from the current GLB so raft model updates
+ // cannot leave wall placement locked to the old hard-coded deck height.
+ for(const r of getRaftDeckRects())if(!r.elevated&&x>=r.minX-supportMargin&&x<=r.maxX+supportMargin&&z>=r.minZ-supportMargin&&z<=r.maxZ+supportMargin){const y=r===raftBaseDeckRectCache?getBaseRaftDeckSurfaceY(x,z):(r.levelY??.325);if(best===null||y>best)best=y;}
  if(raft&&buildPlaced.length&&player){
   raft.updateMatrixWorld(true);
   const playerLocal=raft.worldToLocal(playerWorldPosition());
@@ -1985,7 +2080,7 @@ function nearestRaftDeckPoint(x,z){
 }
 function saveRaftBuild(){
  try{
-  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3,y:Number(o.position.y.toFixed(3))}:{})}));
+  const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),y:Number(o.position.y.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3}:{})}));
   sendRaftStructureSnapshot(placements);
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
@@ -2269,6 +2364,7 @@ function selectBuildItem(id){
  buildModel(def,model=>{
   if(buildSelection!==def)return;
   applyBuildEditorSettings(model,def);
+  applyPlacedAssetEditorTransform(model,def);
   buildGhost=model;buildGhost.userData.isBuildGhost=true;
   buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});
   raftBuildRoot.add(buildGhost);
