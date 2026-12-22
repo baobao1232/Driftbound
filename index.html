@@ -321,7 +321,8 @@ function updateUnderwaterMaterials(){
 }
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 // Denser tessellation prevents short ocean waves from aliasing at the raft edge.
-const seaGeo=new THREE.PlaneGeometry(600,600,600,600);
+// Keep ocean tessellation at the proven baseline; 600x600 creates over 360k vertices and tanks FPS.
+const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uMoonDirection:weatherUniforms.uMoonDirection,uMoonlight:weatherUniforms.uMoonlight,uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
@@ -2638,7 +2639,7 @@ function updateBuildGhost(){
   x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
   const baseRect=getRaftDeckRects()[0];
   const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
-  y=(upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)))+(Number(cfg.y)||0);
+  y=(upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):((buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?(supportY??.325)+Math.max(1.2,(Number(buildGhost.userData.buildHeight)||.22)*.5):(supportY??.325))))+(Number(cfg.y)||0);
  }
  buildGhost.position.set(x,y,z);
  const fp=getBuildFootprint(buildGhost,rotation);
