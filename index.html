@@ -2672,14 +2672,8 @@ function placeBuildGhost(){
 }
 function loadRaftBuild(){ /* Online raft structures are restored from MySQL on WS welcome. */ }
 loadRaftBuild();
-function updateShallowRadius(){
- if(!raftDeckCells.size){seaMat.uniforms.uRaftSize.value.set(1.5,1.5);seaMat.uniforms.uRaftOffset.value.set(0,0);return;}
- let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
- for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
- seaMat.uniforms.uRaftSize.value.set((maxX-minX+1)*.5+.08,(maxZ-minZ+1)*.5+.08);
- seaMat.uniforms.uRaftOffset.value.set((minX+maxX)*.5,(minZ+maxZ)*.5);
- seaMat.uniforms.uShallow.value=.85;
-}
+// Legacy shallow-water raft mask removed: the ocean remains continuous beneath every floating structure.
+
 let deckSupportLostTime=0;
 function showAdminEditorButtons(){
  document.querySelectorAll('.admin-editor-entry').forEach(el=>el.remove());
