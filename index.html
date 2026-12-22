@@ -2562,20 +2562,19 @@ function getNearestEditorSocketPlacement(def){
  const base=raftBaseDeckRectCache||getRaftDeckRects()[0];
  const baseHeight=raftModel?new THREE.Box3().setFromObject(raftModel).getSize(new THREE.Vector3()).y:0;
  anchors.push({id:'raft_floor',position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+baseHeight/2,base?.centerZ||0),rotation:new THREE.Euler()});
- // Every placed build can be a socket host (floor, stair, wall, etc.).
- // Socket data belongs to the HOST model; socket.buildId is the type allowed to attach to it.
+ // Build Editor socket coordinates belong to the edited GLB's local space.
+ // Resolve them through the actual model child and its full runtime transform.
  for(const host of buildPlaced){
   const hostId=host.userData.buildId;
   if(!hostId)continue;
   host.updateMatrixWorld(true);
-  // Build Editor authors socket coordinates around the model's BOUNDING-BOX CENTER.
-  // Runtime build wrappers use a bottom-center origin, so convert the socket through
-  // the host's full world matrix (including editor scale/rotation), after shifting
-  // from editor-center coordinates to the wrapper's bottom-center coordinates.
+  const modelRoot=host.children.find(child=>!child.userData?.isBuildAttachment&&!child.userData?.isSocketGhost)||host;
+  modelRoot.updateMatrixWorld(true);
   const hostQ=host.getWorldQuaternion(new THREE.Quaternion());
+  const modelQ=modelRoot===host?new THREE.Quaternion():modelRoot.getWorldQuaternion(new THREE.Quaternion());
   const raftQ=raft.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const relativeQ=raftQ.multiply(hostQ);
-  anchors.push({id:hostId,host,rotation:new THREE.Euler().setFromQuaternion(relativeQ)});
+  const relativeQ=raftQ.clone().multiply(hostQ).multiply(modelQ);
+  anchors.push({id:hostId,host,modelRoot,rotation:new THREE.Euler().setFromQuaternion(relativeQ)});
  }
  let best=null,bestDistance=Infinity;
  for(const anchor of anchors){
@@ -2584,20 +2583,10 @@ function getNearestEditorSocketPlacement(def){
   const anchorQ=new THREE.Quaternion().setFromEuler(anchor.rotation);
   for(const socket of sockets){
    if(!socket?.position||socket.buildId!==def.id)continue;
-   const localPosition=new THREE.Vector3(
-    Number(socket.position.x)||0,
-    Number(socket.position.y)||0,
-    Number(socket.position.z)||0
-   );
-   let position;
-   if(anchor.host){
-    // Socket coordinates are relative to the centered editor preview, not the
-    // bottom-origin runtime wrapper. Include host height and all applied scales.
-    localPosition.y+=(Number(anchor.host.userData.buildEditorBaseHeight??anchor.host.userData.buildHeight)||0)/2;
-    position=raft.worldToLocal(anchor.host.localToWorld(localPosition));
-   }else{
-    position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
-   }
+   const localPosition=new THREE.Vector3(Number(socket.position.x)||0,Number(socket.position.y)||0,Number(socket.position.z)||0);
+   const position=anchor.host
+    ?raft.worldToLocal(anchor.modelRoot.localToWorld(localPosition))
+    :anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
    const dx=position.x-playerLocal.x,dz=position.z-playerLocal.z,d=dx*dx+dz*dz;
    if(d<bestDistance){
     bestDistance=d;
@@ -2612,6 +2601,16 @@ function getNearestEditorSocketPlacement(def){
   }
  }
  return best;
+}
+function getBuildGhostCenterOffsetLocal(model){
+ if(!model)return new THREE.Vector3();
+ model.updateMatrixWorld(true);
+ const modelRoot=model.children.find(child=>!child.userData?.isBuildAttachment&&!child.userData?.isSocketGhost)||model;
+ const bounds=new THREE.Box3().setFromObject(modelRoot);
+ if(bounds.isEmpty())return new THREE.Vector3();
+ const centerInRaft=raft.worldToLocal(bounds.getCenter(new THREE.Vector3()));
+ const originInRaft=raft.worldToLocal(model.getWorldPosition(new THREE.Vector3()));
+ return centerInRaft.sub(originInRaft);
 }
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
@@ -2629,16 +2628,15 @@ function updateBuildGhost(){
    rotation,
    socketPlacement.rotation.z
   );
-  // Build Editor stores socket.position at the CENTER of the edited model's
-  // bounding box. Runtime build wrappers use a bottom-center origin, so move
-  // the wrapper down by half its effective height to make the visible model
-  // occupy the exact same transform as the editor preview.
+  // Keep the visible model's transformed bounds center exactly on the authored socket.
+  // This includes Build Editor scale and the placed-asset transform, not an estimated height.
   if(!buildGhost.userData.buildSocketBaseScale)buildGhost.userData.buildSocketBaseScale=buildGhost.scale.clone();
   const socketScale=Math.max(.05,Number(socket.scale)||1);
   buildGhost.scale.copy(buildGhost.userData.buildSocketBaseScale).multiplyScalar(socketScale);
-  const socketRotation=buildGhost.quaternion.clone();
-  const centerToBottom=new THREE.Vector3(0,-(Number(buildGhost.userData.buildHeight)||0)*socketScale/2,0).applyQuaternion(socketRotation);
-  const pos=socketPlacement.position.clone().add(centerToBottom);
+  buildGhost.position.set(0,0,0);
+  buildGhost.updateMatrixWorld(true);
+  const offsetLocal=getBuildGhostCenterOffsetLocal(buildGhost);
+  const pos=socketPlacement.position.clone().sub(offsetLocal);
   x=pos.x;z=pos.z;y=pos.y;
  }else{
   buildGhost.rotation.set(0,rotation,0);
