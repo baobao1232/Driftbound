@@ -2672,7 +2672,8 @@ function placeBuildGhost(){
 }
 function loadRaftBuild(){ /* Online raft structures are restored from MySQL on WS welcome. */ }
 loadRaftBuild();
-// Legacy shallow-water raft mask removed: the ocean remains continuous beneath every floating structure.
+// Legacy hook retained for callers; raft structures never create a separate water region.
+function updateShallowRadius(){}
 
 let deckSupportLostTime=0;
 function showAdminEditorButtons(){
