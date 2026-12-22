@@ -207,6 +207,7 @@ async function authEnter(account){
  authOverlay.hidden=true;
  renderHotbar();renderInventory();updateHealthBar();updateHungerBar();updateThirstBar();
  startMultiplayer();
+ if(globalConfigPollTimer)clearInterval(globalConfigPollTimer);globalConfigPollTimer=setInterval(refreshGlobalGameConfig,10000);
 }
 document.querySelector('#authLoginTab').addEventListener('click',()=>authShow('login'));
 document.querySelector('#authRegisterTab').addEventListener('click',()=>authShow('register'));
@@ -228,7 +229,7 @@ document.querySelector('#authLogout').addEventListener('click',async()=>{
   if(driftboundAccount)await authRequest('/api/player/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameData:collectPlayerGameData()})});
   await authRequest('/api/auth/logout',{method:'POST'});
  }catch(error){console.warn('Logout save/request failed',error);}
- stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);hotbarSlots=Array(7).fill(null);activeHotbarIndex=0;activeTool=null;storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};renderHotbar();document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
+ stopMultiplayer();if(globalConfigPollTimer){clearInterval(globalConfigPollTimer);globalConfigPollTimer=null;}driftboundAccessToken=null;driftboundAccount=null;showAdminEditorButtons();remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);hotbarSlots=Array(7).fill(null);activeHotbarIndex=0;activeTool=null;storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};renderHotbar();document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
 });
 async function authRestoreSession(){
  authSetMessage('Đang khôi phục phiên đăng nhập…');
@@ -405,8 +406,9 @@ function attachHeldVisualsToRightHand(){if(!characterModel)return false;const bo
 const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisualId=null;
 
 let BUILD_DEFS=[];
-let cachedBuildEditorConfig={};
+let cachedBuildEditorConfig={},globalConfigPollTimer=null;
 function readBuildEditorConfig(){return cachedBuildEditorConfig;}
+async function refreshGlobalGameConfig(){if(!driftboundAccount)return;try{const data=await authRequest('/api/world-config');cachedBuildEditorConfig=data.config?.build_editor?.builds||{};cachedAssetEditorConfig=data.config?.asset_editor?.assets||{};}catch(error){console.warn('Global config refresh failed:',error);}}
 function getBuildEditorConfig(id){return readBuildEditorConfig()[id]||{};}
 function applyBuildEditorSettings(model,def){
  if(!model||!def)return;
