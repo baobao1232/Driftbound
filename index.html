@@ -2323,6 +2323,7 @@ function loadRaftBuild(){
     if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
     prepareBuildOcclusionMaterials(model);
     buildPlaced.push(model);
+    if(multiplayerSocket?.readyState===WebSocket.OPEN)sendRaftStructureSnapshot(raftStructuresSnapshot());
    });
   }
 
