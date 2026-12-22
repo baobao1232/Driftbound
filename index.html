@@ -129,7 +129,7 @@
  </div>
 </div>
 <div id="accountChip"><span id="accountName"></span><button type="button" id="authLogout">ĐĂNG XUẤT</button></div>
-<button id="openAssetEditor" type="button" style="position:fixed;right:18px;top:18px;z-index:20;background:#092b40d9;color:#eaf8ff;border:1px solid #a5e8ed66;border-radius:8px;padding:9px 12px;cursor:pointer">EDITOR · F6</button><div id="raftBuildMenu"><div class="build-window"><div class="build-head"><h2>⚒ XÂY DỰNG BÈ</h2><button class="build-card" id="buildClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></div><div class="build-grid" id="buildGrid"></div><div class="build-hint">Chọn sàn để mở rộng bè (phải nối với sàn cũ). Công trình chỉ đặt trên sàn trống. R xoay 90° · Chuột trái đặt · Chuột phải hủy · ESC thoát</div></div></div><div class="build-status" id="buildStatus"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
+<button id="openAssetEditor" type="button" style="position:fixed;right:18px;top:18px;z-index:20;background:#092b40d9;color:#eaf8ff;border:1px solid #a5e8ed66;border-radius:8px;padding:9px 12px;cursor:pointer">EDITOR · F6</button><button id="openBuildEditor" type="button" style="position:fixed;right:18px;top:62px;z-index:20;background:#092b40d9;color:#ffe4a5;border:1px solid #e8c47b88;border-radius:8px;padding:9px 12px;cursor:pointer">BUILD EDITOR</button><div id="raftBuildMenu"><div class="build-window"><div class="build-head"><h2>⚒ XÂY DỰNG BÈ</h2><button class="build-card" id="buildClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></div><div class="build-grid" id="buildGrid"></div><div class="build-hint">Chọn sàn để mở rộng bè (phải nối với sàn cũ). Công trình chỉ đặt trên sàn trống. R xoay 90° · Chuột trái đặt · Chuột phải hủy · ESC thoát</div></div></div><div class="build-status" id="buildStatus"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
 <section class="panel stats"><b>CHỈ SỐ SINH TỒN</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> SỨC KHỎE</span><div class="bar"><i id="healthBarFill" style="width:100%;background:#66d8c9"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> ĐỘ NO</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> ĐỘ KHÁT</span><div class="bar"><i id="thirstBarFill" style="width:68%;background:#7cbdf2"></i></div></section>
 <div class="survival-vignette" id="survivalVignette"></div><div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">LỰC NÉM 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Ô vật phẩm nhanh"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Ô nhanh 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Ô nhanh 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Ô nhanh 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Ô nhanh 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Ô nhanh 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Ô nhanh 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Ô nhanh 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Túi đồ"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BACKPACK</div><div class="inv-sub">SURVIVOR’S INVENTORY</div></div><button class="inv-close" id="inventoryClose" aria-label="Đóng">×</button></header><nav class="inv-tabs" aria-label="Danh mục túi đồ"><button class="inv-tab active" data-filter="all">TẤT CẢ</button><button class="inv-tab" data-filter="tools">TRANG BỊ</button><button class="inv-tab" data-filter="resources">TÀI NGUYÊN</button><button class="inv-tab" data-filter="other">KHÁC</button></nav><div class="inv-body"><aside class="inv-gear"><div class="inv-gear-title">TRANG BỊ NHÂN VẬT</div><div class="inv-avatar-wrap"><div class="inv-avatar-placeholder" aria-label="Camera xem nhân vật trong thế giới game"></div><span class="inv-avatar-caption">NHÂN VẬT</span></div><div class="inv-equipment"><button class="inv-equip-slot" type="button" data-equip-slot="head"><span>🧢</span><strong>ĐẦU / MŨ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="chest"><span>👕</span><strong>ÁO / GIÁP</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="hand"><span>🪓</span><strong>TAY / CÔNG CỤ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="backpack"><span>🎒</span><strong>BA LÔ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="accessory"><span>💍</span><strong>PHỤ KIỆN</strong></button></div></aside><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>CÁC Ô CHỨA ĐỒ</span><span>KÉO ĐỂ SẮP XẾP</span></div><div class="inv-grid" id="inventoryGrid"></div><div class="inv-survival-strip" aria-label="Chỉ số sinh tồn"><div class="inv-survival-stat health"><span>♥ <b>HP</b></span><div class="inv-survival-track"><i id="invHealthFill"></i></div><strong id="invHealthValue">100%</strong></div><div class="inv-survival-stat hunger"><span>● <b>FOOD</b></span><div class="inv-survival-track"><i id="invHungerFill"></i></div><strong id="invHungerValue">82%</strong></div><div class="inv-survival-stat thirst"><span>◆ <b>THIRST</b></span><div class="inv-survival-track"><i id="invThirstFill"></i></div><strong id="invThirstValue">68%</strong></div></div></div></div><div class="craft-body" id="craftBody"><aside class="craft-list-wrap"><div class="craft-caption">CÔNG THỨC <span id="craftRecipeCount"></span></div><nav class="craft-categories" id="craftCategories"><button type="button" class="craft-category active" data-craft-category="all">TẤT CẢ</button><button type="button" class="craft-category" data-craft-category="basic">CƠ BẢN</button><button type="button" class="craft-category" data-craft-category="storage">LƯU TRỮ</button><button type="button" class="craft-category" data-craft-category="tools">CÔNG CỤ</button><button type="button" class="craft-category" data-craft-category="survival">SINH TỒN</button><button type="button" class="craft-category" data-craft-category="books">SÁCH</button><button type="button" class="craft-category" data-craft-category="building">XÂY DỰNG</button><button type="button" class="craft-category" data-craft-category="farming">NÔNG NGHIỆP</button></nav><div class="craft-list" id="craftRecipeList"></div></aside><section class="craft-detail" id="craftDetail"><div class="craft-empty">Chọn công thức để xem nguyên liệu.</div></section></div><div class="craft-body cook-body" id="cookBody"><aside class="craft-list-wrap cook-list-wrap"><div class="cook-heading"><div><b>THỰC ĐƠN</b><small>Chọn món muốn chuẩn bị</small></div><span id="cookRecipeCount"></span></div><nav class="cook-categories" id="cookCategories"><button class="cook-category active" data-cook-category="all">TẤT CẢ</button><button class="cook-category" data-cook-category="grill">NƯỚNG</button><button class="cook-category" data-cook-category="pot">MÓN NỒI</button><button class="cook-category" data-cook-category="fresh">MÓN TƯƠI</button></nav><div class="cook-recipe-list" id="cookRecipeList"></div></aside><section class="craft-detail cook-detail" id="cookDetail"><div class="craft-empty">Chọn món ăn để xem nguyên liệu.</div></section></div></section></div>
 <div class="storage-overlay" id="storageOverlay" role="dialog" aria-modal="true" aria-label="Rương chứa đồ"><section class="storage-window"><header class="storage-head"><h2>📦 RƯƠNG CHỨA ĐỒ</h2><button class="build-card" id="storageClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></header><div class="storage-columns"><section class="storage-side"><h3>🎒 BA LÔ · <span id="storageBagCount">0/48</span></h3><div class="storage-grid" id="storageBagGrid"></div></section><section class="storage-side"><h3>📦 RƯƠNG · <span id="storageChestCount">0/24</span></h3><div class="storage-grid" id="storageChestGrid"></div></section></div><div class="storage-actions"><button id="storageDeposit">CẤT VÀO RƯƠNG ↓</button><button id="storageWithdraw">↑ LẤY VÀO BA LÔ</button></div><div class="storage-hint">Chọn một ô trong ba lô rồi bấm CẤT, hoặc chọn ô trong rương rồi bấm LẤY. Nhấp đúp để chuyển nhanh.</div></section></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
@@ -412,6 +412,20 @@ function attachHeldVisualsToRightHand(){if(!characterModel)return false;const bo
 const heldItemLoader=new GLTFLoader(),heldItemCache=new Map();let heldItemVisualId=null;
 
 let BUILD_DEFS=[];
+const BUILD_EDITOR_CONFIG_KEY='driftbound_build_editor_v1';
+let cachedBuildEditorConfig=null;
+function readBuildEditorConfig(){if(cachedBuildEditorConfig)return cachedBuildEditorConfig;try{return cachedBuildEditorConfig=JSON.parse(localStorage.getItem(BUILD_EDITOR_CONFIG_KEY)||'{}').builds||{};}catch(e){return cachedBuildEditorConfig={};}}
+function getBuildEditorConfig(id){return readBuildEditorConfig()[id]||{};}
+function applyBuildEditorSettings(model,def){
+ if(!model||!def)return;
+ const c=getBuildEditorConfig(def.id),scale=Math.max(.05,Number(c.scale)||1);
+ model.scale.multiplyScalar(scale);
+ if(model.userData.buildSize){model.userData.buildSize={x:model.userData.buildSize.x*scale,z:model.userData.buildSize.z*scale,y:model.userData.buildSize.y*scale};}
+ if(model.userData.buildHeight)model.userData.buildHeight*=scale;
+ if(model.userData.buildFootprint){model.userData.buildFootprint={w:Math.max(1,Math.ceil(model.userData.buildFootprint.w*scale)),d:Math.max(1,Math.ceil(model.userData.buildFootprint.d*scale))};}
+ model.userData.buildEditorConfig=c;
+}
+
 const ASSET_EDITOR_CONFIG_KEY='driftbound_asset_editor_v1';
 let cachedAssetEditorConfig=null;
 function readAssetEditorConfig(){if(cachedAssetEditorConfig)return cachedAssetEditorConfig;try{return cachedAssetEditorConfig=JSON.parse(localStorage.getItem(ASSET_EDITOR_CONFIG_KEY)||'{}').assets||{};}catch(e){return cachedAssetEditorConfig={};}}
@@ -423,7 +437,7 @@ function itemEditorConfig(id,mode='held'){
  return {scale:Number(c.scale)||1,x:Number(c.x)||0,y:Number(c.y)||0,z:Number(c.z)||0,rx:THREE.MathUtils.degToRad(Number(c.rx)||0),rot:THREE.MathUtils.degToRad(Number(c.ry)||0),rz:THREE.MathUtils.degToRad(Number(c.rz)||0)};
 }
 function assetCollisionConfig(buildId){
- const def=BUILD_DEFS.find(x=>x.id===buildId);if(!def)return null;
+ const def=BUILD_DEFS.find(x=>x.id===buildId);if(!def||getBuildEditorConfig(buildId).collision===false)return null;
  const path=def.model?'assets/'+(def.assetFolder||'raft_structures')+'/'+def.model:null;
  const entry=readAssetEditorConfig()[path]||readAssetEditorConfig()[buildId];
  return entry?.placed?.collisionEnabled===false?null:entry?.placed?.collision||null;
@@ -1852,7 +1866,7 @@ function buildFootprintCells(x,z,w,d){
  for(let ix=0;ix<w;ix++)for(let iz=0;iz<d;iz++)cells.push([sx+ix,sz+iz]);
  return cells;
 }
-function snapBuildAxis(value,count){return count%2?Math.round(value):Math.round(value-.5)+.5}
+function snapBuildAxis(value,count,step=1){const s=Math.max(.1,Number(step)||1),v=value/s;return (count%2?Math.round(v):Math.round(v-.5)+.5)*s}
 function getBuildFootprint(model,rotation=0){
  const fp=model?.userData?.buildFootprint||{w:1,d:1};
  return Math.abs(Math.round(rotation/(Math.PI/2)))%2?{w:fp.d,d:fp.w}:{w:fp.w,d:fp.d};
@@ -2122,6 +2136,7 @@ function selectBuildItem(id){
  clearBuildGhost();buildPlacementSource='catalog';buildPlacementItemId=null;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
  buildModel(def,model=>{
   if(buildSelection!==def)return;
+  applyBuildEditorSettings(model,def);
   buildGhost=model;buildGhost.userData.isBuildGhost=true;
   buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});
   raftBuildRoot.add(buildGhost);
@@ -2177,8 +2192,8 @@ function stairTopConnection(stair){
  const world=stair.localToWorld(local.clone());
  return {axis,direction,world,local,acrossCenter:top.center[across],topY:world.y};
 }
-function findUpperFloorPlacement(targetX,targetZ,model=buildGhost){
- const size=getFloorWorldSize(model,buildRotation),stairs=buildPlaced.filter(o=>['raft_stairs','raft_stairs_modular'].includes(o.userData.buildId));let best=null,bestD=Infinity;
+function findUpperFloorPlacement(targetX,targetZ,model=buildGhost,rotation=model?.rotation?.y??buildRotation){
+ const size=getFloorWorldSize(model,rotation),stairs=buildPlaced.filter(o=>['raft_stairs','raft_stairs_modular'].includes(o.userData.buildId));let best=null,bestD=Infinity;
  for(const stair of stairs){const c=stairTopConnection(stair);if(!c)continue;const half=size[c.axis]/2;const x=c.world.x+(c.axis==='x'?c.direction*(half-.05):0),z=c.world.z+(c.axis==='z'?c.direction*(half-.05):0);const p={x,z,y:c.topY-(model.userData.buildHeight||.22),axis:c.axis,stair};const d=(x-targetX)**2+(z-targetZ)**2;if(d<bestD){best=p;bestD=d;}}
  for(const floor of buildPlaced.filter(o=>o.userData.buildId==='raft_floor_wood')){const fs=getFloorWorldSize(floor),candidates=[{x:floor.position.x+fs.x/2+size.x/2-.05,z:floor.position.z},{x:floor.position.x-fs.x/2-size.x/2+.05,z:floor.position.z},{x:floor.position.x,z:floor.position.z+fs.z/2+size.z/2-.05},{x:floor.position.x,z:floor.position.z-fs.z/2-size.z/2+.05}];for(const p of candidates){const d=(p.x-targetX)**2+(p.z-targetZ)**2;if(d<bestD){best={...p,y:floor.position.y,axis:'',stair:null};bestD=d;}}}
  return best;
@@ -2304,20 +2319,23 @@ function findAdjacentWallPlacement(targetX,targetZ,fp,model=buildGhost){
 }
 function updateBuildGhost(){
  if(!buildGhost||!buildSelection||buildMenuOpen)return;
-  // Apply rotation before measuring the preview or selecting its deck edge.
-  buildGhost.rotation.set(0,buildRotation,0);
+ const cfg=getBuildEditorConfig(buildSelection.id),rotation=buildRotation+THREE.MathUtils.degToRad(Number(cfg.rotation)||0);
+ buildGhost.rotation.set(0,rotation,0);
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
- const fp=getBuildFootprint(buildGhost,buildRotation);
- const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost):null;
+ const fp=getBuildFootprint(buildGhost,rotation);
+ const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost,rotation):null;
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
  const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
- const x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w))),z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d)));
+ const snap=cfg.snapEnabled===false?1:Math.max(.1,Number(cfg.snap)||1);
+ let x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w,snap)));
+ let z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d,snap)));
+ x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
  const baseRect=getRaftDeckRects()[0];
  const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
- buildGhost.position.set(x,upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325)),z);
- buildGhost.rotation.set(0,buildRotation,0);
- const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,buildRotation);
+ const y=upperFloor?upperFloor.y:(buildSelection.kind==='floor'?(baseRect?.minY??.105):(supportY??.325));
+ buildGhost.position.set(x,y+(Number(cfg.y)||0),z);
+ const result=validateBuildPlacement(x,z,fp,buildSelection,buildGhost,rotation);
  buildGhostValid=result.valid&&!swimming;
  buildGhost.traverse(o=>{if(o.isMesh){const color=buildGhostValid?0x49e58b:0xff4545;if(Array.isArray(o.material))o.material.forEach(m=>m.color?.set(color));else o.material.color?.set(color);}});
  if(!swimming)showBuildStatus((buildGhostValid?'✓ ':'✕ ')+buildSelection.name+' · '+fp.w+'×'+fp.d+' ô · '+(buildGhostValid?'Có thể đặt':result.reason));
@@ -2361,6 +2379,7 @@ function updateShallowRadius(){
 }
 let deckSupportLostTime=0;
 document.querySelector('#openAssetEditor')?.addEventListener('click',()=>{location.href='./editor.html';});
+document.querySelector('#openBuildEditor')?.addEventListener('click',()=>{location.href='./build-editor.html';});
 window.addEventListener('keydown',e=>{if(e.key==='F6'){e.preventDefault();location.href='./editor.html';}});
 
 /* Driftbound multiplayer: one persistent ocean, distant individual spawn points and private rafts. */
