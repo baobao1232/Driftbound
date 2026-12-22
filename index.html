@@ -361,17 +361,17 @@ const seaMat=new THREE.ShaderMaterial({
    float wakeStrength=smoothstep(.012,.16,speed);
    float wakeWidth=.22+.34*max(along,0.0);
    float wakeCurve=.16+.34*exp(-max(along,0.0)*.42);
-   float leftWake=exp(-abs(side-wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
-   float rightWake=exp(-abs(side+wakeCurve)*15.0)*exp(-max(along,0.0)*.34);
+   // Keep only a soft disturbance behind moving debris; paired bright wake rails
+   // were reading as two long white lines across the ocean.
    float turbulentTrail=exp(-side*side/(wakeWidth*wakeWidth+.025))*exp(-max(-along,0.0)*.8);
    float radial=length(delta);
    float ringRadius=.18+mod(uTime*.72,1.05);
    float rings=exp(-abs(radial-ringRadius)*24.0)*exp(-radial*1.45);
-   lootWake=max(lootWake,(leftWake+rightWake)*.24*wakeStrength+turbulentTrail*.12*wakeStrength);
-   lootRipple=max(lootRipple,rings*.22*wakeStrength);
+   lootWake=max(lootWake,turbulentTrail*.035*wakeStrength);
+   lootRipple=max(lootRipple,rings*.055*wakeStrength);
   }
-  water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
-  water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
+  water=mix(water,vec3(.12,.39,.55),clamp(lootWake,0.0,.08));
+  water=mix(water,vec3(.22,.50,.64),clamp(lootRipple,0.0,.06));
   vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);
   vec3 moonHalf=normalize(ML+V);float moonDot=max(dot(N,moonHalf),0.0);float moonSpec=pow(moonDot,72.0),moonBroad=pow(moonDot,13.0);float moonSpark=noise(vSeaPos*3.4+vec2(uTime*.025,-uTime*.018));water+=vec3(.48,.68,1.0)*(moonSpec*(.35+.65*moonSpark)+moonBroad*.035)*uMoonlight*2.8;water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
@@ -2561,7 +2561,12 @@ function getNearestEditorSocketPlacement(def){
  const anchors=[];
  const base=raftBaseDeckRectCache||getRaftDeckRects()[0];
  const baseHeight=raftModel?new THREE.Box3().setFromObject(raftModel).getSize(new THREE.Vector3()).y:0;
- anchors.push({id:'raft_floor',position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+baseHeight/2,base?.centerZ||0),rotation:new THREE.Euler()});
+ // The starting raft is the host for sockets authored on either the base deck
+ // or the wooden build-floor asset. The latter must also work before a floor tile
+ // of that type has been placed, otherwise its editor socket is never discoverable.
+ const baseAnchor={position:new THREE.Vector3(base?.centerX||0,(base?.minY||0)+baseHeight/2,base?.centerZ||0),rotation:new THREE.Euler()};
+ anchors.push({...baseAnchor,id:'raft_floor'});
+ anchors.push({...baseAnchor,id:'raft_floor_wood'});
  // Build Editor socket coordinates belong to the edited GLB's local space.
  // Resolve them through the actual model child and its full runtime transform.
  for(const host of buildPlaced){
