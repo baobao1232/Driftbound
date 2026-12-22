@@ -179,7 +179,7 @@ async function authRequest(path,options={}){
  return data;
 }
 function authEnter(account){
- driftboundAccount=account;GAME_IDENTITY.player_id=account.player.playerId;
+ driftboundAccount=account;GAME_IDENTITY.player_id=account.player.playerId;GAME_IDENTITY.world_id='driftbound-public-1';GAME_IDENTITY.raft_id='raft_'+account.player.playerId;
  try{localStorage.setItem('driftbound_identity_v1',JSON.stringify(GAME_IDENTITY));}catch{}
  document.querySelector('#accountName').textContent=account.username;
  document.querySelector('#accountChip').style.display='flex';
@@ -1885,6 +1885,7 @@ function saveRaftBuild(){
  try{
   const placements=buildPlaced.map(o=>({structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),type_id:o.userData.buildId,owner_id:o.userData.ownerId||(o.userData.ownerId=GAME_IDENTITY.player_id),raft_id:o.userData.raftId||(o.userData.raftId=GAME_IDENTITY.raft_id),x:Number(o.position.x.toFixed(3)),z:Number(o.position.z.toFixed(3)),rotation:Number(o.rotation.y.toFixed(4)),...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3,y:Number(o.position.y.toFixed(3))}:{})}));
   localStorage.setItem('driftbound_raft_build_v1',JSON.stringify({version:3,world_id:GAME_IDENTITY.world_id,raft_id:GAME_IDENTITY.raft_id,owner_id:GAME_IDENTITY.player_id,placements}));
+   sendRaftStructureSnapshot(placements);
  }catch(e){console.warn('Build save failed',e);toast('Không thể lưu công trình bè');}
 }
 function disposeBuildGhost(){
@@ -2337,11 +2338,59 @@ let deckSupportLostTime=0;
 document.querySelector('#openAssetEditor')?.addEventListener('click',()=>{location.href='./editor.html';});
 window.addEventListener('keydown',e=>{if(e.key==='F6'){e.preventDefault();location.href='./editor.html';}});
 
-/* Driftbound multiplayer: shared public sea, authenticated realtime player presence. */
+/* Driftbound multiplayer: one persistent ocean, distant individual spawn points and private rafts. */
 const MULTIPLAYER_WORLD_ID='driftbound-public-1';
 let multiplayerSocket=null,multiplayerSendTimer=null,multiplayerReconnectTimer=null;
-const multiplayerRemotePlayers=new Map();
-function createRemotePlayer(state){
+const multiplayerRemotePlayers=new Map(),multiplayerRemoteRafts=new Map();
+
+function raftStructuresSnapshot(){
+ return buildPlaced.map(o=>({
+  structure_id:o.userData.structureId||(o.userData.structureId=newEntityId('structure')),
+  type_id:o.userData.buildId,owner_id:GAME_IDENTITY.player_id,raft_id:GAME_IDENTITY.raft_id,
+  x:Number(o.position.x.toFixed(3)),y:Number(o.position.y.toFixed(3)),z:Number(o.position.z.toFixed(3)),
+  rotation:Number(o.rotation.y.toFixed(4)),
+  ...(['raft_floor','raft_floor_wood'].includes(o.userData.buildId)?{w:o.userData.buildFootprint?.w||3,d:o.userData.buildFootprint?.d||3}:{})
+ }));
+}
+function sendRaftStructureSnapshot(placements=raftStructuresSnapshot()){
+ if(multiplayerSocket?.readyState===WebSocket.OPEN)
+  multiplayerSocket.send(JSON.stringify({type:'raft:structures',structures:placements}));
+}
+function applyServerRaftStructures(rows){
+ if(!Array.isArray(rows))return;
+ for(const old of buildPlaced){old.removeFromParent();const i=solidObjects.indexOf(old);if(i>=0)solidObjects.splice(i,1);}
+ buildPlaced.length=0;raftDeckCells.clear();raftBuildRoot.clear();updateShallowRadius();
+ for(const row of rows){
+  const def=BUILD_DEFS.find(d=>d.id===row.type_id);if(!def)continue;
+  buildModel(def,model=>{
+   applyPlacedAssetEditorTransform(model,def);
+   model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
+   model.rotation.y=Number(row.rotation)||0;
+   model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');
+   model.userData.ownerId=GAME_IDENTITY.player_id;model.userData.raftId=GAME_IDENTITY.raft_id;
+   raftBuildRoot.add(model);registerPlacedBuild(model,false);
+  });
+ }
+}
+function applyOwnWorldState(state){
+ if(!state)return;
+ raft.position.set(Number(state.raftX)||0,Number(state.raftY)||.22,Number(state.raftZ)||0);
+ raft.rotation.y=Number(state.raftYaw)||0;
+ const worldPosition=new THREE.Vector3(Number(state.x)||0,Number(state.y)||.545,Number(state.z)||0);
+ if(state.onRaft!==false){
+  if(player.parent!==raft)raft.attach(player);
+  raft.updateMatrixWorld(true);
+  player.position.copy(raft.worldToLocal(worldPosition));
+  player.rotation.y=(Number(state.yaw)||0)-raft.rotation.y;
+  swimming=false;
+ }else{
+  scene.attach(player);player.position.copy(worldPosition);player.rotation.y=Number(state.yaw)||0;swimming=true;
+ }
+ savePlayerSpawn();
+ if(Array.isArray(state.structures)&&state.structures.length)applyServerRaftStructures(state.structures);
+ else if(buildPlaced.length)sendRaftStructureSnapshot(raftStructuresSnapshot());
+}
+function createRemotePlayerShell(state){
  let root=multiplayerRemotePlayers.get(state.playerId);
  if(root)return root;
  root=new THREE.Group();root.userData.playerId=state.playerId;
@@ -2349,33 +2398,57 @@ function createRemotePlayer(state){
  body.position.y=.72;body.castShadow=true;root.add(body);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),new THREE.MeshStandardMaterial({color:0xf0c49a,roughness:.9}));
  head.position.y=1.36;head.castShadow=true;root.add(head);
- const nameCanvas=document.createElement('canvas');nameCanvas.width=256;nameCanvas.height=64;
- const ctx=nameCanvas.getContext('2d');ctx.fillStyle='rgba(5,28,42,.82)';ctx.fillRect(0,0,256,64);
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(5,28,42,.82)';ctx.fillRect(0,0,256,64);
  ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillStyle='#eaf8ff';ctx.fillText(String(state.username||'Player').slice(0,18),128,43);
- const texture=new THREE.CanvasTexture(nameCanvas),label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+ const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthTest:false}));
  label.position.y=2;label.scale.set(1.8,.45,1);root.add(label);
- scene.add(root);multiplayerRemotePlayers.set(state.playerId,root);updateRemotePlayer(state);return root;
+ scene.add(root);multiplayerRemotePlayers.set(state.playerId,root);return root;
+}
+function ensureRemoteRaft(state){
+ let data=multiplayerRemoteRafts.get(state.playerId);
+ if(!data){
+  const root=new THREE.Group(),buildRoot=new THREE.Group();root.add(buildRoot);scene.add(root);
+  data={root,buildRoot,baseRequested:false,builds:new Map()};multiplayerRemoteRafts.set(state.playerId,data);
+ }
+ data.root.position.set(Number(state.raftX)||0,Number(state.raftY)||.22,Number(state.raftZ)||0);
+ data.root.rotation.y=Number(state.raftYaw)||0;
+ if(!data.baseRequested){
+  data.baseRequested=true;
+  raftModelReady.then(model=>{
+   if(!model||!data.root.parent)return;
+   const clone=model.clone(true);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});data.root.add(clone);
+  });
+ }
+ syncRemoteRaftStructures(state.playerId,state.structures||[]);
+ return data;
+}
+function syncRemoteRaftStructures(playerId,rows){
+ const data=multiplayerRemoteRafts.get(playerId);if(!data||!Array.isArray(rows))return;
+ const wanted=new Set(rows.map(row=>row.structure_id));
+ for(const [id,model] of data.builds){if(!wanted.has(id)){model.removeFromParent();data.builds.delete(id);}}
+ for(const row of rows){
+  const id=row.structure_id;if(!id)continue;
+  const existing=data.builds.get(id);
+  if(existing){existing.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);existing.rotation.y=Number(row.rotation)||0;continue;}
+  const def=BUILD_DEFS.find(d=>d.id===row.type_id);if(!def)continue;
+  buildModel(def,model=>{
+   if(multiplayerRemoteRafts.get(playerId)!==data||data.builds.has(id))return;
+   applyPlacedAssetEditorTransform(model,def);model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
+   model.rotation.y=Number(row.rotation)||0;data.buildRoot.add(model);data.builds.set(id,model);
+  });
+ }
 }
 function updateRemotePlayer(state){
  if(!state||state.playerId===GAME_IDENTITY.player_id)return;
  const root=createRemotePlayerShell(state);
- root.position.set(state.x,state.y,state.z);root.rotation.y=state.yaw||0;
+ root.position.set(Number(state.x)||0,Number(state.y)||0,Number(state.z)||0);root.rotation.y=Number(state.yaw)||0;
+ ensureRemoteRaft(state);
 }
-function createRemotePlayerShell(state){
- let root=multiplayerRemotePlayers.get(state.playerId);
- if(!root){
-  root=new THREE.Group();root.userData.playerId=state.playerId;
-  const mat=new THREE.MeshStandardMaterial({color:0x42b8a5,roughness:.85});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(.52,.82,.34),mat);body.position.y=.72;body.castShadow=true;root.add(body);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),new THREE.MeshStandardMaterial({color:0xf0c49a}));head.position.y=1.36;head.castShadow=true;root.add(head);
-  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
-  ctx.fillStyle='rgba(5,28,42,.82)';ctx.fillRect(0,0,256,64);ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillStyle='#eaf8ff';ctx.fillText(String(state.username||'Player').slice(0,18),128,43);
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthTest:false}));sprite.position.y=2;sprite.scale.set(1.8,.45,1);root.add(sprite);
-  scene.add(root);multiplayerRemotePlayers.set(state.playerId,root);
- }
- return root;
+function removeRemotePlayer(playerId){
+ const root=multiplayerRemotePlayers.get(playerId);if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});multiplayerRemotePlayers.delete(playerId);}
+ const raftData=multiplayerRemoteRafts.get(playerId);if(raftData){scene.remove(raftData.root);multiplayerRemoteRafts.delete(playerId);}
 }
-function removeRemotePlayer(playerId){const root=multiplayerRemotePlayers.get(playerId);if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});multiplayerRemotePlayers.delete(playerId);}}
 function stopMultiplayer(){
  if(multiplayerSendTimer){clearInterval(multiplayerSendTimer);multiplayerSendTimer=null;}
  if(multiplayerReconnectTimer){clearTimeout(multiplayerReconnectTimer);multiplayerReconnectTimer=null;}
@@ -2392,15 +2465,20 @@ function startMultiplayer(){
  socket.addEventListener('message',event=>{
   let message;try{message=JSON.parse(event.data);}catch{return;}
   if(message.type==='welcome'){
+   applyOwnWorldState(message.player);
    for(const state of message.players||[])updateRemotePlayer(state);
    if(multiplayerSendTimer)clearInterval(multiplayerSendTimer);
    multiplayerSendTimer=setInterval(()=>{
     if(socket.readyState!==WebSocket.OPEN||!driftboundAccount)return;
     const pos=playerWorldPosition(),forward=new THREE.Vector3(0,0,1).applyQuaternion(player.getWorldQuaternion(new THREE.Quaternion()));
-    socket.send(JSON.stringify({type:'player:update',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(forward.x,forward.z)}));
+    socket.send(JSON.stringify({
+     type:'player:update',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(forward.x,forward.z),
+     onRaft:player.parent===raft,raftX:raft.position.x,raftY:raft.position.y,raftZ:raft.position.z,raftYaw:raft.rotation.y
+    }));
    },100);
-   toast('Đã kết nối thế giới online');
+   toast('Đã vào đại dương chung · bè của bạn đã được tải');
   }else if(message.type==='player:join'||message.type==='player:update')updateRemotePlayer(message.player);
+  else if(message.type==='raft:structures')syncRemoteRaftStructures(message.playerId,message.structures);
   else if(message.type==='player:leave')removeRemotePlayer(message.playerId);
  });
  socket.addEventListener('close',()=>{
