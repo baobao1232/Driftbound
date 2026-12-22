@@ -2070,19 +2070,21 @@ function updateBuildOcclusion(dt){
   playerWorld.clone().add(new THREE.Vector3(0,1.62,0)),
   playerWorld.clone().add(new THREE.Vector3(0,1.12,0))
  ];
- // Only overhead surfaces may be hidden by the camera. Walls, railings,
- // stairs and stations must never disappear just because they cross the
- // camera-to-player ray.
+ // Upper-level occlusion remains its own independent system.
  const candidates=buildPlaced.filter(root=>root.visible&&(()=>{
   const id=root.userData.buildId;
   const def=BUILD_DEFS.find(d=>d.id===id);
   return def?.kind==='floor'||def?.kind==='asset_floor'||def?.kind==='asset_roof'||id==='raft_floor_wood';
  })());
- for(const root of candidates){
+ // Same-level walls use a separate raycast/fade pass. They never change
+ // the upper-floor occlusion decisions below.
+ const wallCandidates=buildPlaced.filter(root=>root.visible&&BUILD_DEFS.find(d=>d.id===root.userData.buildId)?.kind==='asset_wall');
+ for(const root of [...new Set([...candidates,...wallCandidates])]){
   prepareBuildOcclusionMaterials(root);
   root.updateMatrixWorld(true);
  }
  const occludedRoots=new Set();
+ const directlyBlockingWalls=new Set();
  let upperDeckOccluded=false;
  for(const target of targets){
   const direction=target.clone().sub(origin);
@@ -2105,6 +2107,41 @@ function updateBuildOcclusion(dt){
     occludedRoots.add(root);
    }
   }
+ }
+ // Check same-level walls against the camera-to-player sight line.
+ // Multiple wall pieces crossed by the sight line are all considered.
+ for(const target of targets){
+  const direction=target.clone().sub(origin);
+  const distance=direction.length();
+  if(distance<=.01)continue;
+  buildOcclusionRaycaster.set(origin,direction.normalize());
+  buildOcclusionRaycaster.near=0;
+  buildOcclusionRaycaster.far=distance-.05;
+  for(const root of wallCandidates){
+   const hits=buildOcclusionRaycaster.intersectObject(root,true);
+   if(hits.some(hit=>hit.point.y>playerWorld.y+.25))directlyBlockingWalls.add(root);
+  }
+ }
+ // Expand only to immediately adjacent wall pieces on the same height,
+ // so a connected wall section fades as one region instead of flickering
+ // piece-by-piece when the player moves.
+ const wallOccludedRoots=new Set(directlyBlockingWalls);
+ for(const blocker of directlyBlockingWalls){
+  const blockerPos=blocker.getWorldPosition(new THREE.Vector3());
+  for(const wall of wallCandidates){
+   if(wallOccludedRoots.has(wall))continue;
+   const wallPos=wall.getWorldPosition(new THREE.Vector3());
+   const sameLevel=Math.abs(wallPos.y-blockerPos.y)<=.85;
+   if(sameLevel&&Math.hypot(wallPos.x-blockerPos.x,wallPos.z-blockerPos.z)<=2.8)
+    wallOccludedRoots.add(wall);
+  }
+ }
+ for(const root of wallCandidates){
+  const opacity=wallOccludedRoots.has(root)?.22:1;
+  root.traverse(mesh=>{
+   if(mesh.isMesh&&mesh.userData.occlusionMaterialsReady)
+    mesh.userData.occlusionTarget=opacity;
+  });
  }
  if(upperDeckOccluded){
   for(const root of candidates)
