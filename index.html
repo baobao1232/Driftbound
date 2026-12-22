@@ -1145,7 +1145,7 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
     const rise=hit.point.y-referenceY;
     // Chỉ nhận mặt bậc có thể bước lên liên tục từ cao độ chân hiện tại.
     // Không bắt mặt bậc cao ở đầu sau của cầu thang, tránh snap/teleport lên trên.
-    if(rise<-.12||rise>.34)continue;
+    if(rise<-.12||rise>.58)continue;
     if(best===null||hit.point.y>best)best=hit.point.y;
    }
   }
