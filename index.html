@@ -1127,7 +1127,9 @@ function getBuildCollisionMeshes(object){
 // Chỉ lấy mặt tam giác hướng lên của chính collision mesh làm mặt đặt chân.
 // Không suy đoán trục cầu thang, không dùng lane giữa hay hộp bao mesh.
 function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
- const origin=new THREE.Vector3(x,referenceY+.75,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,1.8);
+ // Quét từ phía trên toàn bộ cầu thang để bắt được mặt bậc kể cả khi player
+ // đang ở chân cầu thang hoặc model có độ cao lớn hơn một bậc.
+ const origin=new THREE.Vector3(x,referenceY+2.2,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,3.2);
  let best=null;
  for(const object of solidObjects){
   if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
@@ -1139,9 +1141,9 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
    for(const hit of buildMeshRayHits){
     if(!hit.face)continue;
     const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-    if(normal.y<.55)continue;
+    if(normal.y<.35)continue;
     const rise=hit.point.y-referenceY;
-    if(rise<-.9||rise>.65)continue;
+    if(rise<-.9||rise>1.6)continue;
     if(best===null||hit.point.y>best)best=hit.point.y;
    }
   }
@@ -1168,9 +1170,11 @@ function blockedAt(x,z,candidateFootY=null){
   }
   const customCollision=assetCollisionConfig(buildId);
   if((buildId==='raft_stairs'||buildId==='raft_stairs_modular')&&customCollision?.mode==='mesh'){
-   // Raycast dọc theo hướng di chuyển ở nhiều độ cao tính từ mặt bậc đích.
-   // Bậc phía trước không còn bị xem như một bức tường; thành bên/lưng vẫn chặn
-   // đúng theo tam giác collision mesh thật.
+   // Có mặt bậc thật ngay dưới vị trí đích thì cho phép bước lên mặt đó.
+   // Không raycast ngang vào các mặt đứng của bậc: chính chúng đang chặn đường leo.
+   // Khi không có mặt bậc đỡ chân, vẫn giữ mesh collision để cột/chân cầu thang
+   // trong model chặn người chơi đi xuyên qua.
+   if(stairSurfaceYAtWorld(x,z,p.y)!==null)continue;
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45],candidates=getBuildCollisionMeshes(object);
@@ -1186,11 +1190,7 @@ function blockedAt(x,z,candidateFootY=null){
       buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
       for(const hit of buildMeshRayHits){
        if(hit.distance<=.015)continue;
-       const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
-       // Bỏ qua riêng mặt đứng của bậc theo hướng đang leo khi có mặt bậc
-       // đỡ chân ở vị trí đích; mặt bên và mặt sau vẫn là vật cản.
-       const isStepRiser=hasStepSurface&&normal&&Math.abs(normal.y)<.35&&Math.abs(normal.dot(dir))>.65;
-       if(!isStepRiser){hitSolid=true;break;}
+       hitSolid=true;break;
       }
       if(hitSolid)break;
      }
