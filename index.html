@@ -2164,7 +2164,8 @@ function prepareBuildModel(model,def){
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const wrapper=new THREE.Group();wrapper.add(model);
- model.position.x-=center.x;model.position.y-=bounds.min.y;model.position.z-=center.z;
+ // Match Build Editor exactly: its GLB root is centered on the full bounds on all three axes.
+ model.position.sub(center);
  wrapper.userData.buildFootprint=def.kind==='floor'?getBegoFloorFootprint(model):{w:Math.max(1,Math.ceil(Math.max(.01,size.x)-.001)),d:Math.max(1,Math.ceil(Math.max(.01,size.z)-.001))};
  wrapper.userData.buildSize={x:size.x,z:size.z,y:size.y};
  wrapper.userData.buildHeight=Math.max(.22,size.y);
@@ -2568,7 +2569,10 @@ function getNearestEditorSocketPlacement(def){
  // The starting raft is the host for sockets authored on either the base deck
  // or the wooden build-floor asset. The latter must also work before a floor tile
  // of that type has been placed, otherwise its editor socket is never discoverable.
- const baseAnchor={position:new THREE.Vector3(base?.centerX||0,(base?.centerY??((base?.minY||0)+baseHeight/2)),base?.centerZ||0),rotation:new THREE.Euler()};
+ // Build Editor centers the raft GLB by subtracting its bounds center from the root.
+ // The live raft uses the untouched GLB origin, so convert editor-local socket coordinates
+ // back into the live raft's local space by applying the inverse center offset.
+ const baseAnchor={position:new THREE.Vector3(-(base?.centerX||0),-(base?.centerY||0),-(base?.centerZ||0)),rotation:new THREE.Euler()};
  anchors.push({...baseAnchor,id:'raft_floor'});
  anchors.push({...baseAnchor,id:'raft_floor_wood'});
  // Build Editor socket coordinates belong to the edited GLB's local space.
