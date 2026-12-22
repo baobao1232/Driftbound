@@ -297,7 +297,7 @@ function updateUnderwaterMaterials(){
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
+ uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
@@ -315,7 +315,7 @@ const seaMat=new THREE.ShaderMaterial({
   p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
- uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform float uRaftYaw;uniform float uShallow;
+ uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform vec2 uRaftOffset;uniform float uRaftYaw;uniform float uShallow;
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -345,7 +345,7 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  vec2 raftDelta=vWorldPosition.xz-uRaft;float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftLocal=vec2(raftCos*raftDelta.x-raftSin*raftDelta.y,raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(0.0,uShallow,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
+  float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftWorldCenter=uRaft+vec2(raftCos*uRaftOffset.x-raftSin*uRaftOffset.y,raftSin*uRaftOffset.x+raftCos*uRaftOffset.y);vec2 raftDelta=vWorldPosition.xz-raftWorldCenter;vec2 raftLocal=vec2(raftCos*raftDelta.x+raftSin*raftDelta.y,-raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(0.0,uShallow,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
   water=mix(water,vec3(.045,.43,.66),shallow*.38);water+=vec3(.025,.075,.12)*caustic*shallow;vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=mix(.90,.86,shallow)+fineFoam*.012;gl_FragColor=vec4(water,clamp(alpha,.84,.92));
    #include <tonemapping_fragment>
@@ -2303,10 +2303,11 @@ function placeBuildGhost(){
 function loadRaftBuild(){ /* Online raft structures are restored from MySQL on WS welcome. */ }
 loadRaftBuild();
 function updateShallowRadius(){
- if(!raftDeckCells.size){seaMat.uniforms.uRaftSize.value.set(1.5,1.5);return;}
+ if(!raftDeckCells.size){seaMat.uniforms.uRaftSize.value.set(1.5,1.5);seaMat.uniforms.uRaftOffset.value.set(0,0);return;}
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
  for(const k of raftDeckCells){const [x,z]=k.split('|').map(Number);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
  seaMat.uniforms.uRaftSize.value.set((maxX-minX+1)*.5+.08,(maxZ-minZ+1)*.5+.08);
+ seaMat.uniforms.uRaftOffset.value.set((minX+maxX)*.5,(minZ+maxZ)*.5);
  seaMat.uniforms.uShallow.value=.85;
 }
 let deckSupportLostTime=0;
