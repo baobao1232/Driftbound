@@ -658,7 +658,7 @@ inventoryItems.push(...EXTRA_ITEM_DEFS.filter(item=>!inventoryItems.some(existin
  {id:'stove_item',name:'Bếp lò',glyph:'🔥',category:'placeables',stackable:false,desc:'Bếp lò dùng nấu nướng.',placeableBuild:'stove'},
  {id:'table_chairs_item',name:'Bàn ghế',glyph:'🪑',category:'placeables',stackable:false,desc:'Bộ bàn ghế sinh hoạt.',placeableBuild:'table_chair'},
  {id:'watch_tower_item',name:'Tháp canh',glyph:'🗼',category:'placeables',stackable:false,desc:'Tháp quan sát đặt trên bè.',placeableBuild:'watch_tower'});
-for(const item of EXTRA_ITEM_DEFS){if(item.id.startsWith('book_'))item.model='assets/items/'+item.id+'.glb';if(item.id==='tent')item.placeableBuild='tent';}
+for(const item of EXTRA_ITEM_DEFS){if(item.id.startsWith('book_'))item.model='assets/items/'+item.id+'.glb';if(item.id==='tent'){item.placeableBuild='tent';item.stackable=false;}}
 for(const item of inventoryItems){if(!item.glyph)item.glyph='📦';if(!item.model&&item.id==='barrel')item.model='assets/items/item_barrel.glb';}
 inventoryItems.push(...COOKED_FOOD_DEFS);
 const cookedDishModels={cooked_puffer:'dish_puffer_soup.glb',cooked_clownfish:'dish_clownfish_skewer.glb',cooked_blue_tang:'dish_blue_tang_steamed.glb',cooked_angelfish:'dish_angelfish_grilled.glb',cooked_snapper:'dish_snapper_grilled.glb',cooked_tilapia:'dish_tilapia_fried.glb',cooked_stingray:'dish_stingray_grilled.glb',cooked_shark:'dish_shark_steak.glb',cooked_koi:'dish_koi_sashimi.glb',cooked_crab:'dish_crab_cooked.glb',cooked_lobster:'dish_lobster_grilled.glb',cooked_moray:'dish_moray_eel_grilled.glb',cooked_octopus:'dish_octopus_grilled.glb',cooked_squid:'dish_squid_grilled.glb'};
@@ -1765,6 +1765,7 @@ BUILD_DEFS=[
  {id:'raft_wall',name:'Tường bè',kind:'asset_wall',model:'HS_Wall_Wood.glb',assetFolder:'builds',structural:true},
  {id:'raft_doorway',name:'Tường có cửa',kind:'asset_wall',model:'HS_Wall_Doorway.glb',assetFolder:'builds',structural:true},
  {id:'raft_stairs',name:'Cầu thang gỗ',kind:'asset_stairs',model:'HS_Stairs_Wood.glb',assetFolder:'builds',structural:true},
+ {id:'raft_stairs_modular',name:'Cầu thang bè',kind:'asset_stairs',model:'stairs.glb',structural:true},
  {id:'raft_floor_wood',name:'Sàn gỗ xây dựng',kind:'asset_floor',model:'HS_Floor_Wood.glb',assetFolder:'builds',structural:true},
  {id:'raft_railing',name:'Lan can',kind:'asset_wall',model:'railing.glb',structural:true},
  {id:'alarm_bell',name:'Chuông báo động',model:'station_alarm_bell.glb'},
@@ -1813,6 +1814,7 @@ BUILD_DEFS=[
  {id:'raft_floor_hatch',name:'Sàn cửa sập',kind:'asset_floor',model:'floor_hatch.glb',structural:true},
  {id:'raft_wall_plain',name:'Tường gỗ',kind:'asset_wall',model:'wall_plain.glb',structural:true},
  {id:'raft_wall_door',name:'Tường cửa',kind:'asset_wall',model:'wall_door.glb',structural:true},
+ {id:'raft_wall_doorway_modular',name:'Tường khung cửa',kind:'asset_wall',model:'wall_doorway.glb',structural:true},
  {id:'raft_wall_window',name:'Tường cửa sổ',kind:'asset_wall',model:'wall_window.glb',structural:true},
  {id:'raft_wall_round_window',name:'Tường cửa sổ tròn',kind:'asset_wall',model:'wall_round_window.glb',structural:true},
  {id:'raft_gable_wall',name:'Tường đầu hồi',kind:'asset_wall',model:'gable_wall.glb',structural:true},
