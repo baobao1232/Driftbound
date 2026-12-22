@@ -9,7 +9,7 @@ const secret = new TextEncoder().encode(config.JWT_SECRET);
 type AdminRequest = Request & { accountId?: string; accountRole?: string };
 
 async function requireAdmin(request: AdminRequest, response: Response, next: NextFunction): Promise<void> {
-  const token = request.header("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.header("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) { response.status(401).json({ error: "missing_access_token" }); return; }
   try {
     const { payload } = await jwtVerify(token, secret, {
