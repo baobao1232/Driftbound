@@ -1116,26 +1116,6 @@ function objectLocalBounds(object){
  }
  return localBox;
 }
-function stairSurfaceYAtWorld(x,z){
- const p=playerWorldPosition();
- // Cast far enough above the feet to detect the next tread while climbing,
- // and below them to keep descending across the stair mesh supported.
- const origin=new THREE.Vector3(x,p.y+1.05,z),down=new THREE.Vector3(0,-1,0);
- const ray=new THREE.Raycaster(origin,down,0,2.1);
- let best=null,bestDrop=Infinity;
- for(const object of solidObjects){
-  if(!object.visible||object.userData.buildId!=='raft_stairs')continue;
-  object.updateMatrixWorld(true);
-  const hits=ray.intersectObject(object,true);
-  for(const hit of hits){
-   if(!hit.object.isMesh||!hit.object.visible)continue;
-   const drop=p.y-hit.point.y;
-   // A tread may be modestly above the player's feet during an uphill step.
-   if(drop>=-.9&&drop<=.9&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
-  }
- }
- return best;
-}
 const buildMeshRaycaster=new THREE.Raycaster(),buildMeshRayHits=[];
 const buildMeshCollisionCache=new WeakMap(),buildMeshWorldSpheres=new WeakMap();
 function getBuildCollisionMeshes(object){
@@ -1144,71 +1124,84 @@ function getBuildCollisionMeshes(object){
  for(const item of meshes)item.sphere.copy(item.mesh.geometry.boundingSphere).applyMatrix4(item.mesh.matrixWorld);
  return meshes;
 }
-function blockedAt(x,z){
- const p=playerWorldPosition(),radius=.28,bodyBottom=p.y+.06,bodyTop=p.y+1.62;
+// Chỉ lấy mặt tam giác hướng lên của chính collision mesh làm mặt đặt chân.
+// Không suy đoán trục cầu thang, không dùng lane giữa hay hộp bao mesh.
+function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
+ const origin=new THREE.Vector3(x,referenceY+.55,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,1.5);
+ let best=null;
+ for(const object of solidObjects){
+  if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
+  if(assetCollisionConfig(object.userData.buildId)?.mode!=='mesh')continue;
+  object.updateMatrixWorld(true);
+  for(const item of getBuildCollisionMeshes(object)){
+   if(!item.mesh.visible||!ray.ray.intersectsSphere(item.sphere))continue;
+   buildMeshRayHits.length=0;item.mesh.raycast(ray,buildMeshRayHits);
+   for(const hit of buildMeshRayHits){
+    if(!hit.face)continue;
+    const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    if(normal.y<.55)continue;
+    const rise=hit.point.y-referenceY;
+    if(rise<-.9||rise>.42)continue;
+    if(best===null||hit.point.y>best)best=hit.point.y;
+   }
+  }
+ }
+ return best;
+}
+function blockedAt(x,z,candidateFootY=null){
+ const p=playerWorldPosition(),footY=Number.isFinite(candidateFootY)?candidateFootY:p.y,radius=.28,bodyBottom=footY+.06,bodyTop=footY+1.62;
  for(const object of solidObjects){
   if(!object.visible)continue;
   if(object.userData.isRaftDeckCollider&&player.parent===raft)continue;
   const buildId=object.userData.buildId;
   if(buildId&&getBuildEditorConfig(buildId).collision===false)continue;
   object.updateMatrixWorld(true);
-  if(buildId==='raft_stairs'){
-   // Keep the central tread lane walkable, but collide against the actual
-   // side meshes so the player cannot pass through the staircase cheeks.
-   const stairBounds=object.userData.stairLocalBounds||(object.userData.stairLocalBounds=objectLocalBounds(object));
-   const stairWidth=stairBounds.max.x-stairBounds.min.x,stairDepth=stairBounds.max.z-stairBounds.min.z;
-   const axis=stairDepth>=stairWidth?'z':'x',across=axis==='z'?'x':'z';
-   const acrossMin=across==='x'?stairBounds.min.x:stairBounds.min.z;
-   const acrossMax=across==='x'?stairBounds.max.x:stairBounds.max.z;
-   const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.42;
-   // The center lane is traversable ONLY when an actual stair tread
-   // supports the candidate position at the player's current foot height.
-   // This prevents walking through the staircase from front to back or
-   // underneath its upper section while preserving step-by-step climbing.
-   const candidateLocal=object.worldToLocal(new THREE.Vector3(x,p.y,z));
-   const inCenterLane=Math.abs(candidateLocal[across]-acrossCenter)<=acrossHalf;
-   if(inCenterLane){
-    const treadY=stairSurfaceYAtWorld(x,z);
-    const rise=treadY===null?Infinity:treadY-p.y;
-    // Let the player step onto the next/previous tread; without a real tread
-    // under this position, retain mesh-bound blocking to prevent passing through.
-    if(treadY!==null&&rise>=-.9&&rise<=.9)continue;
-   }
-   let sideBlocked=false;
-   object.traverse(mesh=>{
-    if(sideBlocked||!mesh.isMesh||!mesh.visible)return;
-    const box=new THREE.Box3().setFromObject(mesh);
-    // Vertical collision follows this mesh's world-space bounds.
-    if(bodyTop<=box.min.y||bodyBottom>=box.max.y)return;
-    if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)sideBlocked=true;
-   });
-   if(sideBlocked)return true;
-   continue;
-  }
   if(buildId==='raft_doorway'){
-   // Keep only the two solid wall jambs. The center doorway stays open.
-   const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   const local=object.worldToLocal(new THREE.Vector3(x,footY,z));
    const b=object.userData.doorLocalBounds||(object.userData.doorLocalBounds=objectLocalBounds(object));
    const width=b.max.x-b.min.x,depth=b.max.z-b.min.z;
-   if(p.y+1.62<=object.position.y+b.min.y||p.y>=object.position.y+b.max.y)continue;
+   if(footY+1.62<=object.position.y+b.min.y||footY>=object.position.y+b.max.y)continue;
    const inWall=Math.abs(local.z)<depth/2+radius;
    const inJamb=Math.abs(local.x)>width*.22-radius&&Math.abs(local.x)<width/2+radius;
    if(inWall&&inJamb)return true;
    continue;
   }
   const customCollision=assetCollisionConfig(buildId);
+  if((buildId==='raft_stairs'||buildId==='raft_stairs_modular')&&customCollision?.mode==='mesh'){
+   // Raycast dọc theo hướng di chuyển ở nhiều độ cao tính từ mặt bậc đích.
+   // Bậc phía trước không còn bị xem như một bức tường; thành bên/lưng vẫn chặn
+   // đúng theo tam giác collision mesh thật.
+   const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
+   if(dist>.0005){
+    const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45];
+    const offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
+    const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
+    let hitSolid=false;
+    for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
+     const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,footY+h,p.z+oz-dir.z*radius*.25);
+     meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
+     for(const item of getBuildCollisionMeshes(object)){
+      if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
+      buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
+      if(buildMeshRayHits.some(hit=>hit.distance>.015)){hitSolid=true;break;}
+     }
+     if(hitSolid)break;
+    }}
+    if(hitSolid)return true;
+   }
+   continue;
+  }
   if(customCollision?.mode==='mesh'){
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist);
     const heights=[.48,.9,1.35,1.55],offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
     const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
-    const candidates=getBuildCollisionMeshes(object);
     let hitSolid=false;
     for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
-     const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,p.y+h,p.z+oz-dir.z*radius*.25);
+     const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,footY+h,p.z+oz-dir.z*radius*.25);
      meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
-     for(const item of candidates){
+     for(const item of getBuildCollisionMeshes(object)){
       if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
       buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
       if(buildMeshRayHits.some(hit=>hit.distance>.015)){hitSolid=true;break;}
@@ -1220,7 +1213,7 @@ function blockedAt(x,z){
    continue;
   }
   if(customCollision){
-   const local=object.worldToLocal(new THREE.Vector3(x,p.y,z));
+   const local=object.worldToLocal(new THREE.Vector3(x,footY,z));
    const currentLocal=object.worldToLocal(new THREE.Vector3(p.x,p.y,p.z));
    const e=object.matrixWorld.elements,sx=Math.hypot(e[0],e[1],e[2])||1,sy=Math.hypot(e[4],e[5],e[6])||1,sz=Math.hypot(e[8],e[9],e[10])||1;
    const localRadius=radius/Math.max(.001,Math.min(sx,sz));
@@ -1251,8 +1244,6 @@ function blockedAt(x,z){
    if(x>box.min.x-radius&&x<box.max.x+radius&&z>box.min.z-radius&&z<box.max.z+radius)blocked=true;
   });
   if(blocked){
-   // If a newly placed wall overlaps the player's current capsule, allow
-   // movement that reduces penetration so the player can always step out.
    const current=playerWorldPosition();
    let currentPenetration=0,candidatePenetration=0;
    object.traverse(mesh=>{
@@ -1265,7 +1256,7 @@ function blockedAt(x,z){
      currentPenetration=Math.max(currentPenetration,depth);
     }
     if(x>minX&&x<maxX&&z>minZ&&z<maxZ){
-     const depth=Math.min(x-minX,maxX-x,z-minZ,maxZ-z);
+     const depth=Math.min(x-minX,maxX-x,z-minZ,z-maxZ);
      candidatePenetration=Math.max(candidatePenetration,depth);
     }
    });
@@ -1276,15 +1267,20 @@ function blockedAt(x,z){
  return false;
 }
 function movePlayerWorld(dx,dz){
- const world=playerWorldPosition(),parent=player.parent;
- if(!blockedAt(world.x+dx,world.z)){
-  const p=new THREE.Vector3(world.x+dx,world.y,world.z);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;
-  const stairY=stairSurfaceYAtWorld(world.x+dx,world.z);if(stairY!==null){const q=new THREE.Vector3(world.x+dx,stairY,world.z);parent.worldToLocal(q);player.position.y=q.y;}
+ const parent=player.parent;
+ let world=playerWorldPosition();
+ const nextX=world.x+dx;
+ let stairY=stairSurfaceYAtWorld(nextX,world.z,world.y);
+ let targetY=stairY!==null?stairY:world.y;
+ if(!blockedAt(nextX,world.z,targetY)){
+  const p=new THREE.Vector3(nextX,targetY,world.z);parent.worldToLocal(p);player.position.copy(p);
  }
- const after=playerWorldPosition();
- if(!blockedAt(after.x,after.z+dz)){
-  const p=new THREE.Vector3(after.x,after.y,after.z+dz);parent.worldToLocal(p);player.position.x=p.x;player.position.z=p.z;
-  const stairY=stairSurfaceYAtWorld(after.x,after.z+dz);if(stairY!==null){const q=new THREE.Vector3(after.x,stairY,after.z+dz);parent.worldToLocal(q);player.position.y=q.y;}
+ world=playerWorldPosition();
+ const nextZ=world.z+dz;
+ stairY=stairSurfaceYAtWorld(world.x,nextZ,world.y);
+ targetY=stairY!==null?stairY:world.y;
+ if(!blockedAt(world.x,nextZ,targetY)){
+  const p=new THREE.Vector3(world.x,targetY,nextZ);parent.worldToLocal(p);player.position.copy(p);
  }
 }
 function addToInventory(found){const id=found.t[0]==='Gỗ trôi'?'driftwood':found.t[0]==='Chai nhựa'?'plastic':'barrel';if(!addItemToInventory(id,1))return;scene.remove(found.g);const si=solidObjects.indexOf(found.g);if(si>=0)solidObjects.splice(si,1);const ii=items.indexOf(found);if(ii>=0)items.splice(ii,1);toast('Đã nhặt '+found.t[0]);const a=Math.random()*6.28;spawn(raft.position.x+Math.cos(a)*27,raft.position.z+Math.sin(a)*27,Math.floor(Math.random()*4))}
