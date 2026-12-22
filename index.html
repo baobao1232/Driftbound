@@ -1132,6 +1132,14 @@ function stairSurfaceYAtWorld(x,z){
  }
  return best;
 }
+const buildMeshRaycaster=new THREE.Raycaster(),buildMeshRayHits=[];
+const buildMeshCollisionCache=new WeakMap(),buildMeshWorldSpheres=new WeakMap();
+function getBuildCollisionMeshes(object){
+ let meshes=buildMeshCollisionCache.get(object);
+ if(!meshes){meshes=[];object.traverse(mesh=>{if(!mesh.isMesh||!mesh.geometry)return;if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();if(!mesh.geometry.boundingSphere)return;let sphere=buildMeshWorldSpheres.get(mesh);if(!sphere){sphere=new THREE.Sphere();buildMeshWorldSpheres.set(mesh,sphere);}meshes.push({mesh,sphere});});buildMeshCollisionCache.set(object,meshes);}
+ for(const item of meshes)item.sphere.copy(item.mesh.geometry.boundingSphere).applyMatrix4(item.mesh.matrixWorld);
+ return meshes;
+}
 function blockedAt(x,z){
  const p=playerWorldPosition(),radius=.28,bodyBottom=p.y+.06,bodyTop=p.y+1.62;
  for(const object of solidObjects){
@@ -1182,13 +1190,18 @@ function blockedAt(x,z){
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist);
     const heights=[.48,.9,1.35,1.55],offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
-    const meshRay=new THREE.Raycaster();meshRay.near=0;meshRay.far=dist+radius*.35;
+    const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
+    const candidates=getBuildCollisionMeshes(object);
     let hitSolid=false;
     for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
      const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,p.y+h,p.z+oz-dir.z*radius*.25);
      meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
-     const hits=meshRay.intersectObject(object,true);
-     if(hits.some(hit=>hit.object.isMesh&&hit.object.visible&&hit.distance>.015)){hitSolid=true;break;}
+     for(const item of candidates){
+      if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
+      buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
+      if(buildMeshRayHits.some(hit=>hit.distance>.015)){hitSolid=true;break;}
+     }
+     if(hitSolid)break;
     }}
     if(hitSolid)return true;
    }
