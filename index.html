@@ -2305,6 +2305,8 @@ function loadRaftBuild(){
    const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
    localRaftRestorePending++;
    buildModel(def,model=>{
+    localRaftRestorePending=Math.max(0,localRaftRestorePending-1);
+    if(multiplayerServerStructuresApplied)return;
     applyPlacedAssetEditorTransform(model,def);
     model.rotation.y=row.rotation||0;
     if(def.kind==='floor'){
