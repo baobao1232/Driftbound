@@ -1117,8 +1117,11 @@ function objectLocalBounds(object){
  return localBox;
 }
 function stairSurfaceYAtWorld(x,z){
- const p=playerWorldPosition(),origin=new THREE.Vector3(x,p.y+.52,z),down=new THREE.Vector3(0,-1,0);
- const ray=new THREE.Raycaster(origin,down,0,1.05);
+ const p=playerWorldPosition();
+ // Cast far enough above the feet to detect the next tread while climbing,
+ // and below them to keep descending across the stair mesh supported.
+ const origin=new THREE.Vector3(x,p.y+.78,z),down=new THREE.Vector3(0,-1,0);
+ const ray=new THREE.Raycaster(origin,down,0,1.55);
  let best=null,bestDrop=Infinity;
  for(const object of solidObjects){
   if(!object.visible||object.userData.buildId!=='raft_stairs')continue;
@@ -1127,7 +1130,8 @@ function stairSurfaceYAtWorld(x,z){
   for(const hit of hits){
    if(!hit.object.isMesh||!hit.object.visible)continue;
    const drop=p.y-hit.point.y;
-   if(drop>=-.46&&drop<=.52&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
+   // A tread may be modestly above the player's feet during an uphill step.
+   if(drop>=-.65&&drop<=.65&&drop<bestDrop){best=hit.point.y;bestDrop=drop;}
   }
  }
  return best;
@@ -1166,7 +1170,9 @@ function blockedAt(x,z){
    if(inCenterLane){
     const treadY=stairSurfaceYAtWorld(x,z);
     const rise=treadY===null?Infinity:treadY-p.y;
-    if(treadY!==null&&rise>=-.18&&rise<=.52)continue;
+    // Let the player step onto the next/previous tread; without a real tread
+    // under this position, retain mesh-bound blocking to prevent passing through.
+    if(treadY!==null&&rise>=-.65&&rise<=.65)continue;
    }
    let sideBlocked=false;
    object.traverse(mesh=>{
