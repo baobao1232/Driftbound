@@ -1127,26 +1127,29 @@ function getBuildCollisionMeshes(object){
 // Chỉ lấy mặt tam giác hướng lên của chính collision mesh làm mặt đặt chân.
 // Không suy đoán trục cầu thang, không dùng lane giữa hay hộp bao mesh.
 function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
- // Quét từ phía trên toàn bộ cầu thang để bắt được mặt bậc kể cả khi player
- // đang ở chân cầu thang hoặc model có độ cao lớn hơn một bậc.
- const origin=new THREE.Vector3(x,referenceY+3.0,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,4.5);
+ // Sample the whole foot contact area, not only its exact center. This avoids
+ // intermittent failures when a frame lands on a triangle seam or tread edge.
+ const samples=[[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18],[.13,.13],[.13,-.13],[-.13,.13],[-.13,-.13]];
  let best=null;
- for(const object of solidObjects){
-  if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
-  if(assetCollisionConfig(object.userData.buildId)?.mode!=='mesh')continue;
-  object.updateMatrixWorld(true);
-  for(const item of getBuildCollisionMeshes(object)){
-   if(!item.mesh.visible||!ray.ray.intersectsSphere(item.sphere))continue;
-   buildMeshRayHits.length=0;item.mesh.raycast(ray,buildMeshRayHits);
-   for(const hit of buildMeshRayHits){
-    if(!hit.face)continue;
-    const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-    if(normal.y<.35)continue;
-    const rise=hit.point.y-referenceY;
-    // Chỉ nhận mặt bậc có thể bước lên liên tục từ cao độ chân hiện tại.
-    // Không bắt mặt bậc cao ở đầu sau của cầu thang, tránh snap/teleport lên trên.
-    if(rise<-.12||rise>.58)continue;
-    if(best===null||hit.point.y>best)best=hit.point.y;
+ for(const [ox,oz] of samples){
+  const origin=new THREE.Vector3(x+ox,referenceY+3.0,z+oz);
+  const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,4.5);
+  for(const object of solidObjects){
+   if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
+   if(assetCollisionConfig(object.userData.buildId)?.mode!=='mesh')continue;
+   object.updateMatrixWorld(true);
+   for(const item of getBuildCollisionMeshes(object)){
+    if(!item.mesh.visible||!ray.ray.intersectsSphere(item.sphere))continue;
+    buildMeshRayHits.length=0;item.mesh.raycast(ray,buildMeshRayHits);
+    for(const hit of buildMeshRayHits){
+     if(!hit.face)continue;
+     const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+     if(normal.y<.35)continue;
+     const rise=hit.point.y-referenceY;
+     // Allow one normal stair step while rejecting distant upper treads.
+     if(rise<-.12||rise>.72)continue;
+     if(best===null||hit.point.y>best)best=hit.point.y;
+    }
    }
   }
  }
