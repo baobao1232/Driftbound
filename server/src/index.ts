@@ -1,4 +1,6 @@
 import express from "express";
+import { createServer } from "node:http";
+import { attachMultiplayer } from "./multiplayer.js";
 import helmet from "helmet";
 import cors from "cors";
 import { config } from "./config.js";
@@ -53,7 +55,9 @@ app.get("/readyz", async (_request, response) => {
 
 app.use("/api/auth", authRouter);
 
-const server = app.listen(config.PORT, config.HOST, () => {
+const server = createServer(app);
+attachMultiplayer(server);
+server.listen(config.PORT, config.HOST, () => {
   console.log(`Driftbound server listening on http://${config.HOST}:${config.PORT}`);
 });
 
