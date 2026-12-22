@@ -2591,9 +2591,20 @@ function getNearestEditorSocketPlacement(def){
   for(const socket of sockets){
    if(!socket?.position||socket.buildId!==def.id)continue;
    const localPosition=new THREE.Vector3(Number(socket.position.x)||0,Number(socket.position.y)||0,Number(socket.position.z)||0);
-   const position=anchor.host
-    ?raft.worldToLocal(anchor.modelRoot.localToWorld(localPosition))
-    :anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
+   let position;
+   if(anchor.host){
+    // Build Editor authors sockets around the model's BOUNDS CENTER, but
+    // prepareBuildModel moves the runtime GLB origin to its BOTTOM. Convert
+    // the editor-centered socket Y into that runtime origin before transforming
+    // it. Without this, every newly placed host adds another half-height drop.
+    const runtimeSocketPosition=localPosition.clone();
+    const hostHeight=Number(anchor.host.userData.buildEditorBaseSize?.y)||Number(anchor.host.userData.buildSize?.y)||0;
+    const modelScaleY=Math.abs(anchor.modelRoot.scale.y)||1;
+    runtimeSocketPosition.y-=hostHeight/(2*modelScaleY);
+    position=raft.worldToLocal(anchor.modelRoot.localToWorld(runtimeSocketPosition));
+   }else{
+    position=anchor.position.clone().add(localPosition.applyQuaternion(anchorQ));
+   }
    const dx=position.x-playerLocal.x,dz=position.z-playerLocal.z,d=dx*dx+dz*dz;
    if(d<bestDistance){
     bestDistance=d;
