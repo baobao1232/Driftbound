@@ -2148,7 +2148,7 @@ function selectInventoryBuildItem(itemId){
  if(!def||inventoryCount(itemId)<1){toast('Không có vật phẩm để đặt');return;}
  if(swimming||climbingRaft){toast('Phải đứng trên bè mới đặt được');return;}
  clearBuildGhost();buildPlacementSource='inventory';buildPlacementItemId=itemId;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
- buildModel(def,model=>{if(buildSelection!==def)return;buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
+ buildModel(def,model=>{if(buildSelection!==def)return;applyBuildEditorSettings(model,def);buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.traverse(o=>{if(o.isMesh){if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.48;c.depthWrite=false;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
 }
 function updateHeldBuildItem(){
  const id=hotbarSlots[activeHotbarIndex],item=itemDef(id);
@@ -2407,6 +2407,7 @@ function applyServerRaftStructures(rows){
  for(const row of rows){
   const def=BUILD_DEFS.find(d=>d.id===row.type_id);if(!def)continue;
   buildModel(def,model=>{
+   applyBuildEditorSettings(model,def);
    applyPlacedAssetEditorTransform(model,def);
    model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
    model.rotation.y=Number(row.rotation)||0;
@@ -2478,7 +2479,7 @@ function syncRemoteRaftStructures(playerId,rows){
   const def=BUILD_DEFS.find(d=>d.id===row.type_id);if(!def)continue;
   buildModel(def,model=>{
    if(multiplayerRemoteRafts.get(playerId)!==data||data.builds.has(id))return;
-   applyPlacedAssetEditorTransform(model,def);model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
+   applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);model.position.set(Number(row.x)||0,Number(row.y??.325),Number(row.z)||0);
    model.rotation.y=Number(row.rotation)||0;data.buildRoot.add(model);data.builds.set(id,model);
   });
  }
