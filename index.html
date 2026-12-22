@@ -242,7 +242,32 @@ authRestoreSession();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x22b0c9);scene.fog=new THREE.Fog(0x22b0c9,35,110);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,150);camera.position.set(0,19,22);
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45));const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});
+const hemi=new THREE.HemisphereLight(0xc8f4ff,0x173d55,1.45);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b2,2.2);sun.position.set(-8,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=.5;sun.shadow.camera.far=90;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);scene.add(sun.target);
+const moonLight=new THREE.DirectionalLight(0x8eb8ed,.12);moonLight.castShadow=false;scene.add(moonLight);scene.add(moonLight.target);
+const celestialSun=new THREE.Mesh(new THREE.SphereGeometry(2.1,20,14),new THREE.MeshBasicMaterial({color:0xffe5a0,fog:false}));scene.add(celestialSun);
+const celestialSunGlow=new THREE.Mesh(new THREE.SphereGeometry(3.8,20,14),new THREE.MeshBasicMaterial({color:0xffd17a,transparent:true,opacity:.16,depthWrite:false,fog:false}));scene.add(celestialSunGlow);
+const celestialMoon=new THREE.Mesh(new THREE.SphereGeometry(1.55,20,14),new THREE.MeshBasicMaterial({color:0xdceaff,fog:false}));scene.add(celestialMoon);
+const celestialMoonGlow=new THREE.Mesh(new THREE.SphereGeometry(2.8,20,14),new THREE.MeshBasicMaterial({color:0x9dc7ff,transparent:true,opacity:.12,depthWrite:false,fog:false}));scene.add(celestialMoonGlow);
+const weatherUniforms={uWeatherTime:{value:0},uCloudShadow:{value:0},uDaylight:{value:1},uSunDirection:{value:new THREE.Vector3(-.3,.85,.35)}};
+const cloudMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uCoverage:{value:.28}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float uTime;uniform float uCoverage;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){vec2 p=vUv*5.0+vec2(uTime*.006,-uTime*.003);float cloud=n(p)*.58+n(p*2.1+4.7)*.28+n(p*4.2-2.1)*.14;float mask=smoothstep(.58-uCoverage*.32,.78-uCoverage*.18,cloud);float alpha=mask*uCoverage*.48;if(alpha<.012)discard;gl_FragColor=vec4(vec3(.78,.86,.91),alpha);}' });
+const cloudLayer=new THREE.Mesh(new THREE.PlaneGeometry(190,190),cloudMaterial);cloudLayer.rotation.x=-Math.PI/2;cloudLayer.position.y=8;cloudLayer.renderOrder=3;scene.add(cloudLayer);
+const rainCount=850,rainPositions=new Float32Array(rainCount*3),rainGeometry=new THREE.BufferGeometry();for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*46;rainPositions[i*3+1]=Math.random()*22;rainPositions[i*3+2]=(Math.random()-.5)*46;}rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rainMaterial=new THREE.PointsMaterial({color:0xb8e7ff,size:.095,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});const rain=new THREE.Points(rainGeometry,rainMaterial);rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+const weatherState={type:'clear',nextChange:210,lightning:0,lightningCooldown:12,cloud:0,rain:0,wind:0};
+function updateWeather(dt){
+ const cycle=time/900*Math.PI*2-Math.PI/2,dayFactor=THREE.MathUtils.clamp((Math.sin(cycle)+.12)/.48,0,1),sunDir=new THREE.Vector3(Math.cos(cycle)*.82,Math.sin(cycle),.34).normalize();
+ weatherState.nextChange-=dt;if(weatherState.nextChange<=0){const roll=Math.random();weatherState.type=roll<.42?'clear':roll<.66?'cloudy':roll<.88?'rain':'storm';weatherState.nextChange=180+Math.random()*240;}
+ const targets={clear:[.12,0,.05],cloudy:[.58,0,.22],rain:[.82,.72,.55],storm:[1,1,.9]}[weatherState.type];weatherState.cloud=THREE.MathUtils.damp(weatherState.cloud,targets[0],.22,dt);weatherState.rain=THREE.MathUtils.damp(weatherState.rain,targets[1],.18,dt);weatherState.wind=THREE.MathUtils.damp(weatherState.wind,targets[2],.16,dt);
+ weatherUniforms.uWeatherTime.value=time;weatherUniforms.uCloudShadow.value=weatherState.cloud;weatherUniforms.uDaylight.value=dayFactor;weatherUniforms.uSunDirection.value.copy(sunDir);
+ const center=player?playerWorldPosition():new THREE.Vector3(),radius=62,sunPos=center.clone().add(new THREE.Vector3(sunDir.x*radius,Math.max(-12,sunDir.y*38+18),sunDir.z*radius)),moonPos=center.clone().add(new THREE.Vector3(-sunDir.x*radius,Math.max(-12,-sunDir.y*38+18),-sunDir.z*radius));
+ celestialSun.position.copy(sunPos);celestialSunGlow.position.copy(sunPos);celestialMoon.position.copy(moonPos);celestialMoonGlow.position.copy(moonPos);celestialSun.visible=sunDir.y>-.32;celestialSunGlow.visible=celestialSun.visible;celestialMoon.visible=sunDir.y<.32;celestialMoonGlow.visible=celestialMoon.visible;
+ sun.position.copy(center).addScaledVector(sunDir,55);sun.target.position.copy(center);sun.intensity=(.08+dayFactor*2.15)*(1-weatherState.cloud*.48)*(1-weatherState.rain*.18);sun.color.setRGB(1,.78+.2*dayFactor,.58+.38*dayFactor);moonLight.position.copy(center).addScaledVector(sunDir,-45);moonLight.target.position.copy(center);moonLight.intensity=(1-dayFactor)*(.10+weatherState.cloud*.025);
+ hemi.intensity=.28+dayFactor*1.18;hemi.color.set(0x9ec9e8);hemi.groundColor.set(0x102b42);const sky=new THREE.Color(0x07172e).lerp(new THREE.Color(0x22b0c9),dayFactor).lerp(new THREE.Color(0x405566),weatherState.cloud*.52);scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.near=35-weatherState.cloud*8;scene.fog.far=110-weatherState.cloud*25;
+ cloudLayer.position.set(center.x,8,center.z);cloudMaterial.uniforms.uTime.value=time;cloudMaterial.uniforms.uCoverage.value=.16+weatherState.cloud*.8;cloudLayer.visible=weatherState.cloud>.08;
+ rain.visible=weatherState.rain>.015;rainMaterial.opacity=weatherState.rain*.58;const rp=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*3;rp[k]+=(.8+weatherState.wind*5)*dt;rp[k+1]-=(13+weatherState.wind*7)*dt;if(rp[k+1]<0){rp[k]=(Math.random()-.5)*46;rp[k+1]=17+Math.random()*6;rp[k+2]=(Math.random()-.5)*46;}}rainGeometry.attributes.position.needsUpdate=true;rain.position.set(center.x,0,center.z);
+ weatherState.lightningCooldown-=dt;if(weatherState.type==='storm'&&weatherState.lightningCooldown<=0){weatherState.lightning=.12;weatherState.lightningCooldown=5+Math.random()*13;}weatherState.lightning=Math.max(0,weatherState.lightning-dt);const flash=weatherState.lightning>0?Math.min(1,weatherState.lightning*12):0;sun.intensity+=flash*2.2;hemi.intensity+=flash*1.5;
+}
+scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});
 const underwaterTintUniforms={uWaterTime:{value:0},uWaterCenter:{value:new THREE.Vector2()}};
 function applyUnderwaterTint(material){
  if(!material||!material.isMeshStandardMaterial||material.userData.underwaterTintApplied)return;
@@ -252,12 +277,16 @@ function applyUnderwaterTint(material){
   if(previousCompile)previousCompile(shader);
   shader.uniforms.uWaterTime=underwaterTintUniforms.uWaterTime;
   shader.uniforms.uWaterCenter=underwaterTintUniforms.uWaterCenter;
+  shader.uniforms.uWeatherTime=weatherUniforms.uWeatherTime;
+  shader.uniforms.uCloudShadow=weatherUniforms.uCloudShadow;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterWorldPosition;');
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vWaterWorldPosition;
 uniform float uWaterTime;
 uniform vec2 uWaterCenter;
+uniform float uWeatherTime;
+uniform float uCloudShadow;
 float waterSurfaceAt(vec2 p){
  float h=0.0;
  h+=.28*sin(dot(p,normalize(vec2(.88,.32)))*.349+uWaterTime*.82);
@@ -272,7 +301,9 @@ float waterSurfaceAt(vec2 p){
  float submerged=smoothstep(-.035,.10,waterDepth);
  float depthShade=mix(.58,.34,clamp(waterDepth/2.8,0.0,1.0));
  vec3 underwaterTint=vec3(.43,.68,.72);
- diffuseColor.rgb*=mix(vec3(1.0),underwaterTint*depthShade,submerged);`);
+ diffuseColor.rgb*=mix(vec3(1.0),underwaterTint*depthShade,submerged);
+  float cloudPattern=sin(vWaterWorldPosition.x*.038+uWeatherTime*.018)*sin(vWaterWorldPosition.z*.031-uWeatherTime*.013)+.35*sin((vWaterWorldPosition.x+vWaterWorldPosition.z)*.072+uWeatherTime*.009);
+  float cloudShade=smoothstep(-.05,.72,cloudPattern)*uCloudShadow;diffuseColor.rgb*=1.0-cloudShade*.28;`);
  };
  material.customProgramCacheKey=()=> 'driftbound-underwater-tint-v1';
  material.needsUpdate=true;
@@ -291,7 +322,7 @@ function updateUnderwaterMaterials(){
 function block(p,x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const seaGeo=new THREE.PlaneGeometry(600,600,320,320);
 const seaMat=new THREE.ShaderMaterial({
- uniforms:{uTime:{value:0},uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
+ uniforms:{uTime:{value:0},uDaylight:weatherUniforms.uDaylight,uCloudShadow:weatherUniforms.uCloudShadow,uSunDirection:weatherUniforms.uSunDirection,uRaft:{value:new THREE.Vector2()},uRaftSize:{value:new THREE.Vector2(1.5,1.5)},uRaftOffset:{value:new THREE.Vector2()},uRaftYaw:{value:0},uShallow:{value:.85},uLootCount:{value:0},uLoot:{value:Array.from({length:16},()=>new THREE.Vector4())}},
  vertexShader:`
  uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
@@ -309,15 +340,15 @@ const seaMat=new THREE.ShaderMaterial({
   p.z+=h+disturbance;vHeight=h;vSlope=length(slope);vec4 worldPosition=modelMatrix*vec4(p,1.0);vWorldPosition=worldPosition.xyz;vWorldNormal=normalize(mat3(modelMatrix)*vec3(-slope.x,-slope.y,1.0));gl_Position=projectionMatrix*viewMatrix*worldPosition;
  }`,
  fragmentShader:`
- uniform float uTime;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform vec2 uRaftOffset;uniform float uRaftYaw;uniform float uShallow;
+ uniform float uTime;uniform float uDaylight;uniform float uCloudShadow;uniform vec3 uSunDirection;uniform int uLootCount;uniform vec4 uLoot[16];uniform vec2 uRaft;uniform vec2 uRaftSize;uniform vec2 uRaftOffset;uniform float uRaftYaw;uniform float uShallow;
  varying vec2 vSeaPos;varying float vHeight;varying float vSlope;varying vec3 vWorldPosition;varying vec3 vWorldNormal;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
  void main(){
-  vec3 N=normalize(vWorldNormal),V=normalize(cameraPosition-vWorldPosition),L=normalize(vec3(-.38,.84,.39));float ndl=max(dot(N,L),0.0),fresnel=pow(1.0-max(dot(N,V),0.0),4.0);
+  vec3 N=normalize(vWorldNormal),V=normalize(cameraPosition-vWorldPosition),L=normalize(uSunDirection);float ndl=max(dot(N,L),0.0),fresnel=pow(1.0-max(dot(N,V),0.0),4.0);
   float n1=noise(vSeaPos*.19+vec2(uTime*.018,-uTime*.012)),n2=noise(vSeaPos*.72+vec2(-uTime*.035,uTime*.027));
   vec3 deep=vec3(.018,.16,.34),mid=vec3(.025,.34,.58),sunlit=vec3(.12,.62,.82);float depthTone=clamp(.48+.28*n1+.22*vHeight,0.0,1.0);
-  vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.88+ndl*.22;
+  vec3 water=mix(deep,mid,depthTone);water=mix(water,sunlit,smoothstep(.42,.82,n2)*.34);water*=.38+uDaylight*.62;water*=.82+ndl*.30;float cloudPattern=sin(vWorldPosition.x*.038+uTime*.018)*sin(vWorldPosition.z*.031-uTime*.013)+.35*sin((vWorldPosition.x+vWorldPosition.z)*.072+uTime*.009);water*=1.0-smoothstep(-.05,.72,cloudPattern)*uCloudShadow*.24;
   float crest=smoothstep(.17,.30,vSlope)*smoothstep(-.02,.20,vHeight);float fineFoam=smoothstep(.90,.985,noise(vSeaPos*2.2+vec2(uTime*.12,-uTime*.08)))*crest;water=mix(water,vec3(.72,.88,.96),fineFoam*.10);
   float lootWake=0.0,lootRipple=0.0;
   for(int i=0;i<16;i++){
@@ -2843,7 +2874,7 @@ function loop(){
  requestAnimationFrame(loop);
  // The game is fully suspended behind the account screen to avoid GPU/CPU load while signing in.
  if(!driftboundAccount)return;
- updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateUnderwaterMaterials();updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
+ updateBuildGhost();const dt=Math.min(clock.getDelta(),.04);time+=dt;updateWeather(dt);updateUnderwaterMaterials();updateSurvival(dt);updateWaterPurifier();updateMarineEcosystem(dt);updateRaftFishEnemies(dt);updateStationCooking(dt);
  // Restore camera-relative movement basis from the previous working version.
  const forward=new THREE.Vector3();
  camera.getWorldDirection(forward);forward.y=0;forward.normalize();
