@@ -17,4 +17,5 @@ CREATE TABLE IF NOT EXISTS global_game_config (
 INSERT IGNORE INTO global_game_config (config_key, config_data)
 VALUES
  ('build_editor', JSON_OBJECT('version', 1, 'builds', JSON_OBJECT())),
- ('asset_editor', JSON_OBJECT('version', 1, 'assets', JSON_OBJECT()));
+ ('asset_editor', JSON_OBJECT('version', 1, 'assets', JSON_OBJECT())),
+ ('island_generator', JSON_OBJECT());
