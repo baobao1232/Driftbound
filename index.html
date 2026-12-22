@@ -87,7 +87,49 @@
 
 /* Storage chest UI */
 .storage-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:#031522df;backdrop-filter:blur(4px)}.storage-overlay.open{display:flex}.storage-window{width:min(850px,96vw);max-height:90vh;overflow:auto;background:#102f3c;border:3px solid #b18a55;box-shadow:0 18px 70px #000b;padding:16px}.storage-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.storage-head h2{margin:0;color:#f4e4bd;letter-spacing:2px}.storage-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.storage-side{min-width:0;background:#071e2b;padding:10px;border:1px solid #668e8b66}.storage-side h3{margin:0 0 9px;font-size:12px;color:#f1d9a7}.storage-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.storage-slot{aspect-ratio:1;border:1px solid #668e8b;background:#123746;color:#fff;display:grid;place-items:center;position:relative;cursor:pointer;font-size:23px;min-width:0}.storage-slot.selected{outline:2px solid #ffd27b;background:#36536a}.storage-slot small{position:absolute;right:3px;bottom:1px;font-size:10px;text-shadow:1px 1px #000}.storage-actions{display:flex;gap:8px;justify-content:center;padding:12px 0}.storage-actions button{padding:9px 16px;background:#94713b;border:1px solid #e5c88c;color:#fff1c9;font-weight:900;cursor:pointer}.storage-actions button:disabled{opacity:.35}.storage-hint{text-align:center;color:#a9c6c8;font-size:10px}@media(max-width:600px){.storage-window{padding:9px}.storage-columns{gap:6px}.storage-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.storage-slot{font-size:19px}.storage-side{padding:5px}}
-</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/inventory/inventory-layout.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div><button id="openAssetEditor" type="button" style="position:fixed;right:18px;top:18px;z-index:20;background:#092b40d9;color:#eaf8ff;border:1px solid #a5e8ed66;border-radius:8px;padding:9px 12px;cursor:pointer">EDITOR · F6</button><div id="raftBuildMenu"><div class="build-window"><div class="build-head"><h2>⚒ XÂY DỰNG BÈ</h2><button class="build-card" id="buildClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></div><div class="build-grid" id="buildGrid"></div><div class="build-hint">Chọn sàn để mở rộng bè (phải nối với sàn cũ). Công trình chỉ đặt trên sàn trống. R xoay 90° · Chuột trái đặt · Chuột phải hủy · ESC thoát</div></div></div><div class="build-status" id="buildStatus"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
+
+/* Online account gate */
+#authOverlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#14536b 0%,#061b2b 72%);font-family:Inter,Arial,sans-serif}
+#authOverlay[hidden]{display:none}
+.auth-card{width:min(420px,94vw);padding:28px;background:linear-gradient(145deg,#123c50f5,#071e30f8);border:1px solid #80d8e477;border-radius:16px;box-shadow:0 24px 90px #000b}
+.auth-logo{text-align:center;font-size:27px;font-weight:1000;letter-spacing:5px;color:#e9fbff;text-shadow:0 3px #16465b}
+.auth-tagline{text-align:center;margin:7px 0 22px;color:#9bc9d5;font-size:10px;letter-spacing:2px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px}
+.auth-tabs button,.auth-submit{padding:11px;border:1px solid #5f9eae;background:#103548;color:#b8dce5;font-weight:900;letter-spacing:1px;cursor:pointer}
+.auth-tabs button.active{background:#b17d43;border-color:#f1cf91;color:#fff4d8}
+.auth-field{display:block;margin:12px 0;color:#b8dce5;font-size:11px;font-weight:800;letter-spacing:1px}
+.auth-field input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #47788a;border-radius:6px;outline:none;background:#061b29;color:#f0fbff;font:14px Arial}
+.auth-field input:focus{border-color:#82e2e1;box-shadow:0 0 0 2px #82e2e133}
+.auth-submit{width:100%;margin-top:12px;background:#98703e;border-color:#e7c17b;color:#fff1ce}
+.auth-submit:disabled{opacity:.55;cursor:wait}
+.auth-message{min-height:18px;margin-top:12px;text-align:center;color:#ffb3a8;font-size:11px;line-height:1.5}
+.auth-message.ok{color:#8be3c1}
+.auth-note{text-align:center;margin-top:13px;color:#759eaa;font-size:10px}
+#accountChip{position:fixed;z-index:25;right:18px;top:64px;display:none;align-items:center;gap:9px;padding:7px 10px;border:1px solid #a5e8ed55;border-radius:8px;background:#092b40e8;color:#eaf8ff;font-size:11px}
+#accountChip button{border:1px solid #8bb8c355;border-radius:5px;padding:5px 8px;background:#173e50;color:#eaf8ff;cursor:pointer}
+</style><link rel="stylesheet" href="./ui/inventory/inventory-skin.css"><link rel="stylesheet" href="./ui/inventory/inventory-layout.css"><link rel="stylesheet" href="./ui/game-ui.css"></head><body><div id="game"></div>
+<div id="authOverlay">
+ <div class="auth-card">
+  <div class="auth-logo">DRIFTBOUND</div>
+  <div class="auth-tagline">SURVIVE · BUILD · EXPLORE</div>
+  <div class="auth-tabs"><button type="button" id="authLoginTab" class="active">ĐĂNG NHẬP</button><button type="button" id="authRegisterTab">TẠO TÀI KHOẢN</button></div>
+  <form id="authLoginForm">
+   <label class="auth-field">TÊN TÀI KHOẢN HOẶC EMAIL<input id="authLoginId" name="identifier" autocomplete="username" required minlength="3"></label>
+   <label class="auth-field">MẬT KHẨU<input id="authLoginPassword" name="password" type="password" autocomplete="current-password" required minlength="10"></label>
+   <button class="auth-submit" type="submit">VÀO THẾ GIỚI</button>
+  </form>
+  <form id="authRegisterForm" hidden>
+   <label class="auth-field">TÊN TÀI KHOẢN<input id="authUsername" name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+"></label>
+   <label class="auth-field">EMAIL<input id="authEmail" name="email" type="email" autocomplete="email" required></label>
+   <label class="auth-field">MẬT KHẨU<input id="authRegisterPassword" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+   <button class="auth-submit" type="submit">TẠO TÀI KHOẢN</button>
+  </form>
+  <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
+  <div class="auth-note">Tài khoản và nhân vật được lưu trên máy chủ Driftbound.</div>
+ </div>
+</div>
+<div id="accountChip"><span id="accountName"></span><button type="button" id="authLogout">ĐĂNG XUẤT</button></div>
+<button id="openAssetEditor" type="button" style="position:fixed;right:18px;top:18px;z-index:20;background:#092b40d9;color:#eaf8ff;border:1px solid #a5e8ed66;border-radius:8px;padding:9px 12px;cursor:pointer">EDITOR · F6</button><div id="raftBuildMenu"><div class="build-window"><div class="build-head"><h2>⚒ XÂY DỰNG BÈ</h2><button class="build-card" id="buildClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></div><div class="build-grid" id="buildGrid"></div><div class="build-hint">Chọn sàn để mở rộng bè (phải nối với sàn cũ). Công trình chỉ đặt trên sàn trống. R xoay 90° · Chuột trái đặt · Chuột phải hủy · ESC thoát</div></div></div><div class="build-status" id="buildStatus"></div><header class="hud"><div class="day"><img class="ui-icon" src="./ui/assets/icons/day.png" alt=""> NGÀY 01 · 08:24</div></header>
 <section class="panel stats"><b>CHỈ SỐ SINH TỒN</b><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/health.png" alt=""> SỨC KHỎE</span><div class="bar"><i id="healthBarFill" style="width:100%;background:#66d8c9"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/hunger.png" alt=""> ĐỘ NO</span><div class="bar"><i id="hungerBarFill" style="width:82%;background:#eab35d"></i></div><span class="stat-label"><img class="ui-icon" src="./ui/assets/icons/thirst.png" alt=""> ĐỘ KHÁT</span><div class="bar"><i id="thirstBarFill" style="width:68%;background:#7cbdf2"></i></div></section>
 <div class="survival-vignette" id="survivalVignette"></div><div class="toast" id="toast"></div><div class="tool-charge" id="toolCharge"><div class="tool-charge-label" id="toolChargeLabel">LỰC NÉM 0%</div><div class="tool-charge-track"><div class="tool-charge-fill" id="toolChargeFill"></div></div></div><button class="action-e" id="actionE" type="button">E</button><div class="interaction-prompt" id="interactionPrompt"></div><div class="inventory" id="hotbar" aria-label="Ô vật phẩm nhanh"><button class="slot hotbar-slot active" type="button" data-hotbar-index="0" aria-label="Ô nhanh 1"><span class="hotbar-empty">—</span><small>1</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="1" aria-label="Ô nhanh 2"><span class="hotbar-empty">—</span><small>2</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="2" aria-label="Ô nhanh 3"><span class="hotbar-empty">—</span><small>3</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="3" aria-label="Ô nhanh 4"><span class="hotbar-empty">—</span><small>4</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="4" aria-label="Ô nhanh 5"><span class="hotbar-empty">—</span><small>5</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="5" aria-label="Ô nhanh 6"><span class="hotbar-empty">—</span><small>6</small></button><button class="slot hotbar-slot" type="button" data-hotbar-index="6" aria-label="Ô nhanh 7"><span class="hotbar-empty">—</span><small>7</small></button></div><div class="inv-overlay" id="inventoryOverlay" role="dialog" aria-modal="true" aria-label="Túi đồ"><section class="inv-window"><header class="inv-head"><div><div class="inv-title">BACKPACK</div><div class="inv-sub">SURVIVOR’S INVENTORY</div></div><button class="inv-close" id="inventoryClose" aria-label="Đóng">×</button></header><nav class="inv-tabs" aria-label="Danh mục túi đồ"><button class="inv-tab active" data-filter="all">TẤT CẢ</button><button class="inv-tab" data-filter="tools">TRANG BỊ</button><button class="inv-tab" data-filter="resources">TÀI NGUYÊN</button><button class="inv-tab" data-filter="other">KHÁC</button></nav><div class="inv-body"><aside class="inv-gear"><div class="inv-gear-title">TRANG BỊ NHÂN VẬT</div><div class="inv-avatar-wrap"><div class="inv-avatar-placeholder" aria-label="Camera xem nhân vật trong thế giới game"></div><span class="inv-avatar-caption">NHÂN VẬT</span></div><div class="inv-equipment"><button class="inv-equip-slot" type="button" data-equip-slot="head"><span>🧢</span><strong>ĐẦU / MŨ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="chest"><span>👕</span><strong>ÁO / GIÁP</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="hand"><span>🪓</span><strong>TAY / CÔNG CỤ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="backpack"><span>🎒</span><strong>BA LÔ</strong></button><button class="inv-equip-slot" type="button" data-equip-slot="accessory"><span>💍</span><strong>PHỤ KIỆN</strong></button></div></aside><div class="inv-grid-wrap"><div class="inv-grid-caption"><span>CÁC Ô CHỨA ĐỒ</span><span>KÉO ĐỂ SẮP XẾP</span></div><div class="inv-grid" id="inventoryGrid"></div><div class="inv-survival-strip" aria-label="Chỉ số sinh tồn"><div class="inv-survival-stat health"><span>♥ <b>HP</b></span><div class="inv-survival-track"><i id="invHealthFill"></i></div><strong id="invHealthValue">100%</strong></div><div class="inv-survival-stat hunger"><span>● <b>FOOD</b></span><div class="inv-survival-track"><i id="invHungerFill"></i></div><strong id="invHungerValue">82%</strong></div><div class="inv-survival-stat thirst"><span>◆ <b>THIRST</b></span><div class="inv-survival-track"><i id="invThirstFill"></i></div><strong id="invThirstValue">68%</strong></div></div></div></div><div class="craft-body" id="craftBody"><aside class="craft-list-wrap"><div class="craft-caption">CÔNG THỨC <span id="craftRecipeCount"></span></div><nav class="craft-categories" id="craftCategories"><button type="button" class="craft-category active" data-craft-category="all">TẤT CẢ</button><button type="button" class="craft-category" data-craft-category="basic">CƠ BẢN</button><button type="button" class="craft-category" data-craft-category="storage">LƯU TRỮ</button><button type="button" class="craft-category" data-craft-category="tools">CÔNG CỤ</button><button type="button" class="craft-category" data-craft-category="survival">SINH TỒN</button><button type="button" class="craft-category" data-craft-category="books">SÁCH</button></nav><div class="craft-list" id="craftRecipeList"></div></aside><section class="craft-detail" id="craftDetail"><div class="craft-empty">Chọn công thức để xem nguyên liệu.</div></section></div><div class="craft-body cook-body" id="cookBody"><aside class="craft-list-wrap cook-list-wrap"><div class="cook-heading"><div><b>THỰC ĐƠN</b><small>Chọn món muốn chuẩn bị</small></div><span id="cookRecipeCount"></span></div><nav class="cook-categories" id="cookCategories"><button class="cook-category active" data-cook-category="all">TẤT CẢ</button><button class="cook-category" data-cook-category="grill">NƯỚNG</button><button class="cook-category" data-cook-category="pot">MÓN NỒI</button><button class="cook-category" data-cook-category="fresh">MÓN TƯƠI</button></nav><div class="cook-recipe-list" id="cookRecipeList"></div></aside><section class="craft-detail cook-detail" id="cookDetail"><div class="craft-empty">Chọn món ăn để xem nguyên liệu.</div></section></div></section></div>
 <div class="storage-overlay" id="storageOverlay" role="dialog" aria-modal="true" aria-label="Rương chứa đồ"><section class="storage-window"><header class="storage-head"><h2>📦 RƯƠNG CHỨA ĐỒ</h2><button class="build-card" id="storageClose" style="min-height:0;padding:8px 14px">ĐÓNG ✕</button></header><div class="storage-columns"><section class="storage-side"><h3>🎒 BA LÔ · <span id="storageBagCount">0/48</span></h3><div class="storage-grid" id="storageBagGrid"></div></section><section class="storage-side"><h3>📦 RƯƠNG · <span id="storageChestCount">0/24</span></h3><div class="storage-grid" id="storageChestGrid"></div></section></div><div class="storage-actions"><button id="storageDeposit">CẤT VÀO RƯƠNG ↓</button><button id="storageWithdraw">↑ LẤY VÀO BA LÔ</button></div><div class="storage-hint">Chọn một ô trong ba lô rồi bấm CẤT, hoặc chọn ô trong rương rồi bấm LẤY. Nhấp đúp để chuyển nhanh.</div></section></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">
@@ -107,6 +149,61 @@ function loadOrCreateIdentity(){
  }catch(e){return {version:1,world_id:newEntityId('world'),player_id:newEntityId('player'),raft_id:newEntityId('raft')};}
 }
 const GAME_IDENTITY=loadOrCreateIdentity();
+
+/* Driftbound online authentication — access token stays in memory; refresh token is HttpOnly. */
+const DRIFTBOUND_API='http://127.0.0.1:3000';
+let driftboundAccessToken=null;
+let driftboundAccount=null;
+const authOverlay=document.querySelector('#authOverlay');
+const authMessage=document.querySelector('#authMessage');
+const loginForm=document.querySelector('#authLoginForm');
+const registerForm=document.querySelector('#authRegisterForm');
+function authSetMessage(message,ok=false){authMessage.textContent=message||'';authMessage.classList.toggle('ok',!!ok);}
+function authShow(mode){
+ const login=mode==='login';
+ loginForm.hidden=!login;registerForm.hidden=login;
+ document.querySelector('#authLoginTab').classList.toggle('active',login);
+ document.querySelector('#authRegisterTab').classList.toggle('active',!login);
+ authSetMessage('');
+}
+async function authRequest(path,options={}){
+ const response=await fetch(DRIFTBOUND_API+path,{...options,credentials:'include',headers:{...(options.headers||{}),...(driftboundAccessToken?{Authorization:'Bearer '+driftboundAccessToken}:{})}});
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
+ return data;
+}
+function authEnter(account){
+ driftboundAccount=account;GAME_IDENTITY.player_id=account.player.playerId;
+ try{localStorage.setItem('driftbound_identity_v1',JSON.stringify(GAME_IDENTITY));}catch{}
+ document.querySelector('#accountName').textContent=account.username;
+ document.querySelector('#accountChip').style.display='flex';
+ authOverlay.hidden=true;
+}
+document.querySelector('#authLoginTab').addEventListener('click',()=>authShow('login'));
+document.querySelector('#authRegisterTab').addEventListener('click',()=>authShow('register'));
+loginForm.addEventListener('submit',async e=>{
+ e.preventDefault();const button=loginForm.querySelector('button[type=submit]');button.disabled=true;authSetMessage('Đang đăng nhập…');
+ try{const data=await authRequest('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:document.querySelector('#authLoginId').value.trim(),password:document.querySelector('#authLoginPassword').value})});driftboundAccessToken=data.accessToken;authEnter(data.account);}
+ catch(error){authSetMessage(error.message==='invalid_credentials'?'Tên tài khoản/email hoặc mật khẩu không đúng.':error.message);}
+ finally{button.disabled=false;}
+});
+registerForm.addEventListener('submit',async e=>{
+ e.preventDefault();const button=registerForm.querySelector('button[type=submit]');button.disabled=true;authSetMessage('Đang tạo tài khoản…');
+ try{const data=await authRequest('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.querySelector('#authUsername').value.trim(),email:document.querySelector('#authEmail').value.trim(),password:document.querySelector('#authRegisterPassword').value})});driftboundAccessToken=data.accessToken;authEnter(data.account);}
+ catch(error){authSetMessage(error.message==='email_or_username_taken'?'Tên tài khoản hoặc email đã được sử dụng.':error.message);}
+ finally{button.disabled=false;}
+});
+document.querySelector('#authLogout').addEventListener('click',async()=>{
+ try{await authRequest('/api/auth/logout',{method:'POST'});}catch(error){console.warn('Logout request failed',error);}
+ driftboundAccessToken=null;driftboundAccount=null;document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
+});
+async function authRestoreSession(){
+ authSetMessage('Đang khôi phục phiên đăng nhập…');
+ try{const refreshed=await authRequest('/api/auth/refresh',{method:'POST'});driftboundAccessToken=refreshed.accessToken;const me=await authRequest('/api/auth/me');authEnter(me.account);}
+ catch{driftboundAccessToken=null;authOverlay.hidden=false;authShow('login');}
+}
+authRestoreSession();
+
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x22b0c9);scene.fog=new THREE.Fog(0x22b0c9,35,110);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,150);camera.position.set(0,19,22);
