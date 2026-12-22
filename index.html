@@ -1173,14 +1173,14 @@ function blockedAt(x,z,candidateFootY=null){
    // đúng theo tam giác collision mesh thật.
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
-    const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45];
+    const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45],candidates=getBuildCollisionMeshes(object);
     const offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
     const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
     let hitSolid=false;
     for(const h of heights){if(hitSolid)break;for(const [ox,oz] of offsets){
      const origin=new THREE.Vector3(p.x+ox-dir.x*radius*.25,footY+h,p.z+oz-dir.z*radius*.25);
      meshRay.set(origin,dir);meshRay.far=dist+radius*.5;
-     for(const item of getBuildCollisionMeshes(object)){
+     for(const item of candidates){
       if(!item.mesh.visible||!meshRay.ray.intersectsSphere(item.sphere))continue;
       buildMeshRayHits.length=0;item.mesh.raycast(meshRay,buildMeshRayHits);
       if(buildMeshRayHits.some(hit=>hit.distance>.015)){hitSolid=true;break;}
