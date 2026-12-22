@@ -178,12 +178,25 @@ async function authRequest(path,options={}){
  if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
  return data;
 }
-function authEnter(account){
+async function authEnter(account){
  driftboundAccount=account;GAME_IDENTITY.player_id=account.player.playerId;GAME_IDENTITY.world_id='driftbound-public-1';GAME_IDENTITY.raft_id='raft_'+account.player.playerId;
  try{localStorage.setItem('driftbound_identity_v1',JSON.stringify(GAME_IDENTITY));}catch{}
+ try{
+  const saved=await authRequest('/api/player/state');
+  remotePlayerGameData=saved.gameData||null;
+  loadInventory(remotePlayerGameData?.inventory||null);
+  storageSlots=normalizeStoredSlots(remotePlayerGameData?.storage?.slots,STORAGE_SIZE);
+  stationCook=remotePlayerGameData?.stationCook||null;
+  purifierState=remotePlayerGameData?.purifierState||{status:'idle',finishAt:0};
+  if(stationCook&&stationCook.finishAt<=Date.now())stationCook.ready=true;
+  if(stationCook)setCookingDishVisual(stationCook.id);
+ }catch(error){
+  driftboundAccount=null;remotePlayerGameData=null;authSetMessage('Không tải được dữ liệu nhân vật: '+error.message);return;
+ }
  document.querySelector('#accountName').textContent=account.username;
  document.querySelector('#accountChip').style.display='flex';
  authOverlay.hidden=true;
+ renderHotbar();renderInventory();updateHealthBar();updateHungerBar();updateThirstBar();
  startMultiplayer();
 }
 document.querySelector('#authLoginTab').addEventListener('click',()=>authShow('login'));
