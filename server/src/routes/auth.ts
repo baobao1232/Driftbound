@@ -312,7 +312,7 @@ router.get("/me", async (request, response) => {
     const { payload } = await jwtVerify(accessToken, secret, { issuer, audience, algorithms: ["HS256"] });
     if (!payload.sub || typeof payload.sid !== "string") throw new Error("Invalid token claims");
     const [rows] = await db.execute<AccountRow[]>(
-      `SELECT a.account_id, a.email, a.username, a.password_hash, a.status,
+      `SELECT a.account_id, a.email, a.username, a.password_hash, a.status, a.role,
               p.player_id, p.display_name
          FROM accounts a JOIN players p ON p.account_id = a.account_id
          JOIN refresh_sessions s ON s.account_id = a.account_id
