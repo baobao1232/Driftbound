@@ -56,7 +56,7 @@ function refreshSocketFields(){
 }
 async function loadSocketPreview(){
  if(attachmentRoot){gizmo.detach();attachmentRoot.removeFromParent();attachmentRoot=null;}
- const a=currentAttachment();if(!a||!root)return;
+ const a=currentAttachment();if(!a||!root){if(root)gizmo.attach(root);return;}
  const d=socketBuildDef(a.buildId),path=socketModelPath(d);
  try{
   let child;
