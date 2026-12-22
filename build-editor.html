@@ -59,14 +59,20 @@ async function loadSocketPreview(){
  const a=currentAttachment();if(!a||!root){if(root)gizmo.attach(root);return;}
  const d=socketBuildDef(a.buildId),path=socketModelPath(d);
  try{
-  let child;
-  if(path){const gltf=await loader.loadAsync(path);child=gltf.scene;const box=new THREE.Box3().setFromObject(child),center=box.getCenter(new THREE.Vector3());child.position.sub(center);}
-  else {child=new THREE.Group();const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,.25,1),new THREE.MeshStandardMaterial({color:0x9b7046}));mesh.position.y=.125;child.add(mesh);}
-  if(!root)return;
-  attachmentRoot=child;root.add(child);
-  child.position.set(Number(a.position?.x)||0,Number(a.position?.y)||0,Number(a.position?.z)||0);
-  child.rotation.set(THREE.MathUtils.degToRad(Number(a.rotation?.x)||0),THREE.MathUtils.degToRad(Number(a.rotation?.y)||0),THREE.MathUtils.degToRad(Number(a.rotation?.z)||0));
-  child.scale.setScalar(Math.max(.05,Number(a.scale)||1));gizmo.attach(child);
+  const placement=new THREE.Group();placement.name='SocketPlacement:'+a.id;
+  let model;
+  if(path){const gltf=await loader.loadAsync(path);model=gltf.scene;}
+  else {model=new THREE.Group();const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,.25,1),new THREE.MeshStandardMaterial({color:0x9b7046}));mesh.position.y=.125;model.add(mesh);}
+  if(!root||currentAttachment()?.id!==a.id)return;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
+  model.position.sub(center);
+  placement.add(model);
+  placement.position.set(Number(a.position?.x)||0,Number(a.position?.y)||0,Number(a.position?.z)||0);
+  placement.rotation.set(THREE.MathUtils.degToRad(Number(a.rotation?.x)||0),THREE.MathUtils.degToRad(Number(a.rotation?.y)||0),THREE.MathUtils.degToRad(Number(a.rotation?.z)||0));
+  placement.scale.setScalar(Math.max(.05,Number(a.scale)||1));
+  attachmentRoot=placement;root.add(placement);gizmo.attach(placement);
+  $('status').textContent='Đang chỉnh '+(a.name||d.name)+' · vật thể hiển thị cùng build chủ trong preview.';
  }catch(e){$('status').textContent='Không tải được vật thể socket: '+e.message;}
 }
 function bindSocketUI(){
@@ -74,7 +80,7 @@ function bindSocketUI(){
  $('socketCopyFrom').innerHTML=CATALOG.filter(d=>d.id!==selected).map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
  $('socketList').onchange=async e=>{attachmentSelectedId=e.target.value;refreshSocketFields();await loadSocketPreview();};
  $('socketName').oninput=()=>{const a=currentAttachment();if(a){a.name=$('socketName').value;const option=[...$('socketList').options].find(o=>o.value===a.id);if(option)option.textContent=a.name;}};
- $('socketBuild').onchange=()=>{const a=currentAttachment();if(a){a.buildId=$('socketBuild').value;loadSocketPreview();}};
+ $('socketBuild').onchange=async()=>{let a=currentAttachment();if(!a){a={id:'socket_'+Date.now(),name:'Socket '+(socketList().length+1),position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:1};socketList().push(a);attachmentSelectedId=a.id;refreshSocketFields();}a.buildId=$('socketBuild').value;refreshSocketFields();await loadSocketPreview();};
  for(const [id,key,axis] of [['sx','position','x'],['sy','position','y'],['sz','position','z'],['srx','rotation','x'],['sry','rotation','y'],['srz','rotation','z']]){
   $(id).oninput=()=>{const a=currentAttachment();if(!a)return;a[key]??={x:0,y:0,z:0};a[key][axis]=Number($(id).value)||0;if(attachmentRoot){if(key==='position')attachmentRoot.position[axis]=a[key][axis];else attachmentRoot.rotation[axis]=THREE.MathUtils.degToRad(a[key][axis]);}};
  }
