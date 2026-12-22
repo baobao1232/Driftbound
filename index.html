@@ -1178,7 +1178,6 @@ function blockedAt(x,z,candidateFootY=null){
    const dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    if(dist>.0005){
     const dir=new THREE.Vector3(dx/dist,0,dz/dist),heights=[.12,.55,1.0,1.45],candidates=getBuildCollisionMeshes(object);
-    const hasStepSurface=stairSurfaceYAtWorld(x,z,p.y)!==null;
     const offsets=[[0,0],[radius*.72,0],[-radius*.72,0],[0,radius*.72],[0,-radius*.72]];
     const meshRay=buildMeshRaycaster;meshRay.near=0;meshRay.far=dist+radius*.5;
     let hitSolid=false;
