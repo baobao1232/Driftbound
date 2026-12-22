@@ -2291,48 +2291,7 @@ function placeBuildGhost(){
  if(source==='inventory'&&inventoryCount(itemId)<1){clearBuildGhost();return;}
  continueBuildPlacement(def,source,itemId);
 }
-function loadRaftBuild(){
- // Never import offline localStorage placements into an online account.
- return;
- try{
-  const raw=JSON.parse(localStorage.getItem('driftbound_raft_build_v1')||'[]');
-  const rows=Array.isArray(raw)?raw:(Array.isArray(raw.placements)?raw.placements:[]);
-  // Migrate legacy v1/v2 placement records to durable per-instance identities.
-  for(const row of rows){row.type_id=row.type_id||row.id;row.structure_id=row.structure_id||newEntityId('structure');row.owner_id=row.owner_id||GAME_IDENTITY.player_id;row.raft_id=row.raft_id||GAME_IDENTITY.raft_id;}
-  // Floor segments are reattached to the current deck as each record is restored.
-  for(const row of rows){
-   const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
-   localRaftRestorePending++;
-   buildModel(def,model=>{
-    localRaftRestorePending=Math.max(0,localRaftRestorePending-1);
-    if(multiplayerServerStructuresApplied)return;
-    applyPlacedAssetEditorTransform(model,def);
-    model.rotation.y=row.rotation||0;
-    if(def.kind==='floor'){
-     const fp=getBuildFootprint(model,model.rotation.y),attached=findAdjacentFloorPlacement(row.x,row.z,fp,model);
-     const baseRect=getRaftDeckRects()[0];model.position.set(attached.x,baseRect?.minY??.105,attached.z);
-    }else if(def.id==='raft_floor_wood')model.position.set(row.x,row.y??.325,row.z);else model.position.set(row.x,.325,row.z);
-    model.userData.buildId=def.id;model.userData.structureId=row.structure_id||newEntityId('structure');model.userData.ownerId=row.owner_id||GAME_IDENTITY.player_id;model.userData.raftId=row.raft_id||GAME_IDENTITY.raft_id;
-    raftBuildRoot.add(model);
-    if(def.kind==='floor'||def.id==='raft_floor_wood'){
-     if(def.kind==='floor')clearRaftUnionFoam();
-     const fp=getBuildFootprint(model,model.rotation.y);
-     model.userData.buildSize=model.userData.buildSize||{x:fp.w,z:fp.d,y:model.userData.buildHeight||.22};
-     model.userData.isRaftDeckCollider=true;
-     if(def.id==='raft_floor_wood')model.userData.isUpperDeckCollider=true;
-     if(!solidObjects.includes(model))solidObjects.push(model);
-     for(const [x,z] of buildFootprintCells(model.position.x,model.position.z,fp.w,fp.d))raftDeckCells.add(buildCellKey(x,z));
-     updateShallowRadius();
-    }else reserveBuildCells(model);
-    if(def.kind!=='floor'&&!solidObjects.includes(model))solidObjects.push(model);
-    prepareBuildOcclusionMaterials(model);
-    buildPlaced.push(model);
-    if(multiplayerSocket?.readyState===WebSocket.OPEN)sendRaftStructureSnapshot(raftStructuresSnapshot());
-   });
-  }
-
- }catch(e){console.warn('Build restore failed',e);toast('Dữ liệu xây dựng bị lỗi — không thể khôi phục một phần công trình');}
-}
+function loadRaftBuild(){ /* Online raft structures are restored from MySQL on WS welcome. */ }
 loadRaftBuild();
 function updateShallowRadius(){
  let r=2.2;
