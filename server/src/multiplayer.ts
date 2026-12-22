@@ -22,7 +22,7 @@ type PlayerState = {
 };
 type Client = {
   ws: WebSocket; player: PlayerState; worldId: string;
-  visiblePlayers: Set<string>; lastPersistAt: number;
+  visiblePlayers: Set<string>; lastPersistAt: number; lastUpdateAt: number;
 };
 const rooms = new Map<string, Map<string, Client>>();
 
@@ -165,7 +165,7 @@ export function attachMultiplayer(server: Server): void {
           const room = rooms.get(WORLD_ID) ?? new Map<string, Client>();
           rooms.set(WORLD_ID, room);
           const nearby = [...room.values()].filter((other) => distance(player, other.player) <= VISIBILITY_RADIUS);
-          client = { ws, player, worldId: WORLD_ID, visiblePlayers: new Set(nearby.map((other) => other.player.playerId)), lastPersistAt: Date.now() };
+          client = { ws, player, worldId: WORLD_ID, visiblePlayers: new Set(nearby.map((other) => other.player.playerId)), lastPersistAt: Date.now(), lastUpdateAt: Date.now() };
           clearTimeout(authTimeout);
           send(ws, { type: "welcome", worldId: WORLD_ID, playerId: player.playerId, player: stateForWire(player), players: nearby.map((other) => stateForWire(other.player)) });
           room.set(player.playerId, client);
@@ -184,15 +184,37 @@ export function attachMultiplayer(server: Server): void {
       if (message?.type === "player:update") {
         const values = [message.x, message.y, message.z, message.yaw, message.raftX, message.raftY, message.raftZ, message.raftYaw];
         if (!values.every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1000000)) return;
+
+        // Treat client transforms as movement input, not authoritative state.
+        // The client currently sends world-space transforms every 100 ms; allow
+        // a small burst margin for frame stalls while rejecting teleports.
+        const now = Date.now();
+        const elapsed = Math.max(0.05, Math.min(1, (now - client.lastUpdateAt) / 1000));
+        const maxTravel = 8.5 * elapsed + 1.25;
+        const playerTravel = Math.hypot(
+          message.x - client.player.x,
+          message.z - client.player.z
+        );
+        const raftTravel = Math.hypot(
+          message.raftX - client.player.raftX,
+          message.raftZ - client.player.raftZ
+        );
+        const verticalTravel = Math.abs(message.y - client.player.y);
+        const raftVerticalTravel = Math.abs(message.raftY - client.player.raftY);
+        if (playerTravel > maxTravel || raftTravel > maxTravel ||
+            verticalTravel > 12 * elapsed + 1.5 ||
+            raftVerticalTravel > 4 * elapsed + 0.75) return;
+
+        client.lastUpdateAt = now;
         Object.assign(client.player, {
           x: message.x, y: message.y, z: message.z, yaw: message.yaw,
           raftX: message.raftX, raftY: message.raftY, raftZ: message.raftZ, raftYaw: message.raftYaw,
-          onRaft: !!message.onRaft, updatedAt: Date.now()
+          onRaft: !!message.onRaft, updatedAt: now
         });
         const room = rooms.get(client.worldId);
         if (room) refreshVisibility(room);
-        if (Date.now() - client.lastPersistAt > 1000) {
-          client.lastPersistAt = Date.now();
+        if (now - client.lastPersistAt > 1000) {
+          client.lastPersistAt = now;
           void persistPlayer(client).catch((error) => console.error("Could not persist player world state:", error));
         }
       } else if (message?.type === "raft:structures") {
