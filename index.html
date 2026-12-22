@@ -2444,11 +2444,17 @@ function updateBuildGhost(){
    rotation,
    socketPlacement.rotation.z
   );
-  const extra=new THREE.Vector3(Number(cfg.x)||0,Number(cfg.y)||0,Number(cfg.z)||0).applyEuler(socketPlacement.anchor.rotation);
-  const pos=socketPlacement.position.clone().add(extra);
-  x=pos.x;z=pos.z;y=pos.y;
+  // Build Editor stores socket.position at the CENTER of the edited model's
+  // bounding box. Runtime build wrappers use a bottom-center origin, so move
+  // the wrapper down by half its effective height to make the visible model
+  // occupy the exact same transform as the editor preview.
   if(!buildGhost.userData.buildSocketBaseScale)buildGhost.userData.buildSocketBaseScale=buildGhost.scale.clone();
-  buildGhost.scale.copy(buildGhost.userData.buildSocketBaseScale).multiplyScalar(Math.max(.05,Number(socket.scale)||1));
+  const socketScale=Math.max(.05,Number(socket.scale)||1);
+  buildGhost.scale.copy(buildGhost.userData.buildSocketBaseScale).multiplyScalar(socketScale);
+  const socketRotation=buildGhost.quaternion.clone();
+  const centerToBottom=new THREE.Vector3(0,-(Number(buildGhost.userData.buildHeight)||0)*socketScale/2,0).applyQuaternion(socketRotation);
+  const pos=socketPlacement.position.clone().add(centerToBottom);
+  x=pos.x;z=pos.z;y=pos.y;
  }else{
   buildGhost.rotation.set(0,rotation,0);
   const fp0=getBuildFootprint(buildGhost,rotation);
