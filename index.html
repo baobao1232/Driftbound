@@ -2099,36 +2099,58 @@ function updateBuildOcclusion(dt){
 }
 
 function applyBuildAttachments(parent,def,force=false){
- if(!parent||!def||(!force&&parent.userData.buildAttachmentsApplied))return;
- // Cancel callbacks from an older config refresh before rebuilding this parent's sockets.
+ if(!parent||!def)return;
+ const attachments=getBuildEditorConfig(def.id).attachments;
+ const list=Array.isArray(attachments)?attachments:[];
+ // Socket preview mirrors the editor: show a ghost of the BUILD BEING EDITED
+ // at each saved socket transform. socket.buildId is only the editor reference
+ // model and must not be spawned as the runtime attachment.
+ const signature=JSON.stringify(list.map(socket=>({
+  id:socket.id,position:socket.position,rotation:socket.rotation,scale:socket.scale
+ })));
+ if(!force&&parent.userData.buildAttachmentConfigSignature===signature)return;
+ parent.userData.buildAttachmentConfigSignature=signature;
  const generation=(parent.userData.buildAttachmentGeneration||0)+1;
  parent.userData.buildAttachmentGeneration=generation;
- if(force)parent.children.filter(child=>child.userData.isBuildAttachment).forEach(child=>child.removeFromParent());
- const attachments=getBuildEditorConfig(def.id).attachments;
- parent.userData.buildAttachmentsApplied=true;
- if(!Array.isArray(attachments)||!attachments.length)return;
- for(const socket of attachments){
-  const childDef=BUILD_DEFS.find(d=>d.id===socket.buildId);
-  if(!childDef)continue;
-  buildModel(childDef,child=>{
-   // A config refresh may have replaced this socket list while the model was loading.
-   if(parent.userData.buildAttachmentGeneration!==generation)return;
-   if(!parent.parent&&!parent.userData.isRemoteBuild&&!parent.userData.isBuildGhost)return;
-   applyBuildEditorSettings(child,childDef);
-   child.position.set(Number(socket.position?.x)||0,Number(socket.position?.y)||0,Number(socket.position?.z)||0);
-   child.rotation.set(
-    THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),
-    THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),
-    THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0)
-   );
-   child.scale.multiplyScalar(Math.max(.05,Number(socket.scale)||1));
-   child.visible=true;
-   child.userData.isBuildAttachment=true;
-   child.userData.socketId=socket.id;
-   child.userData.buildId=childDef.id;
-   parent.add(child);
-   child.updateMatrixWorld(true);
+ for(const child of [...parent.children]){
+  if(child.userData.isBuildAttachment||child.userData.isSocketGhost)child.removeFromParent();
+ }
+ for(const socket of list){
+  if(!socket||!socket.position)continue;
+  const ghost=parent.clone(true);
+  // Do not recursively duplicate ghosts from a previously cloned parent.
+  ghost.traverse(o=>{
+   if(o.userData?.isBuildAttachment||o.userData?.isSocketGhost){
+    o.visible=false;
+   }
+   if(o.isMesh){
+    o.castShadow=false;o.receiveShadow=false;
+    const makeGhost=m=>{
+     const material=m.clone();
+     material.transparent=true;
+     material.opacity=.18;
+     material.depthWrite=false;
+     return material;
+    };
+    o.material=Array.isArray(o.material)?o.material.map(makeGhost):makeGhost(o.material);
+   }
   });
+  ghost.position.set(
+   Number(socket.position.x)||0,
+   Number(socket.position.y)||0,
+   Number(socket.position.z)||0
+  );
+  ghost.rotation.set(
+   THREE.MathUtils.degToRad(Number(socket.rotation?.x)||0),
+   THREE.MathUtils.degToRad(Number(socket.rotation?.y)||0),
+   THREE.MathUtils.degToRad(Number(socket.rotation?.z)||0)
+  );
+  ghost.scale.multiplyScalar(Math.max(.05,Number(socket.scale)||1));
+  ghost.userData.isBuildAttachment=true;
+  ghost.userData.isSocketGhost=true;
+  ghost.userData.socketId=socket.id;
+  ghost.userData.buildId=def.id;
+  parent.add(ghost);
  }
 }
 function registerPlacedBuild(model,save=true){
