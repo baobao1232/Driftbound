@@ -376,12 +376,12 @@ const seaMat=new THREE.ShaderMaterial({
    #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`,
- side:THREE.DoubleSide,transparent:true,depthWrite:true,
- // Keep the continuous ocean surface a tiny, stable step in front of intersecting raft geometry.
- // This removes depth-buffer flicker at the waterline without cutting holes or masking the sea.
- polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+ side:THREE.DoubleSide,transparent:true,depthWrite:false
 });
-const sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.y=-.4;sea.receiveShadow=false;sea.castShadow=false;scene.add(sea);
+const sea=new THREE.Mesh(seaGeo,seaMat);
+// The opaque raft writes depth first; the translucent ocean tests against it but never
+// writes its own depth, preventing successive water fragments from causing edge flicker.
+sea.renderOrder=1;sea.rotation.x=-Math.PI/2;sea.position.y=-.4;sea.receiveShadow=false;sea.castShadow=false;scene.add(sea);
 const deepSeaMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
