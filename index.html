@@ -1129,7 +1129,7 @@ function getBuildCollisionMeshes(object){
 function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
  // Quét từ phía trên toàn bộ cầu thang để bắt được mặt bậc kể cả khi player
  // đang ở chân cầu thang hoặc model có độ cao lớn hơn một bậc.
- const origin=new THREE.Vector3(x,referenceY+2.2,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,3.2);
+ const origin=new THREE.Vector3(x,referenceY+3.0,z),ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,4.5);
  let best=null;
  for(const object of solidObjects){
   if(!object.visible||!['raft_stairs','raft_stairs_modular'].includes(object.userData.buildId))continue;
@@ -1143,7 +1143,9 @@ function stairSurfaceYAtWorld(x,z,referenceY=playerWorldPosition().y){
     const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if(normal.y<.35)continue;
     const rise=hit.point.y-referenceY;
-    if(rise<-.9||rise>1.6)continue;
+    // Cho phép bắt mặt bậc đầu tiên kể cả khi sàn bè và chân cầu thang
+    // lệch cao độ; điểm đặt chân vẫn lấy đúng từ tam giác mesh bên dưới.
+    if(rise<-1.2||rise>2.4)continue;
     if(best===null||hit.point.y>best)best=hit.point.y;
    }
   }
