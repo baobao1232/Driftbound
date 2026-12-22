@@ -2384,8 +2384,8 @@ function selectBuildItem(id){
   buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.visible=true;
   // Placement preview must remain visible even when validation rejects the spot.
   // Draw it after the translucent ocean so the water cannot wash the ghost out.
-  buildGhost.renderOrder=3;
-  buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=3;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=true;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});
+  buildGhost.renderOrder=999;
+  buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=999;o.frustumCulled=false;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});
   raftBuildRoot.add(buildGhost);
   showBuildStatus('ĐANG CẦM: '+def.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');
  });
@@ -2395,7 +2395,7 @@ function selectInventoryBuildItem(itemId){
  if(!def||inventoryCount(itemId)<1){toast('Không có vật phẩm để đặt');return;}
  if(swimming||climbingRaft){toast('Phải đứng trên bè mới đặt được');return;}
  clearBuildGhost();buildPlacementSource='inventory';buildPlacementItemId=itemId;buildSelection=def;buildRotation=Math.round(player.rotation.y/(Math.PI/2))*Math.PI/2;
- buildModel(def,model=>{if(buildSelection!==def)return;applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.visible=true;buildGhost.renderOrder=3;buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=3;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=true;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
+ buildModel(def,model=>{if(buildSelection!==def)return;applyBuildEditorSettings(model,def);applyPlacedAssetEditorTransform(model,def);buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.visible=true;buildGhost.renderOrder=999;buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=999;o.frustumCulled=false;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=false;return c;});else{o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});raftBuildRoot.add(buildGhost);showBuildStatus('ĐANG ĐẶT: '+item.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT · CHUỘT PHẢI HỦY');});
 }
 function updateHeldBuildItem(){
  const id=hotbarSlots[activeHotbarIndex],item=itemDef(id);
@@ -2687,8 +2687,8 @@ function continueBuildPlacement(def,source,itemId){
   buildGhost=model;buildGhost.userData.isBuildGhost=true;buildGhost.visible=true;
   // Placement preview must remain visible even when validation rejects the spot.
   // Draw it after the translucent ocean so the water cannot wash the ghost out.
-  buildGhost.renderOrder=3;
-  buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=3;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=true;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});
+  buildGhost.renderOrder=999;
+  buildGhost.traverse(o=>{if(o.isMesh){o.renderOrder=999;o.frustumCulled=false;if(Array.isArray(o.material))o.material=o.material.map(m=>{const c=m.clone();c.userData.buildOriginalColor=c.color?.getHex();c.transparent=true;c.opacity=.58;c.depthWrite=false;c.depthTest=false;return c;});else{o.material=o.material.clone();o.material.userData.buildOriginalColor=o.material.color?.getHex();o.material.transparent=true;o.material.opacity=.58;o.material.depthWrite=false;o.material.depthTest=true;}}});
   raftBuildRoot.add(buildGhost);
   showBuildStatus('ĐANG ĐẶT: '+def.name+' · R XOAY 90° · CHUỘT TRÁI ĐẶT TIẾP · CHUỘT PHẢI HỦY');
  });
