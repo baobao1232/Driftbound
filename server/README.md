@@ -8,6 +8,7 @@
    - `database/migrations/002_refresh_sessions.sql`
    - `database/migrations/003_multiplayer_world.sql`
    - `database/migrations/004_player_rafts.sql`
+   - `database/migrations/005_player_game_data.sql`
 3. Copy `.env.example` to `.env` and set a private `JWT_SECRET` (at least 32 characters), database credentials, and `CORS_ORIGIN`.
 4. Install and run:
 
@@ -27,4 +28,4 @@ Realtime presence is proximity-based: clients only receive other players and the
 
 The authenticated WebSocket endpoint is `/ws`. Clients authenticate with the same short-lived access token used by `/api/auth/me`. The server owns spawn selection and world-state persistence; clients do not choose their own world or spawn coordinates.
 
-This is the world/raft foundation. Inventory, crafting, loot, survival stats, marine creatures, and full world simulation authority are not yet persisted or synchronized. The local development server is not publicly reachable; production still needs a public HTTPS/WSS host, production CORS origin, and a remotely reachable MySQL instance.
+Per-player gameplay saves are stored in `player_game_data`, keyed by `player_id`. The saved JSON currently includes inventory slots, hotbar selection, hunger/thirst/health, storage chest contents, cooking-station progress, and water-purifier progress. Player position and raft structures remain in `player_world_state`. Online clients do not import legacy offline inventory, storage, station, spawn, or raft-build data from localStorage; a newly registered player starts with a clean starter inventory. The local development server is not publicly reachable; production still needs a public HTTPS/WSS host, production CORS origin, and a remotely reachable MySQL instance.
