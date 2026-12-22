@@ -2570,10 +2570,9 @@ function getNearestEditorSocketPlacement(def){
   host.updateMatrixWorld(true);
   const modelRoot=host.children.find(child=>!child.userData?.isBuildAttachment&&!child.userData?.isSocketGhost)||host;
   modelRoot.updateMatrixWorld(true);
-  const hostQ=host.getWorldQuaternion(new THREE.Quaternion());
-  const modelQ=modelRoot===host?new THREE.Quaternion():modelRoot.getWorldQuaternion(new THREE.Quaternion());
+  const modelWorldQ=modelRoot.getWorldQuaternion(new THREE.Quaternion());
   const raftQ=raft.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const relativeQ=raftQ.clone().multiply(hostQ).multiply(modelQ);
+  const relativeQ=raftQ.clone().multiply(modelWorldQ);
   anchors.push({id:hostId,host,modelRoot,rotation:new THREE.Euler().setFromQuaternion(relativeQ)});
  }
  let best=null,bestDistance=Infinity;
