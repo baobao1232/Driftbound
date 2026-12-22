@@ -1725,6 +1725,8 @@ const clock=new THREE.Clock();let time=0;
 
 // === RAFT BUILD SYSTEM: snapped local-grid placement ===
 const raftBuildRoot=new THREE.Group();raft.add(raftBuildRoot);
+let multiplayerSocket=null,multiplayerSendTimer=null,multiplayerReconnectTimer=null;
+let multiplayerWorldStateLoaded=false,multiplayerServerStructuresApplied=false,localRaftRestorePending=0;
 BUILD_DEFS=[
  {id:'raft_floor',name:'Sàn bè gỗ',kind:'floor',structural:true},
  {id:'raft_wall',name:'Tường bè',kind:'asset_wall',model:'HS_Wall_Wood.glb',assetFolder:'builds',structural:true},
@@ -2301,6 +2303,7 @@ function loadRaftBuild(){
   // Floor segments are reattached to the current deck as each record is restored.
   for(const row of rows){
    const def=BUILD_DEFS.find(d=>d.id===(row.type_id||row.id));if(!def)continue;
+   localRaftRestorePending++;
    buildModel(def,model=>{
     applyPlacedAssetEditorTransform(model,def);
     model.rotation.y=row.rotation||0;
@@ -2341,7 +2344,6 @@ window.addEventListener('keydown',e=>{if(e.key==='F6'){e.preventDefault();locati
 
 /* Driftbound multiplayer: one persistent ocean, distant individual spawn points and private rafts. */
 const MULTIPLAYER_WORLD_ID='driftbound-public-1';
-let multiplayerSocket=null,multiplayerSendTimer=null,multiplayerReconnectTimer=null;
 const multiplayerRemotePlayers=new Map(),multiplayerRemoteRafts=new Map();
 
 function raftStructuresSnapshot(){
@@ -2359,6 +2361,7 @@ function sendRaftStructureSnapshot(placements=raftStructuresSnapshot()){
 }
 function applyServerRaftStructures(rows){
  if(!Array.isArray(rows))return;
+ multiplayerServerStructuresApplied=true;
  for(const old of buildPlaced){old.removeFromParent();const i=solidObjects.indexOf(old);if(i>=0)solidObjects.splice(i,1);}
  buildPlaced.length=0;raftDeckCells.clear();raftBuildRoot.clear();updateShallowRadius();
  for(const row of rows){
@@ -2375,6 +2378,7 @@ function applyServerRaftStructures(rows){
 }
 function applyOwnWorldState(state){
  if(!state)return;
+ multiplayerWorldStateLoaded=true;
  raft.position.set(Number(state.raftX)||0,Number(state.raftY)||.22,Number(state.raftZ)||0);
  raft.rotation.y=Number(state.raftYaw)||0;
  const worldPosition=new THREE.Vector3(Number(state.x)||0,Number(state.y)||.545,Number(state.z)||0);
