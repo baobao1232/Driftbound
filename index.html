@@ -2327,9 +2327,9 @@ function updateBuildGhost(){
  const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost,rotation):null;
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
  const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
- const snap=cfg.snapEnabled===false?1:Math.max(.1,Number(cfg.snap)||1);
- let x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w,snap)));
- let z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d,snap)));
+ const snap=Math.max(.1,Number(cfg.snap)||1);
+ let x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:(cfg.snapEnabled===false?targetX:snapBuildAxis(targetX,fp.w,snap))));
+ let z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:(cfg.snapEnabled===false?targetZ:snapBuildAxis(targetZ,fp.d,snap))));
  x+=Number(cfg.x)||0;z+=Number(cfg.z)||0;
  const baseRect=getRaftDeckRects()[0];
  const deckSupportY=getDeckSupportLocalY(x,z);const supportY=buildSelection.kind==='floor'?null:(buildSelection.kind==='asset_roof'?(deckSupportY??.325)+2.05:deckSupportY);
