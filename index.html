@@ -1157,11 +1157,17 @@ function blockedAt(x,z){
    const acrossMin=across==='x'?stairBounds.min.x:stairBounds.min.z;
    const acrossMax=across==='x'?stairBounds.max.x:stairBounds.max.z;
    const acrossCenter=(acrossMin+acrossMax)/2,acrossHalf=(acrossMax-acrossMin)*.22;
-   // Only the narrow center lane is traversable. Test every mesh against the
-   // candidate player's position; never discard a wide mesh just because its
-   // geometric center happens to sit in the walkable lane.
+   // The center lane is traversable ONLY when an actual stair tread
+   // supports the candidate position at the player's current foot height.
+   // This prevents walking through the staircase from front to back or
+   // underneath its upper section while preserving step-by-step climbing.
    const candidateLocal=object.worldToLocal(new THREE.Vector3(x,p.y,z));
-   if(Math.abs(candidateLocal[across]-acrossCenter)<=acrossHalf)continue;
+   const inCenterLane=Math.abs(candidateLocal[across]-acrossCenter)<=acrossHalf;
+   if(inCenterLane){
+    const treadY=stairSurfaceYAtWorld(x,z);
+    const rise=treadY===null?Infinity:treadY-p.y;
+    if(treadY!==null&&rise>=-.18&&rise<=.52)continue;
+   }
    let sideBlocked=false;
    object.traverse(mesh=>{
     if(sideBlocked||!mesh.isMesh||!mesh.visible)return;
