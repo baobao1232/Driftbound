@@ -2374,16 +2374,9 @@ function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rota
    px>=r.minX-.025&&px<=r.maxX+.025&&pz>=r.minZ-.025&&pz<=r.maxZ+.025
   ));
   if(!fullySupported)return {valid:false,reason:'Tường phải nằm trên sàn bè'};
-  // Only wall panels collide with this wall-placement check. Floors are
-  // intentionally underneath walls and must never count as an obstruction.
-  const wallIds=new Set(['raft_wall','raft_doorway']);
-  for(const placed of buildPlaced){
-   if(!wallIds.has(placed.userData.buildId))continue;
-   const other=getWallWorldSize(placed,placed.rotation.y||0);
-   const overlapX=Math.min(candidate.maxX,placed.position.x+other.x/2)-Math.max(candidate.minX,placed.position.x-other.x/2);
-   const overlapZ=Math.min(candidate.maxZ,placed.position.z+other.z/2)-Math.max(candidate.minZ,placed.position.z-other.z/2);
-   if(overlapX>.025&&overlapZ>.025)return {valid:false,reason:'Tường đang chồng lên tường khác'};
-  }
+  // Wall panels may overlap other walls. Raft sockets can be close together
+  // or slightly overlap by design; deck support above is the only placement
+  // constraint for walls.
   return {valid:true,cells};
  }
  const supportY=getDeckSupportLocalY(x,z)??.325;
