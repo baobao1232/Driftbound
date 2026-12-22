@@ -35,7 +35,7 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "6mb" }));
 
 app.get("/healthz", (_request, response) => {
   response.json({
