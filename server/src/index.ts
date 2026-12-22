@@ -6,6 +6,7 @@ import cors from "cors";
 import { config } from "./config.js";
 import { checkDatabase, db } from "./db/pool.js";
 import authRouter from "./routes/auth.js";
+import playerDataRouter from "./routes/player-data.js";
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.get("/readyz", async (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/player", playerDataRouter);
 
 const server = createServer(app);
 attachMultiplayer(server);
