@@ -235,7 +235,7 @@ document.querySelector('#authLogout').addEventListener('click',async()=>{
   if(driftboundAccount)await authRequest('/api/player/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameData:collectPlayerGameData()})});
   await authRequest('/api/auth/logout',{method:'POST'});
  }catch(error){console.warn('Logout save/request failed',error);}
- stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
+ stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);hotbarSlots=Array(7).fill(null);activeHotbarIndex=0;activeTool=null;storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};renderHotbar();document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
 });
 async function authRestoreSession(){
  authSetMessage('Đang khôi phục phiên đăng nhập…');
@@ -484,7 +484,7 @@ const aimPoint=new THREE.Vector3(),aimDirection=new THREE.Vector3(0,0,1);let has
 let toolCharging=false,toolChargeStart=0,toolChargePower=0;const maxToolCharge=1.25;
 let climbElapsed=0,climbStartLocal=null,climbEndLocal=null;
 const climbDuration=.68;
-let hotbarSlots=['axe','rod','driftwood','plastic','barrel','fish',null];let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
+let hotbarSlots=Array(7).fill(null);let activeHotbarIndex=0;let heldBuildVisual=null,heldBuildItemId=null;
 function selectTool(tool){activeTool=tool;const index=hotbarSlots.indexOf(tool);if(index>=0)activeHotbarIndex=index;renderHotbar();toast('Đã trang bị: '+tool.toUpperCase());}
 function selectHotbarSlot(index){if(index<0||index>=hotbarSlots.length)return;const id=hotbarSlots[index];if(!id)return;activeHotbarIndex=index;const item=inventoryItems.find(it=>it.id===id);if(item&&item.category==='tools'&&(id==='axe'||id==='rod')){activeTool=id;}else{activeTool=null;}saveInventory();renderHotbar();updateHeldFish();updateHeldBuildItem();if(item?.placeableBuild){selectInventoryBuildItem(id);toast('Đã chọn: '+item.name);}else if(item&&item.category!=='tools')toast('Đã chọn: '+item.name);else if(item)toast('Đã trang bị: '+item.name.toUpperCase());}
 function assignHotbarItem(id,index){if(!itemDef(id)||index<0||index>=hotbarSlots.length)return;const existing=hotbarSlots.indexOf(id);if(existing>=0&&existing!==index)hotbarSlots[existing]=hotbarSlots[index]||null;hotbarSlots[index]=id;saveInventory();renderHotbar();renderInventory();}
@@ -714,7 +714,7 @@ function loadInventory(serverData=null){
    for(const id of ['crafting_table_item','cooking_station_item'])addItemToInventory(id,1);
    for(const [id,count] of Object.entries({driftwood:d.wood,plastic:d.plastic,barrel:d.barrel,fish:d.fish})){const n=Math.max(0,Math.floor(Number(count)||0));if(n)addItemToInventory(id,n);}
   }
-  if(Array.isArray(d.hotbar))hotbarSlots=Array.from({length:7},(_,i)=>itemDef(d.hotbar[i])?d.hotbar[i]:null);equippedLureId=itemDef(d.equippedLureId)?.id?.startsWith('lure_')?d.equippedLureId:'';
+  hotbarSlots=Array.from({length:7},(_,i)=>itemDef(Array.isArray(d.hotbar)?d.hotbar[i]:null)?.id||null);equippedLureId=itemDef(d.equippedLureId)?.id?.startsWith('lure_')?d.equippedLureId:'';
   if(Number.isInteger(d.activeHotbarIndex))activeHotbarIndex=Math.max(0,Math.min(6,d.activeHotbarIndex));
   hunger=THREE.MathUtils.clamp(Number(d.hunger??82),0,100);thirst=THREE.MathUtils.clamp(Number(d.thirst??68),0,100);health=THREE.MathUtils.clamp(Number(d.health??100),0,100);survivalDamageTimer=Math.max(0,Number(d.survivalDamageTimer)||0);survivalDeathNotified=health<=0;
   syncInventoryTotals();updateHungerBar();updateThirstBar();
