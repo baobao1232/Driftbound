@@ -13,6 +13,7 @@ aside{background:#0b2b3b;border-right:1px solid #5e9aab55;min-height:0;display:f
 <div class="field"><label>Offset X</label><input id="x" type="number" step=".01"></div><div class="field"><label>Offset Y</label><input id="y" type="number" step=".01"></div><div class="field"><label>Offset Z</label><input id="z" type="number" step=".01"></div><div class="field"><label>Xoay mặc định (°)</label><input id="rotation" type="number" step="5"></div>
 </div><div class="section"><h2>Đặt vật thể</h2><div class="field"><label>Kích thước ô snap</label><input id="snap" type="number" step=".05" min=".1"></div><label class="check"><input id="snapEnabled" type="checkbox"> Bật snap theo lưới</label><label class="check"><input id="collision" type="checkbox"> Bật collision</label><div class="field"><label>Collision mesh</label><button id="autoBuildCollision" type="button">Tự tạo collision theo mesh</button></div><div id="buildCollisionInfo" class="tag">Collision theo tam giác mesh GLB, giữ nguyên các khoảng trống.</div></div>
 <div class="section"><h2>Điểm lắp đặt (Socket)</h2>
+<div class="field"><label>Lọc theo vật thể gắn</label><select id="socketFilter" style="width:100%;padding:7px;background:#061c29;color:#fff;border:1px solid #527f8d;border-radius:5px"></select></div>
 <div class="field"><label>Danh sách socket</label><select id="socketList" style="width:100%;padding:7px;background:#061c29;color:#fff;border:1px solid #527f8d;border-radius:5px"></select></div>
 <div class="field"><label>Tên socket</label><input id="socketName" type="text" value="Socket mới" style="width:100%;padding:7px;background:#061c29;color:#fff;border:1px solid #527f8d;border-radius:5px"></div>
 <div class="field"><label>Vật thể gắn</label><select id="socketBuild" style="width:100%;padding:7px;background:#061c29;color:#fff;border:1px solid #527f8d;border-radius:5px"></select></div>
@@ -48,7 +49,8 @@ function socketBuildDef(id){return CATALOG.find(d=>d.id===id)||CATALOG.find(d=>d
 function socketModelPath(d){return d?.model?'./assets/'+(d.assetFolder||'raft_structures')+'/'+d.model:(d?.kind==='floor'?'./assets/bego.glb':null);}
 function clearSocketGhosts(){ghostLoadVersion++;for(const g of ghostSocketRoots)g.removeFromParent();ghostSocketRoots=[];}
 async function loadOtherSocketGhosts(){
- const version=++ghostLoadVersion,items=socketList().filter(a=>a.id!==attachmentSelectedId);
+ const version=++ghostLoadVersion,filterId=$('socketFilter').value;
+ const items=socketList().filter(a=>a.id!==attachmentSelectedId&&(!filterId||a.buildId===filterId));
  if(!root)return;
  for(const a of items){
   // Ghost luôn clone build đang chỉnh; tuyệt đối không lấy model từ a.buildId (vật thể tham chiếu).
@@ -66,12 +68,17 @@ async function loadOtherSocketGhosts(){
  }
 }
 function refreshSocketFields(){
- const list=$('socketList'),items=socketList();list.innerHTML='';
+ const allItems=socketList(),filter=$('socketFilter');
+ if(!filter.options.length)filter.innerHTML='<option value="">Tất cả vật thể</option>'+CATALOG.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
+ const selectedItem=allItems.find(a=>a.id===attachmentSelectedId);
+ if(selectedItem?.buildId&&filter.value!==selectedItem.buildId)filter.value=selectedItem.buildId;
+ const items=allItems.filter(a=>!filter.value||a.buildId===filter.value);
+ const list=$('socketList');list.innerHTML='';
  for(const a of items){const o=document.createElement('option');o.value=a.id;o.textContent=a.name||a.id;list.append(o);}
  if(!items.some(a=>a.id===attachmentSelectedId))attachmentSelectedId=items[0]?.id||null;
  list.value=attachmentSelectedId||'';
  const a=currentAttachment();$('socketName').value=a?.name||'';
- $('socketBuild').value=a?.buildId||socketBuildDef().id;
+ $('socketBuild').value=a?.buildId||filter.value||socketBuildDef().id;
  for(const [id,key] of [['sx','x'],['sy','y'],['sz','z']])$(id).value=a?.position?.[key]??0;
  for(const [id,key] of [['srx','x'],['sry','y'],['srz','z']])$(id).value=a?.rotation?.[key]??0;
  $('sscale').value=a?.scale??1;$('socketDelete').disabled=!a;
@@ -104,14 +111,15 @@ async function loadSocketPreview(){
 function bindSocketUI(){
  $('socketBuild').innerHTML=CATALOG.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
  $('socketCopyFrom').innerHTML=CATALOG.filter(d=>d.id!==selected).map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
+ $('socketFilter').onchange=async()=>{const visible=socketList().filter(a=>!$('socketFilter').value||a.buildId===$('socketFilter').value);attachmentSelectedId=visible[0]?.id||null;refreshSocketFields();await loadSocketPreview();};
  $('socketList').onchange=async e=>{attachmentSelectedId=e.target.value;refreshSocketFields();await loadSocketPreview();};
  $('socketName').oninput=()=>{const a=currentAttachment();if(a){a.name=$('socketName').value;const option=[...$('socketList').options].find(o=>o.value===a.id);if(option)option.textContent=a.name;}};
- $('socketBuild').onchange=async()=>{let a=currentAttachment();if(!a){a={id:'socket_'+Date.now(),name:'Socket '+(socketList().length+1),position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:1};socketList().push(a);attachmentSelectedId=a.id;refreshSocketFields();}a.buildId=$('socketBuild').value;refreshSocketFields();await loadSocketPreview();};
+ $('socketBuild').onchange=async()=>{let a=currentAttachment();if(!a){a={id:'socket_'+Date.now(),name:'Socket '+(socketList().length+1),position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:1};socketList().push(a);attachmentSelectedId=a.id;}a.buildId=$('socketBuild').value;$('socketFilter').value=a.buildId;refreshSocketFields();await loadSocketPreview();};
  for(const [id,key,axis] of [['sx','position','x'],['sy','position','y'],['sz','position','z'],['srx','rotation','x'],['sry','rotation','y'],['srz','rotation','z']]){
   $(id).oninput=()=>{const a=currentAttachment();if(!a)return;a[key]??={x:0,y:0,z:0};a[key][axis]=Number($(id).value)||0;if(root){if(key==='position')root.position[axis]=a[key][axis];else root.rotation[axis]=THREE.MathUtils.degToRad(a[key][axis]);}};
  }
  $('sscale').oninput=()=>{const a=currentAttachment();if(!a)return;a.scale=Math.max(.05,Number($('sscale').value)||1);if(root)root.scale.setScalar(Math.max(.05,Number(entry().scale)||1)*a.scale);};
- $('socketAdd').onclick=async()=>{const a={id:'socket_'+Date.now(),name:'Socket '+(socketList().length+1),buildId:socketBuildDef().id,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:1};socketList().push(a);attachmentSelectedId=a.id;refreshSocketFields();await loadSocketPreview();};
+ $('socketAdd').onclick=async()=>{const buildId=$('socketFilter').value||socketBuildDef().id;const a={id:'socket_'+Date.now(),name:'Socket '+(socketList().length+1),buildId,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:1};socketList().push(a);attachmentSelectedId=a.id;$('socketFilter').value=buildId;refreshSocketFields();await loadSocketPreview();};
  $('socketDelete').onclick=()=>{const items=socketList(),i=items.findIndex(a=>a.id===attachmentSelectedId);if(i<0)return;items.splice(i,1);attachmentSelectedId=items[0]?.id||null;refreshSocketFields();loadSocketPreview();};
  $('socketCopy').onclick=async()=>{const source=config.builds[$('socketCopyFrom').value]?.attachments||[];if(!source.length){$('status').textContent='Build nguồn chưa có socket để sao chép.';return;}const copy=JSON.parse(JSON.stringify(source[0]));copy.id='socket_'+Date.now();copy.name=(copy.name||'Socket')+' (copy)';socketList().push(copy);attachmentSelectedId=copy.id;refreshSocketFields();await loadSocketPreview();$('status').textContent='Đã sao chép socket đầu tiên từ '+$('socketCopyFrom').selectedOptions[0].textContent;};
  $('socketPreview').onclick=loadSocketPreview;
