@@ -600,14 +600,45 @@ function finishClimbRaft(){
  if(characterLoaded)playCharacterAction('Idle');
  toast('Đã trở lại bè');
 }
+function isClimbPathBlocked(startWorld,endWorld){
+ const dx=endWorld.x-startWorld.x,dz=endWorld.z-startWorld.z,dist=Math.hypot(dx,dz);
+ if(dist<.05)return false;
+ const direction=new THREE.Vector3(dx/dist,0,dz/dist);
+ const ray=buildMeshRaycaster;ray.near=.08;ray.far=Math.max(.08,dist-.12);
+ const heights=[.42,.82,1.22,1.55];
+ for(const object of solidObjects){
+  const id=object.userData.buildId,def=BUILD_DEFS.find(d=>d.id===id);
+  if(id!=='raft_wall'&&id!=='raft_doorway'&&def?.kind!=='asset_wall')continue;
+  object.updateMatrixWorld(true);
+  for(const h of heights){
+   ray.set(new THREE.Vector3(startWorld.x,startWorld.y+h,startWorld.z),direction);
+   for(const item of getBuildCollisionMeshes(object)){
+    // Raycast the mesh even when its whole model is hidden by camera occlusion.
+    buildMeshRayHits.length=0;item.mesh.raycast(ray,buildMeshRayHits);
+    if(buildMeshRayHits.some(hit=>hit.distance>ray.near&&hit.distance<ray.far))return true;
+   }
+  }
+ }
+ return false;
+}
+function getRaftClimbTarget(){
+ const p=playerWorldPosition();
+ raft.updateMatrixWorld(true);
+ const local=raft.worldToLocal(p.clone());
+ const deckPoint=nearestRaftDeckPoint(local.x,local.z);
+ if(!deckPoint||deckPoint.d>2.8)return null;
+ const target=raft.localToWorld(new THREE.Vector3(deckPoint.x,.325,deckPoint.z));
+ if(isClimbPathBlocked(p,target))return null;
+ return deckPoint;
+}
 function tryClimbRaft(){
  if(climbingRaft)return;
  const p=playerWorldPosition();
- // Find the nearest actual deck tile, including player-built extensions.
+ // Find the nearest reachable deck edge, including player-built extensions.
  raft.updateMatrixWorld(true);
  climbStartLocal=raft.worldToLocal(p.clone());
- const deckPoint=nearestRaftDeckPoint(climbStartLocal.x,climbStartLocal.z);
- if(!deckPoint||deckPoint.d>2.8){toast('Hãy bơi đến gần một phần sàn bè để leo lên');return;}
+ const deckPoint=getRaftClimbTarget();
+ if(!deckPoint){toast('Lối leo lên bè đang bị tường chắn');return;}
  climbEndLocal=new THREE.Vector3(deckPoint.x,.325,deckPoint.z);
  // Face from the water toward the chosen deck tile, in raft-local space.
  const towardDeck=new THREE.Vector3(deckPoint.x-climbStartLocal.x,0,deckPoint.z-climbStartLocal.z);
@@ -2942,7 +2973,7 @@ function loop(){
  for(const it of items){if(it===hookCaughtItem)continue;updateFloatingItemPhysics(it,dt)}
  const pp=playerWorldPosition();
  const raftDistance=Math.hypot(pp.x-raft.position.x,pp.z-raft.position.z);
- const nearRaft=swimming&&raftDistance<=2.6;
+ const nearRaft=swimming&&raftDistance<=2.6&&!!getRaftClimbTarget();
  const nearStation=nearCookingStation();
  const nearCrafting=nearCraftingTable();
  const nearChest=nearStorageChest();
