@@ -231,7 +231,7 @@ registerForm.addEventListener('submit',async e=>{
 });
 document.querySelector('#authLogout').addEventListener('click',async()=>{
  try{await authRequest('/api/auth/logout',{method:'POST'});}catch(error){console.warn('Logout request failed',error);}
- stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
+ stopMultiplayer();driftboundAccessToken=null;driftboundAccount=null;remotePlayerGameData=null;if(playerDataSaveTimer){clearTimeout(playerDataSaveTimer);playerDataSaveTimer=null;}inventorySlots=Array(INVENTORY_SIZE).fill(null);storageSlots=Array(STORAGE_SIZE).fill(null);stationCook=null;purifierState={status:'idle',finishAt:0};document.querySelector('#accountChip').style.display='none';authOverlay.hidden=false;authShow('login');loginForm.reset();
 });
 async function authRestoreSession(){
  authSetMessage('Đang khôi phục phiên đăng nhập…');
@@ -391,35 +391,7 @@ const raftDrift=new THREE.Vector3(-.18,0,.075);
 const player=new THREE.Group();player.userData.entityId=GAME_IDENTITY.player_id;raft.add(player);player.position.set(0,.325,0);
 const PLAYER_SPAWN_KEY='driftbound_player_spawn_v1';
 let restoredPlayerSpawn=false;
-try{
- const saved=JSON.parse(localStorage.getItem(PLAYER_SPAWN_KEY)||'null');
- if(saved&&saved.player_id===GAME_IDENTITY.player_id&&saved.raft_id===GAME_IDENTITY.raft_id){
-  if(Array.isArray(saved.raftPosition)&&saved.raftPosition.length===3)raft.position.fromArray(saved.raftPosition);
-  if(saved.parent==='raft'&&Array.isArray(saved.position)&&saved.position.length===3){
-   player.position.fromArray(saved.position);player.rotation.y=Number(saved.yaw)||0;
-  }else if(Array.isArray(saved.position)&&saved.position.length===3){
-   scene.add(player);player.position.fromArray(saved.position);player.rotation.y=Number(saved.yaw)||0;
-   // A player who left the game while swimming resumes at the same water position.
-   swimming=true;
-  }
-  restoredPlayerSpawn=true;
- }
-}catch(e){console.warn('Player spawn restore failed',e)}
-function savePlayerSpawn(){
- try{
-  if(!player||!raft||!scene)return;
-  const onRaft=player.parent===raft;
-  const position=onRaft?player.position.toArray():playerWorldPosition().toArray();
-  localStorage.setItem(PLAYER_SPAWN_KEY,JSON.stringify({
-   version:1,player_id:GAME_IDENTITY.player_id,raft_id:GAME_IDENTITY.raft_id,
-   parent:onRaft?'raft':'scene',position,yaw:player.rotation.y,
-   raftPosition:raft.position.toArray()
-  }));
- }catch(e){console.warn('Player spawn save failed',e)}
-}
-addEventListener('pagehide',savePlayerSpawn);
-addEventListener('beforeunload',savePlayerSpawn);
-setInterval(savePlayerSpawn,1000);
+function savePlayerSpawn(){ /* Position is saved by the authenticated multiplayer server. */ }
 
 const inventoryPreviewCamera=new THREE.PerspectiveCamera(32,1,.05,180);inventoryPreviewCamera.layers.set(1);inventoryPreviewCamera.layers.enable(0);player.add(inventoryPreviewCamera);
 const inventoryPreviewRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
@@ -2320,7 +2292,8 @@ function placeBuildGhost(){
  continueBuildPlacement(def,source,itemId);
 }
 function loadRaftBuild(){
- if(!driftboundAccount)return;
+ // Never import offline localStorage placements into an online account.
+ return;
  try{
   const raw=JSON.parse(localStorage.getItem('driftbound_raft_build_v1')||'[]');
   const rows=Array.isArray(raw)?raw:(Array.isArray(raw.placements)?raw.placements:[]);
