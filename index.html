@@ -370,8 +370,7 @@ const seaMat=new THREE.ShaderMaterial({
   }
   water=mix(water,vec3(.70,.88,1.0),clamp(lootWake,0.0,.42));
   water=mix(water,vec3(.58,.82,.98),clamp(lootRipple,0.0,.22));
-  float raftCos=cos(uRaftYaw),raftSin=sin(uRaftYaw);vec2 raftWorldCenter=uRaft+vec2(raftCos*uRaftOffset.x-raftSin*uRaftOffset.y,raftSin*uRaftOffset.x+raftCos*uRaftOffset.y);vec2 raftDelta=vWorldPosition.xz-raftWorldCenter;vec2 raftLocal=vec2(raftCos*raftDelta.x+raftSin*raftDelta.y,-raftSin*raftDelta.x+raftCos*raftDelta.y);vec2 raftOutside=abs(raftLocal)-uRaftSize;float raftEdgeDistance=length(max(raftOutside,vec2(0.0)))+min(max(raftOutside.x,raftOutside.y),0.0);float shallow=1.0-smoothstep(-.18,1.25,raftEdgeDistance);float caustic=pow(max(0.0,sin(vSeaPos.x*1.8+vSeaPos.y*1.25+uTime*.62)*sin(vSeaPos.x*-1.1+vSeaPos.y*1.9-uTime*.48)),4.0);
-  water=mix(water,vec3(.045,.43,.66),shallow*.30);vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
+  // The ocean is one continuous surface. Do not tint or reshape water around the raft.vec3 H=normalize(L+V);float spec=pow(max(dot(N,H),0.0),48.0);water+=vec3(.62,.82,1.0)*spec*(.035+ndl*.09);water=mix(water,vec3(.16,.48,.72),fresnel*.22);
   float alpha=.90+fineFoam*.006;gl_FragColor=vec4(water,clamp(alpha,.88,.92));
    #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -1758,37 +1757,9 @@ function buildRaftUnionFoam(){
  }
 }
 function updateRaftContactFoam(dt=0){
- if(!raftFoam.length)buildRaftUnionFoam();
- raft.updateMatrixWorld(true);
- for(const f of raftFoam){
-  const {mesh,e,segments,phase,seed}=f,attr=mesh.geometry.attributes.position;
-  const len=e.hi-e.lo;
-  for(let i=0;i<=segments;i++){
-   const u=i/segments,along=e.lo+len*u;
-   const wave=time*1.35+u*len*2.8+phase;
-   const swell=.5+.5*Math.sin(wave);
-   const curl=Math.sin(wave*1.65+seed)*.045+Math.sin(wave*.57-seed)*.035;
-   const drift=Math.sin(wave*.72+seed)*.055;
-   const thicknessWave=.5+.5*Math.sin(wave*.83+seed*1.7)*Math.sin(wave*1.31-seed*.6);
-   const width=.105+.105*thicknessWave+.018*Math.sin(wave*2.4+seed);
-   const edgeShift=drift;
-   const inner=e.axis==='x'
-    ?new THREE.Vector3(along+edgeShift,0,e.fixed)
-    :new THREE.Vector3(e.fixed,0,along+edgeShift);
-   const outer=inner.clone();
-   if(e.axis==='x'){inner.x-=curl*.35;outer.x+=curl*.65;outer.z+=e.nz*width;}
-   else{inner.z-=curl*.35;outer.z+=curl*.65;outer.x+=e.nx*width;}
-   const p0=raft.localToWorld(inner),p1=raft.localToWorld(outer);
-   const y0=waterHeightAt(p0.x,p0.z,time)+.025;
-   const y1=waterHeightAt(p1.x,p1.z,time)+.018+.025*Math.sin(wave*1.4);
-   const k=i*6;
-   attr.array[k]=p0.x;attr.array[k+1]=y0;attr.array[k+2]=p0.z;
-   attr.array[k+3]=p1.x;attr.array[k+4]=y1;attr.array[k+5]=p1.z;
-  }
-  attr.needsUpdate=true;
-  mesh.geometry.computeVertexNormals();
-  mesh.material.opacity=.48+.24*(.5+.5*Math.sin(time*1.1+phase));
- }
+ // No permanent foam outline around the raft: the raft is simply placed on
+ // the shared ocean surface. Keep this cleanup for older runtime instances.
+ if(raftFoam.length)clearRaftUnionFoam();
 }
 function updateFloatingItemPhysics(it,dt){
  const x=it.g.position.x,z=it.g.position.z,surface=waterHeightAt(x,z,time);
