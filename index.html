@@ -2220,7 +2220,7 @@ function findAdjacentFloorPlacement(targetX,targetZ,fp,model=buildGhost){
 function validateBuildPlacement(x,z,fp,def,model=buildGhost,rotation=model?.rotation?.y??buildRotation){
  const cells=buildFootprintCells(x,z,fp.w,fp.d);
  if(cells.length>36)return {valid:false,reason:'Công trình quá lớn'};
- if(def.id==='raft_floor_wood'){
+ if(def.kind==='asset_floor'||def.id==='raft_floor_wood'){
   const size=getFloorWorldSize(model,rotation),candidate={minX:x-size.x/2,maxX:x+size.x/2,minZ:z-size.z/2,maxZ:z+size.z/2};
   let connected=false;
   for(const stair of buildPlaced.filter(o=>['raft_stairs','raft_stairs_modular'].includes(o.userData.buildId))){const c=stairTopConnection(stair);if(!c)continue;const axis=c.axis,across=axis==='x'?'z':'x';const edge=axis==='x'?x:z,center=axis==='x'?c.world.x:c.world.z,half=size[axis]/2;const cross=axis==='x'?z:x;const stairCross=axis==='x'?c.world.z:c.world.x;if(Math.abs((edge-c.direction*half)-center)<.7&&Math.abs(cross-stairCross)<.7)connected=true;}
@@ -2309,7 +2309,7 @@ function updateBuildGhost(){
  const p=player.position,forward=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
  const targetX=p.x+forward.x*2,targetZ=p.z+forward.z*2;
  const fp=getBuildFootprint(buildGhost,buildRotation);
- const upperFloor=buildSelection.id==='raft_floor_wood'?findUpperFloorPlacement(targetX,targetZ,buildGhost):null;
+ const upperFloor=(buildSelection.kind==='asset_floor'||buildSelection.id==='raft_floor_wood')?findUpperFloorPlacement(targetX,targetZ,buildGhost):null;
  const floorPlacement=buildSelection.kind==='floor'?findAdjacentFloorPlacement(targetX,targetZ,fp,buildGhost):null;
  const wallPlacement=buildSelection.kind==='asset_wall'?findAdjacentWallPlacement(targetX,targetZ,fp,buildGhost):null;
  const x=upperFloor?.x??(floorPlacement?floorPlacement.x:(wallPlacement?wallPlacement.x:snapBuildAxis(targetX,fp.w))),z=upperFloor?.z??(floorPlacement?floorPlacement.z:(wallPlacement?wallPlacement.z:snapBuildAxis(targetZ,fp.d)));
