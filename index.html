@@ -2002,11 +2002,11 @@ function buildModel(def,done){
   }
   if(['wall','stairs','railing'].includes(def.kind)){const wrapper=prepareBuildModel(makeStructuralModel(def.kind),def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));return;}
  new GLTFLoader().load('./assets/'+(def.assetFolder||'raft_structures')+'/'+def.model,g=>{
-  // Building pieces use a larger presentation scale. Inventory stations keep
-  // their item scale and are placed from inventory, never from the build catalog.
-  const BUILDING_PLACE_SCALE=1.65;
+  // Structural build models must use the exact native scale shown in Build Editor.
+  // A separate 1.65 runtime multiplier made one editor-sized wall span almost two raft tiles.
+  const STRUCTURAL_BUILD_SCALE=1;
   const INVENTORY_STATION_SCALE=def.id==='cooking_station'?.97:1.35;
-  g.scene.scale.setScalar(def.structural?BUILDING_PLACE_SCALE:INVENTORY_STATION_SCALE);
+  g.scene.scale.setScalar(def.structural?STRUCTURAL_BUILD_SCALE:INVENTORY_STATION_SCALE);
   const wrapper=prepareBuildModel(g.scene,def);buildLoaded.set(def.id,wrapper);done(wrapper.clone(true));
  },undefined,()=>{toast('Không tải được mô hình '+def.name);});
 }
